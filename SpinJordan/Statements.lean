@@ -24,8 +24,18 @@ scalar. For unipotent `g` the statements require `T` to be unipotent, and that f
 
 **No dependence on choices.** Each statement quantifies over every `q` with the given polar form,
 every spin module `(S, Γ)` for `q` and every admissible `T`. So it holds for whichever choice is
-made. `exists_isSpinAction` shows that a choice exists, so no statement is vacuous, and
-`isSpinAction_unique` shows that all choices give conjugate operators.
+made. `exists_isSpinAction` states that a choice exists, and `isSpinAction_unique` that all choices
+give conjugate operators.
+
+**Non-vacuity.** It is proved only in small cases, in `SpinJordan/Sanity.lean`. At `ℓ = 1` the
+hypotheses of `isSpinAction_unique`, `blockCount_isSpinAction_of_pow_two` (`a = 0`) and
+`dvd_of_blockCount_isSpinAction_ne_zero` (`a = 0`, `k′ = 1`) are met. At `ℓ = 2` those of
+`blockCount_isSpinAction_of_pow_two` with `a = 1` are met, and so are those of
+`dvd_of_blockCount_isSpinAction_ne_zero` with `a = 1`, `k′ = 1`. The first case of
+`dvd_of_blockCount_isSpinAction_ne_zero` not covered by `blockCount_isSpinAction_of_pow_two`,
+`dim V = 6` (`a = 0`, `k′ = 3`), has no witness, and neither have `isSpinAction_prod` and
+`isSpinAction_hesselink`. Beyond these cases non-vacuity rests on `exists_isSpinAction` and on the
+existence of regular unipotent elements of `Sp(V, b)` in every even dimension.
 
 **What is not claimed.** extend Prop. 1.3 identifies this model with the rational module `L(ω_ℓ)`
 up to a Frobenius twist. Its proof rests on the classification of simple rational modules by
@@ -121,8 +131,10 @@ theorem isSpinAction_hesselink [IsAlgClosed K] {ιW ιV : Type*} [Fintype ιW] [
 
 /-- **Every element of `Sp(V)` fixes a quadratic form with the given polar form**, extend
 Lemma 3.1, contra Prop. 2.1 (also Dye 1979, Thm 2). This is the input to the half-spin swap behind
-the freeness and divisibility statements. The proof needs square roots of linear forms, so `K` is
-perfect. -/
+the freeness and divisibility statements. extend Lemma 3.1 assumes that the polar form `b` is
+nondegenerate. That hypothesis is dropped here, and the statement still holds, since no step of the
+proof uses it (`results/spin-jordan-statements-check.md` §1.2, organize-archive 54a279c). The proof
+takes square roots of Frobenius-semilinear forms, so `K` is perfect. -/
 theorem exists_quadraticForm_comp_eq [PerfectField K] [FiniteDimensional K V]
     (q₀ : QuadraticForm K V) (g : V ≃ₗ[K] V)
     (hg : ∀ x y, q₀.polarBilin (g x) (g y) = q₀.polarBilin x y) :

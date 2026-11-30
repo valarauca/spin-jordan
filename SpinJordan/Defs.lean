@@ -44,8 +44,12 @@ noncomputable def rankSeq (f : Module.End K M) (j : ℕ) : ℕ :=
   finrank K (LinearMap.range ((f - 1) ^ j))
 
 /-- The number of Jordan blocks of `f` of size exactly `d` for the eigenvalue `1`, given by
-`r(d - 1) - 2 r(d) + r(d + 1)` with `r = rankSeq f`. Both differences are nonnegative, so the
-truncated subtraction is exact, and `blockCount f 0 = 0`. -/
+`r(d - 1) - 2 r(d) + r(d + 1)` with `r = rankSeq f`. On a finite-dimensional space and for
+`d ≥ 1` every natural-number subtraction here is exact. The two inner ones are exact because `r`
+is nonincreasing. The outer one is exact because `r` is convex, `r(d) - r(d + 1) ≤ r(d - 1) - r(d)`,
+which is the Frobenius rank inequality `rank N^d + rank N^d ≤ rank N^(d - 1) + rank N^(d + 1)` for
+`N = f - 1`. Nonnegativity of the two differences alone would not give it. At `d = 0` the outer
+subtraction truncates, and `blockCount f 0 = 0`. -/
 noncomputable def blockCount (f : Module.End K M) (d : ℕ) : ℕ :=
   (rankSeq f (d - 1) - rankSeq f d) - (rankSeq f d - rankSeq f (d + 1))
 

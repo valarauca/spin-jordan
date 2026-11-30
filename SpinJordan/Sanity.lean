@@ -5,6 +5,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.Tactic.ReduceModChar
 
 set_option linter.style.header false
 
@@ -12,10 +13,19 @@ set_option linter.style.header false
 # Sanity checks on the definitions
 
 Proved facts showing that the definitions of `SpinJordan/Defs.lean` mean what their docstrings
-say, and that the hypotheses of `SpinJordan/Statements.lean` can be met.
+say, and that the hypotheses of some statements of `SpinJordan/Statements.lean` can be met in
+small cases. At `ℓ = 1` the hypotheses of `isSpinAction_unique`,
+`blockCount_isSpinAction_of_pow_two` and `dvd_of_blockCount_isSpinAction_ne_zero` are met, and at
+`ℓ = 2` those of the last two with `a = 1` and `k′ = 1`. There is no witness for
+`isSpinAction_prod` or `isSpinAction_hesselink`, nor for `dvd_of_blockCount_isSpinAction_ne_zero`
+with `k′ > 1`. Its first such case, `dim V = 6`, has none.
 
 * `rankSeq_jordanBlock` and `blockCount_jordanBlock` : `J_d` has rank sequence `j ↦ d - j` and
   exactly one Jordan block, of size `d`. This pins down `rankSeq` and `blockCount`.
+* `rankSeq_prodMap`, `rankSeq_conj`, `blockCount_conj` and `blockCount_prodMap_jordanBlock` :
+  `rankSeq` is additive over direct sums and invariant under conjugacy, so it is
+  `j ↦ Σ_b max(b - j, 0)` over the blocks `b` of a sum of Jordan blocks, and `blockCount` counts
+  blocks on `J_a ⊕ J_b`.
 * `isRegularUnipotent_jordanBlock` : `J_d` is regular unipotent.
 * `dualProd_wPiece`, `wPiece_snd`, `wPiece_fst_apply_jordanBlock` : `W(d)` preserves the quadratic
   form `(φ, x) ↦ φ x`, and acts as `J_d` on `K^d` and as `φ ↦ φ ∘ J_d⁻¹` on `K^d*`.
@@ -24,6 +34,10 @@ say, and that the hypotheses of `SpinJordan/Statements.lean` can be met.
   unipotent `uTwo : (x, y) ↦ (x + y, y)` has the unipotent spin action `tTwo`, with shift
   `μ(x, y) = y`, and `tTwo` is one block `J_2`. This is the case `a = 0` of
   `blockCount_isSpinAction_of_pow_two`.
+* The case `ℓ = 2`. For `q(x) = x₀ x₂ + x₁ x₃` on `K⁴`, `gammaFour` is a spin module on
+  `Λ(K²) = K⁴`, the regular unipotent `uFour` of `Sp_4(K)` has the unipotent spin action `tFour`,
+  with shift `μ(x) = x₃`, and `tFour` is conjugate to `J_4`. This is the case `a = 1` of
+  `blockCount_isSpinAction_of_pow_two` (`blockCount_isSpinAction_of_pow_two_one_witness`).
 * `AlgebraicClosure (ZMod 2)` meets the field hypotheses of the statements.
 -/
 
@@ -129,6 +143,71 @@ theorem wPiece_fst_apply_jordanBlock (d : ℕ) (x : Module.Dual K (Fin d → K) 
   simp [wPiece, QuadraticForm.dualProdIsometry]
 
 end JordanBlock
+
+section JordanTypeSums
+
+variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+
+/-- `(f × g) - 1 = (f - 1) × (g - 1)`. -/
+theorem prodMap_sub_one (f : Module.End K M) (g : Module.End K N) :
+    LinearMap.prodMap f g - 1 = LinearMap.prodMap (f - 1) (g - 1) := by
+  ext <;> simp
+
+/-- `(f × g)^j = f^j × g^j`. -/
+theorem prodMap_pow (f : Module.End K M) (g : Module.End K N) (j : ℕ) :
+    (LinearMap.prodMap f g) ^ j = LinearMap.prodMap (f ^ j) (g ^ j) := by
+  induction j with
+  | zero => simp
+  | succ j ih => rw [pow_succ, ih, LinearMap.prodMap_mul, ← pow_succ, ← pow_succ]
+
+/-- `rankSeq` is additive over direct sums. With `rankSeq_jordanBlock` it gives
+`rankSeq f j = Σ_b max(b - j, 0)` over the Jordan blocks `b` of any unipotent `f`, once `f` is
+written as a sum of blocks. -/
+theorem rankSeq_prodMap [FiniteDimensional K M] [FiniteDimensional K N] (f : Module.End K M)
+    (g : Module.End K N) (j : ℕ) :
+    rankSeq (LinearMap.prodMap f g) j = rankSeq f j + rankSeq g j := by
+  rw [rankSeq, rankSeq, rankSeq, prodMap_sub_one, prodMap_pow, LinearMap.range_prodMap,
+    (Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod]
+
+/-- `rankSeq` is invariant under conjugacy: if `g ∘ e = e ∘ f` for a linear isomorphism `e`, then
+`f` and `g` have the same rank sequence. -/
+theorem rankSeq_conj (f : Module.End K M) (g : Module.End K N) (e : M ≃ₗ[K] N)
+    (h : g ∘ₗ e.toLinearMap = e.toLinearMap ∘ₗ f) (j : ℕ) : rankSeq g j = rankSeq f j := by
+  have hg : g = e.toLinearMap ∘ₗ f ∘ₗ e.symm.toLinearMap := by
+    rw [← LinearMap.comp_assoc, ← h, LinearMap.comp_assoc]
+    simp
+  have h1 : g - 1 = e.toLinearMap ∘ₗ (f - 1) ∘ₗ e.symm.toLinearMap := by
+    rw [hg]
+    ext
+    simp
+  have hpow : (g - 1) ^ j = e.toLinearMap ∘ₗ ((f - 1) ^ j) ∘ₗ e.symm.toLinearMap := by
+    rw [h1]
+    induction j with
+    | zero => ext; simp
+    | succ j ih =>
+      rw [pow_succ, ih, pow_succ]
+      ext
+      simp [Module.End.mul_apply]
+  rw [rankSeq, rankSeq, hpow, LinearMap.range_comp, LinearMap.range_comp,
+    LinearMap.range_eq_top.mpr e.symm.surjective, Submodule.map_top]
+  exact LinearEquiv.finrank_map_eq e _
+
+/-- `blockCount` is invariant under conjugacy. -/
+theorem blockCount_conj (f : Module.End K M) (g : Module.End K N) (e : M ≃ₗ[K] N)
+    (h : g ∘ₗ e.toLinearMap = e.toLinearMap ∘ₗ f) (d : ℕ) : blockCount g d = blockCount f d := by
+  simp only [blockCount, rankSeq_conj f g e h]
+
+variable (K)
+
+/-- `J_a ⊕ J_b` has one block of size `a` and one of size `b`, so `blockCount` counts blocks on a
+sum of two blocks. -/
+theorem blockCount_prodMap_jordanBlock {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (e : ℕ) :
+    blockCount (LinearMap.prodMap (jordanBlock K a) (jordanBlock K b)) e =
+      (if e = a then 1 else 0) + (if e = b then 1 else 0) := by
+  simp only [blockCount, rankSeq_prodMap, rankSeq_jordanBlock]
+  split_ifs <;> omega
+
+end JordanTypeSums
 
 section Symplectic
 
@@ -318,6 +397,181 @@ theorem blockCount_tTwo (d : ℕ) : blockCount (tTwo K) d = if d = 2 then 1 else
   split_ifs <;> omega
 
 end RankOneJordan
+
+section RankTwo
+
+variable (K : Type*) [Field K]
+
+/-- `B(x, y) = x₀ y₂ + x₁ y₃` on `K⁴`, with basis `e₁, e₂, f₁, f₂` in coordinates `0` to `3`. -/
+def bilFour : LinearMap.BilinForm K (Fin 4 → K) :=
+  LinearMap.mk₂ K (fun x y ↦ x 0 * y 2 + x 1 * y 3)
+    (fun _ _ _ ↦ by simp; ring) (fun _ _ _ ↦ by simp; ring)
+    (fun _ _ _ ↦ by simp; ring) (fun _ _ _ ↦ by simp; ring)
+
+/-- The hyperbolic form `q(x) = x₀ x₂ + x₁ x₃` on `K⁴`. -/
+def qFour : QuadraticForm K (Fin 4 → K) :=
+  (bilFour K).toQuadraticMap
+
+/-- `q(x) = x₀ x₂ + x₁ x₃`. -/
+theorem qFour_apply (x : Fin 4 → K) : qFour K x = x 0 * x 2 + x 1 * x 3 := by
+  simp [qFour, bilFour]
+
+/-- The Clifford map `Γ(x) = x₀ e₁∧ + x₁ e₂∧ + x₂ ι_{f₁} + x₃ ι_{f₂}` on `S = Λ⟨e₁, e₂⟩ = K⁴`,
+with basis `1, e₁, e₂, e₁∧e₂`. -/
+def gammaFour : (Fin 4 → K) →ₗ[K] Module.End K (Fin 4 → K) :=
+  LinearMap.mk₂ K (fun x s ↦ ![x 2 * s 1 + x 3 * s 2, x 0 * s 0 + x 3 * s 3,
+      x 1 * s 0 + x 2 * s 3, x 0 * s 2 + x 1 * s 1])
+    (fun _ _ _ ↦ by funext i; fin_cases i <;> simp <;> ring)
+    (fun _ _ _ ↦ by funext i; fin_cases i <;> simp <;> ring)
+    (fun _ _ _ ↦ by funext i; fin_cases i <;> simp <;> ring)
+    (fun _ _ _ ↦ by funext i; fin_cases i <;> simp <;> ring)
+
+/-- `Γ(x)` in coordinates. -/
+theorem gammaFour_apply (x s : Fin 4 → K) : gammaFour K x s = ![x 2 * s 1 + x 3 * s 2,
+    x 0 * s 0 + x 3 * s 3, x 1 * s 0 + x 2 * s 3, x 0 * s 2 + x 1 * s 1] :=
+  rfl
+
+/-- The regular unipotent `u = A ∘ τ` of `Sp_4(K)`, of type `V(4)`. Here `A` fixes `e₁`, sends
+`e₂ ↦ e₁ + e₂` and `f₁ ↦ f₁ + f₂` and fixes `f₂`, and `τ` is the transvection `f₂ ↦ f₂ + e₂`. So
+`u` sends `e₁ ↦ e₁`, `e₂ ↦ e₁ + e₂`, `f₁ ↦ f₁ + f₂` and `f₂ ↦ f₂ + e₁ + e₂`. It does not preserve
+`q`, since `q(u x) = q(x) + x₃²`. -/
+def uFour : Module.End K (Fin 4 → K) where
+  toFun x := ![x 0 + x 1 + x 3, x 1 + x 3, x 2, x 2 + x 3]
+  map_add' _ _ := by funext i; fin_cases i <;> simp <;> ring
+  map_smul' _ _ := by funext i; fin_cases i <;> simp <;> ring
+
+/-- The spin action `T = Λ(A|L) (1 + e₂∧)` of `uFour`, by extend Prop. 2.1 and Prop. 1.3(b)
+(organize-archive c2ff495). -/
+def tFour : Module.End K (Fin 4 → K) where
+  toFun s := ![s 0, s 0 + s 1 + s 2, s 0 + s 2, s 1 + s 3]
+  map_add' _ _ := by funext i; fin_cases i <;> simp <;> ring
+  map_smul' _ _ := by funext i; fin_cases i <;> simp <;> ring
+
+/-- The change of basis carrying `J_4` to `tFour`. -/
+def pFour : (Fin 4 → K) ≃ₗ[K] (Fin 4 → K) :=
+  LinearEquiv.ofLinearMap
+    { toFun := fun v ↦ ![v 3, v 1 + v 2, v 2, v 0 + v 1]
+      map_add' := fun _ _ ↦ by funext i; fin_cases i <;> simp <;> ring
+      map_smul' := fun _ _ ↦ by funext i; fin_cases i <;> simp <;> ring }
+    { toFun := fun y ↦ ![y 3 - y 1 + y 2, y 1 - y 2, y 2, y 0]
+      map_add' := fun _ _ ↦ by funext i; fin_cases i <;> simp <;> ring
+      map_smul' := fun _ _ ↦ by funext i; fin_cases i <;> simp <;> ring }
+    (LinearMap.ext fun y ↦ funext fun i ↦ by fin_cases i <;> simp)
+    (LinearMap.ext fun v ↦ funext fun i ↦ by fin_cases i <;> simp; ring)
+
+/-- `tFour` is conjugate to `J_4`. -/
+theorem tFour_conj :
+    tFour K ∘ₗ (pFour K).toLinearMap = (pFour K).toLinearMap ∘ₗ jordanBlock K 4 := by
+  refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
+  fin_cases i <;> simp [tFour, pFour, jordanBlock, shift] <;> ring
+
+/-- `tFour` is one Jordan block `J_4`, the case `a = 1` of `blockCount_isSpinAction_of_pow_two`:
+`2^(2^1 - 1 - 1) = 1` block of size `2^(1+1) = 4`. -/
+theorem blockCount_tFour (d : ℕ) : blockCount (tFour K) d = if d = 4 then 1 else 0 := by
+  rw [blockCount_conj (jordanBlock K 4) (tFour K) (pFour K) (tFour_conj K)]
+  exact blockCount_jordanBlock K (by norm_num) d
+
+/-- `tFour` is unipotent. -/
+theorem isUnipotent_tFour : IsUnipotent (tFour K) := by
+  refine ⟨4, LinearMap.ext fun s ↦ funext fun i ↦ ?_⟩
+  fin_cases i <;> simp [pow_succ, tFour, Matrix.vecHead, Matrix.vecTail]
+
+/-- `uFour` is regular unipotent. -/
+theorem isRegularUnipotent_uFour : IsRegularUnipotent (uFour K) := by
+  rw [IsRegularUnipotent, finrank_fin_fun]
+  refine ⟨LinearMap.ext fun s ↦ funext fun i ↦ ?_, fun h ↦ ?_⟩
+  · fin_cases i <;> simp [pow_succ, uFour, Matrix.vecHead, Matrix.vecTail]
+  · have := congr_fun (LinearMap.congr_fun h (Pi.single 2 1)) 0
+    simp [pow_succ, uFour, Matrix.vecHead, Matrix.vecTail] at this
+
+variable [CharP K 2]
+
+/-- `gammaFour` is a spin module for `qFour`. -/
+theorem isSpinModule_four : IsSpinModule (qFour K) (gammaFour K) where
+  nondegenerate := by
+    have key : ∀ x y, (qFour K).polarBilin x y = x 0 * y 2 + y 0 * x 2 + x 1 * y 3 + y 1 * x 3 := by
+      intro x y
+      simp only [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar, qFour_apply,
+        Pi.add_apply]
+      ring
+    refine ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩ <;>
+    · have h0 : x 2 = 0 := by simpa [key] using hx (Pi.single 0 1)
+      have h1 : x 3 = 0 := by simpa [key] using hx (Pi.single 1 1)
+      have h2 : x 0 = 0 := by simpa [key] using hx (Pi.single 2 1)
+      have h3 : x 1 = 0 := by simpa [key] using hx (Pi.single 3 1)
+      funext i
+      fin_cases i <;> simp [h0, h1, h2, h3]
+  sq_eq x := by
+    refine LinearMap.ext fun s ↦ funext fun i ↦ ?_
+    fin_cases i <;> simp [gammaFour_apply, qFour_apply] <;> ring_nf <;> reduce_mod_char!
+  finrank_eq := by simp
+  adjoin_eq_top := by
+    set A := Algebra.adjoin K (Set.range (gammaFour K))
+    have hg : ∀ x, gammaFour K x ∈ A := fun x ↦ Algebra.subset_adjoin ⟨x, rfl⟩
+    set a1 := gammaFour K (Pi.single 0 1)
+    set a2 := gammaFour K (Pi.single 1 1)
+    set b1 := gammaFour K (Pi.single 2 1)
+    set b2 := gammaFour K (Pi.single 3 1)
+    have c_mem : ∀ i : Fin 4,
+        (![1, a1, a2, a1 * a2] : Fin 4 → Module.End K (Fin 4 → K)) i ∈ A := by
+      intro i
+      fin_cases i
+      · exact one_mem A
+      · exact hg _
+      · exact hg _
+      · exact mul_mem (hg _) (hg _)
+    have d_mem : ∀ j : Fin 4,
+        (![1, b1, b2, b2 * b1] : Fin 4 → Module.End K (Fin 4 → K)) j ∈ A := by
+      intro j
+      fin_cases j
+      · exact one_mem A
+      · exact hg _
+      · exact hg _
+      · exact mul_mem (hg _) (hg _)
+    have p_mem : b1 * a1 * b2 * a2 ∈ A :=
+      mul_mem (mul_mem (mul_mem (hg _) (hg _)) (hg _)) (hg _)
+    have unit_eq : ∀ i j : Fin 4, Matrix.toLin' (Matrix.single i j (1 : K)) =
+        (![1, a1, a2, a1 * a2] : Fin 4 → Module.End K (Fin 4 → K)) i * (b1 * a1 * b2 * a2) *
+          (![1, b1, b2, b2 * b1] : Fin 4 → Module.End K (Fin 4 → K)) j := by
+      intro i j
+      refine LinearMap.ext fun s ↦ funext fun k ↦ ?_
+      fin_cases i <;> fin_cases j <;> fin_cases k <;>
+        simp [a1, a2, b1, b2, gammaFour_apply, Matrix.toLin'_apply, Matrix.mulVec, dotProduct,
+          Matrix.single_apply]
+    rw [eq_top_iff]
+    intro f _
+    rw [← Matrix.toLin'_toMatrix' f, Matrix.matrix_eq_sum_single (LinearMap.toMatrix' f), map_sum]
+    refine Subalgebra.sum_mem _ fun i _ ↦ ?_
+    rw [map_sum]
+    refine Subalgebra.sum_mem _ fun j _ ↦ ?_
+    have hs : Matrix.single i j (LinearMap.toMatrix' f i j) =
+        LinearMap.toMatrix' f i j • Matrix.single i j (1 : K) := by
+      rw [Matrix.smul_single, smul_eq_mul, mul_one]
+    rw [hs, map_smul, unit_eq]
+    exact Subalgebra.smul_mem _ (mul_mem (mul_mem (c_mem i) p_mem) (d_mem j)) _
+
+/-- `tFour` is a spin action of `uFour` on `gammaFour`, with shift `μ(x) = x₃`. -/
+theorem isSpinAction_four : IsSpinAction (gammaFour K) (uFour K) (tFour K) := by
+  refine ⟨?_, LinearMap.proj 3, fun x ↦ LinearMap.ext fun s ↦ funext fun i ↦ ?_⟩
+  · simpa using (isUnipotent_tFour K).isUnit_one_add
+  · fin_cases i <;> simp [gammaFour_apply, uFour, tFour, Algebra.algebraMap_eq_smul_one] <;>
+      ring_nf <;> reduce_mod_char!
+
+/-- **Statement 6 at `a = 1` is not vacuous.** On `V = K⁴` with `q = qFour`, every hypothesis of
+`blockCount_isSpinAction_of_pow_two` with `a = 1` holds for `gammaFour`, `uFour` and `tFour`, and
+so does its conclusion, one block `J_4`. This is the witness of
+`results/spin-jordan-statements-check.md` §4.2 (organize-archive 54a279c). -/
+theorem blockCount_isSpinAction_of_pow_two_one_witness :
+    finrank K (Fin 4 → K) = 2 ^ (1 + 1) ∧ IsSpinModule (qFour K) (gammaFour K) ∧
+      IsRegularUnipotent (uFour K) ∧ IsSpinAction (gammaFour K) (uFour K) (tFour K) ∧
+      IsUnipotent (tFour K) ∧
+      ∀ d, blockCount (tFour K) d = if d = 2 ^ (1 + 1) then 2 ^ (2 ^ 1 - 1 - 1) else 0 := by
+  refine ⟨by simp, isSpinModule_four K, isRegularUnipotent_uFour K, isSpinAction_four K,
+    isUnipotent_tFour K, fun d ↦ ?_⟩
+  rw [blockCount_tFour]
+  norm_num
+
+end RankTwo
 
 /-- `AlgebraicClosure (ZMod 2)` is algebraically closed of characteristic 2, so it meets the field
 hypotheses of every statement. -/
