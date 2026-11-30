@@ -2,6 +2,10 @@
 
 The Lean files named here are `SpinJordan/Defs.lean`, `SpinJordan/Statements.lean`, `SpinJordan/Sanity.lean`, the proof files under `SpinJordan/Proof/` and the TauCeti bridges under `SpinJordan/Bridge/`, in the commit that last changed this page. The mathematics is `results/sp-spin-unipotent-extend.md`, `results/sp-spin-unipotent-contra.md` and `results/sp-spin-unipotent-factcheck-extend.md` (organize-archive c2ff495).
 
+## Outside results and named hypotheses
+
+This policy is the Decision of 2026-11-30 on COD-335 (Cody -). Every result that originates in this project is proved in Lean, with no `sorry` and no new axiom. An outside published result that would need a large amount of Lean may enter only as a named hypothesis. That is a `Prop` defined in `SpinJordan/Defs.lean`, whose docstring gives the full citation, and it is passed explicitly to every theorem that uses it. `sorry` is never a stand-in for a citation, so the axiom check of a finished statement shows only `propext`, `Classical.choice` and `Quot.sound`. Statements 3 to 5 (`isSpinAction_prod`, `isSpinAction_hesselink` and `exists_quadraticForm_comp_eq`) are standard or the project's own, so they get full proofs and no named hypotheses.
+
 ## Field
 
 `isSpinAction_prod` (extend Prop. 2.2) is stated over any field of characteristic 2. The source proves it over perfect fields, and uses perfectness only to build the shift `λ_g`, which the hypothesis `IsSpinAction` already supplies. `exists_quadraticForm_comp_eq` (extend Lemma 3.1) is stated over perfect fields, since its proof takes square roots of Frobenius-semilinear forms. It also drops the nondegeneracy of `b` that extend Lemma 3.1 assumes. The statement still holds, since no step of the proof uses nondegeneracy (`results/spin-jordan-statements-check.md` §1.2, organize-archive 54a279c), and its docstring says so. Existence, uniqueness, Cor. 2.3, freeness and divisibility are stated over an algebraically closed field of characteristic 2. Prop. 1.1 needs square roots and Prop. 3.4 needs an infinite field. Fixing `AlgebraicClosure (ZMod 2)` was rejected because the proofs use nothing about F̄₂ beyond algebraic closure. `algebraicClosure_zmod_two` checks that it meets the hypotheses.
@@ -27,6 +31,10 @@ The spin action is unique only up to a scalar, and the model depends on `q`. Eve
 * `IsSpinModule.exists_isSpinAction` and `IsSpinAction.exists_smul_isUnipotent` : a spin action of `u` exists (Skolem-Noether applied to `Γ` and `x ↦ Γ(u x) + μ(x)`), and some `T^(2^n)` is a scalar, so a scalar multiple of `T` is unipotent.
 * Existence of a spin module for every nondegenerate `q`. TauCeti's symplectic basis theorem `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J` makes the polar form of `q` that of `QuadraticForm.dualProd K (K^m)` (`exists_linearEquiv_polarBilin_dualProd`), and TauCeti's Fock model is a spin module for `dualProd` (`isSpinModule_hyperbolic`). TauCeti's `cliffordEquivEnd` needs `Invertible 2` at patch1 and is not used.
 
+## Proof of the invariant quadratic form
+
+`exists_quadraticForm_comp_eq` (extend Lemma 3.1) is proved in `SpinJordan/Proof/InvariantForm.lean`. `q₀ ∘ g` and `q₀` have the same polar form, so `q₀ ∘ g = q₀ + μ²` (`exists_sq_eq_sub_of_polarBilin_eq`). The form `q₀ + ν²` is `g`-invariant when `μ = ν + ν ∘ g`, the transpose of `1 + g` applied to `ν`. Mathlib's `LinearMap.range_dualMap_eq_dualAnnihilator_ker` says that the image of the transpose is the annihilator of `ker (1 + g) = V^g`, and `μ` vanishes there since `μ(v)² = q₀(v) − q₀(g v) = 0`. The source uses `g⁻¹` in place of `g`, which changes nothing.
+
 ## TauCeti bridges
 
 TauCeti `v4.35.0+patch1` (040e460) is a Lake dependency. It pins the same Mathlib 56a0058. Its definitions appear only in `SpinJordan/Bridge/` and `SpinJordan/Proof/`, never in Defs or Statements.
@@ -49,7 +57,7 @@ The proofs are extend Cor. 3.5, Prop. 4.2, Thm 5.1, Thm 5.2, Cor. 5.3 and Cor. 5
 | `Ind J_m = J_(cm)` for cyclic 2-groups | Thm 5.2, Cor. 5.3, Cor. 5.4 | missing |
 | a module that is the sum of two `u`-swapped, `u²`-stable subspaces is induced from `⟨u²⟩` | Cor. 3.5 | missing |
 | half-spin modules `S^± = Λ^ev, Λ^odd` and the swap by `ρ(u)` | Cor. 3.5, Lemma 3.2, Prop. 3.4 | partly. TauCeti has `spinPlus`, `spinMinus` and their dimensions without `Invertible 2`. The Dickson invariant `D` and Prop. 3.4 (`D(u) = 1` for type `V(2k)`) are missing |
-| invariant quadratic form | Lemma 3.1, statement 5 | partly. `exists_sq_eq_of_polar_eq_zero` gives the square roots. The annihilator argument for `ν ↦ ν ∘ (1 + g⁻¹)` is not written |
+| invariant quadratic form | Lemma 3.1, statement 5 | covered. `exists_quadraticForm_comp_eq` is proved |
 | tensor lemma (R-Sp) | Prop. 2.2, statement 3 | partly. `exists_linearEquiv_comp_eq` gives the intertwiner once `Γ₁ ⊗ 1 + 1 ⊗ Γ₂` is shown to generate `End(S₁ ⊗ S₂)`, which is not written |
 | split `u² \| V(2k) ≅ V(k) ⊥ V(k)` for `k` even | Prop. 4.2, Lemma 4.1 | missing. Mathlib has the orthogonal-complement tools, the Gram computation of Lemma 4.1 is not written |
 | tensor induction | not used by the proofs above | available (`Subgroup.tensorInducedRepresentation`) |

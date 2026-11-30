@@ -5,6 +5,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+import SpinJordan.Proof.InvariantForm
 import SpinJordan.Proof.SpinAction
 
 set_option linter.style.header false
@@ -29,10 +30,12 @@ made. `exists_isSpinAction` proves that a choice exists, and `isSpinAction_uniqu
 give conjugate operators.
 
 **Proofs.** `exists_isSpinAction` and `isSpinAction_unique` are proved in
-`SpinJordan/Proof/SpinAction.lean`, which this file imports privately, so the statements above
-depend only on Mathlib and `SpinJordan/Defs.lean`. The proofs use Mathlib's Skolem-Noether theorem
-for `End` and, as proof tools, TauCeti's symplectic basis theorem, exterior-algebra dimension count
-and Fock model. The other five statements are `sorry`.
+`SpinJordan/Proof/SpinAction.lean`, and `exists_quadraticForm_comp_eq` in
+`SpinJordan/Proof/InvariantForm.lean`. This file imports the proof files privately, so the
+statements above depend only on Mathlib and `SpinJordan/Defs.lean`. The proofs use Mathlib's
+Skolem-Noether theorem for `End` and its duality theory and, as proof tools, TauCeti's symplectic
+basis theorem, exterior-algebra dimension count and Fock model. The other four statements are
+`sorry`.
 
 **Non-vacuity.** It is proved only in small cases, in `SpinJordan/Sanity.lean`. At `ℓ = 1` the
 hypotheses of `isSpinAction_unique`, `blockCount_isSpinAction_of_pow_two` (`a = 0`) and
@@ -148,7 +151,7 @@ theorem exists_quadraticForm_comp_eq [PerfectField K] [FiniteDimensional K V]
     (q₀ : QuadraticForm K V) (g : V ≃ₗ[K] V)
     (hg : ∀ x y, q₀.polarBilin (g x) (g y) = q₀.polarBilin x y) :
     ∃ q : QuadraticForm K V, q.polarBilin = q₀.polarBilin ∧ ∀ x, q (g x) = q x :=
-  sorry
+  exists_quadraticForm_comp_eq_proof q₀ g hg
 
 /-- **Freeness for `k` a power of 2**, the "if" half of extend Cor. 5.4 and contra Cor. 6.3. Let
 `dim V = 2k` with `k = 2^a` and `u` regular unipotent, of type `V(2k)`. Then the spin module is

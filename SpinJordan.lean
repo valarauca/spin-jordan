@@ -3,6 +3,7 @@ import SpinJordan.Bridge.KrullSchmidt
 import SpinJordan.Bridge.SpinAction
 import SpinJordan.Defs
 import SpinJordan.Proof.Clifford
+import SpinJordan.Proof.InvariantForm
 import SpinJordan.Proof.SpinAction
 import SpinJordan.Sanity
 import SpinJordan.Statements
