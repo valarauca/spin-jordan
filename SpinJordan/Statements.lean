@@ -7,6 +7,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 import SpinJordan.Proof.InvariantForm
 import SpinJordan.Proof.SpinAction
+import SpinJordan.Proof.Tensor
 
 set_option linter.style.header false
 
@@ -30,12 +31,12 @@ made. `exists_isSpinAction` proves that a choice exists, and `isSpinAction_uniqu
 give conjugate operators.
 
 **Proofs.** `exists_isSpinAction` and `isSpinAction_unique` are proved in
-`SpinJordan/Proof/SpinAction.lean`, and `exists_quadraticForm_comp_eq` in
-`SpinJordan/Proof/InvariantForm.lean`. This file imports the proof files privately, so the
-statements above depend only on Mathlib and `SpinJordan/Defs.lean`. The proofs use Mathlib's
-Skolem-Noether theorem for `End` and its duality theory and, as proof tools, TauCeti's symplectic
-basis theorem, exterior-algebra dimension count and Fock model. The other four statements are
-`sorry`.
+`SpinJordan/Proof/SpinAction.lean`, `isSpinAction_prod` in `SpinJordan/Proof/Tensor.lean`, and
+`exists_quadraticForm_comp_eq` in `SpinJordan/Proof/InvariantForm.lean`. This file imports the
+proof files privately, so the statements above depend only on Mathlib and `SpinJordan/Defs.lean`.
+The proofs use Mathlib's Skolem-Noether theorem for `End`, its simple rings and its duality theory
+and, as proof tools, TauCeti's symplectic basis theorem, exterior-algebra dimension count and Fock
+model. The other three statements are `sorry`.
 
 **Non-vacuity.** It is proved only in small cases, in `SpinJordan/Sanity.lean`. At `ℓ = 1` the
 hypotheses of `isSpinAction_unique`, `blockCount_isSpinAction_of_pow_two` (`a = 0`) and
@@ -111,7 +112,7 @@ theorem isSpinAction_prod [FiniteDimensional K V₁] [FiniteDimensional K V₂]
     {T : Module.End K S} (hT₁ : IsSpinAction Γ₁ g₁ T₁) (hT₂ : IsSpinAction Γ₂ g₂ T₂)
     (hT : IsSpinAction Γ (LinearMap.prodMap g₁ g₂) T) :
     ∃ (c : K) (e : S ≃ₗ[K] S₁ ⊗[K] S₂), c ≠ 0 ∧ ∀ s, e (T s) = c • map T₁ T₂ (e s) :=
-  sorry
+  isSpinAction_prod_proof hΓ₁ hΓ₂ hΓ hT₁ hT₂ hT
 
 /-- **Hesselink normal forms**, extend Cor. 2.3. Let `u` be an orthogonal sum of pieces
 `W(d_i) = wPiece K (d i)`, `i ∈ ιW`, and pieces `(U_j, u_j)`, `j ∈ ιV`. Then the unipotent spin

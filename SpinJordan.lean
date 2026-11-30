@@ -5,6 +5,7 @@ import SpinJordan.Defs
 import SpinJordan.Proof.Clifford
 import SpinJordan.Proof.InvariantForm
 import SpinJordan.Proof.SpinAction
+import SpinJordan.Proof.Tensor
 import SpinJordan.Sanity
 import SpinJordan.Statements
 

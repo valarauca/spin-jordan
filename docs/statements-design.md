@@ -35,6 +35,15 @@ The spin action is unique only up to a scalar, and the model depends on `q`. Eve
 
 `exists_quadraticForm_comp_eq` (extend Lemma 3.1) is proved in `SpinJordan/Proof/InvariantForm.lean`. `q₀ ∘ g` and `q₀` have the same polar form, so `q₀ ∘ g = q₀ + μ²` (`exists_sq_eq_sub_of_polarBilin_eq`). The form `q₀ + ν²` is `g`-invariant when `μ = ν + ν ∘ g`, the transpose of `1 + g` applied to `ν`. Mathlib's `LinearMap.range_dualMap_eq_dualAnnihilator_ker` says that the image of the transpose is the annihilator of `ker (1 + g) = V^g`, and `μ` vanishes there since `μ(v)² = q₀(v) − q₀(g v) = 0`. The source uses `g⁻¹` in place of `g`, which changes nothing.
 
+## Proof of the tensor lemma
+
+`isSpinAction_prod` (extend Prop. 2.2) is proved in `SpinJordan/Proof/Tensor.lean`, over any field of characteristic 2.
+
+* `tensorGamma Γ₁ Γ₂` is `(x₁, x₂) ↦ Γ₁(x₁) ⊗ 1 + 1 ⊗ Γ₂(x₂)` on `S₁ ⊗ S₂`. The two summands commute, so in characteristic 2 its square is `q₁(x₁) + q₂(x₂)` (`tensorGamma_mul_self`).
+* `IsSpinModule.of_sq` : if `q` has a spin module `S`, then every Clifford map for `q` on a space of dimension `2^ℓ` is a spin module. `Cl(V, q) ≅ End S` is a simple ring (`isSimpleRing_end`, through Mathlib's matrix algebra), so the lift of the new map to `Cl(V, q)` is injective, and it is onto by dimensions. This replaces the source's dimension count and needs no spanning argument for `End(S₁ ⊗ S₂)`.
+* `isSpinAction_tensorGamma` : `T₁ ⊗ T₂` is a spin action of `g₁ ⊕ g₂` with shift `μ₁ ⊕ μ₂`.
+* Skolem-Noether (`exists_linearEquiv_comp_eq`) gives `e : S ≅ S₁ ⊗ S₂` carrying `Γ` to `tensorGamma Γ₁ Γ₂`, and `IsSpinAction.exists_eq_smul` gives the scalar.
+
 ## TauCeti bridges
 
 TauCeti `v4.35.0+patch1` (040e460) is a Lake dependency. It pins the same Mathlib 56a0058. Its definitions appear only in `SpinJordan/Bridge/` and `SpinJordan/Proof/`, never in Defs or Statements.
@@ -58,7 +67,7 @@ The proofs are extend Cor. 3.5, Prop. 4.2, Thm 5.1, Thm 5.2, Cor. 5.3 and Cor. 5
 | a module that is the sum of two `u`-swapped, `u²`-stable subspaces is induced from `⟨u²⟩` | Cor. 3.5 | missing |
 | half-spin modules `S^± = Λ^ev, Λ^odd` and the swap by `ρ(u)` | Cor. 3.5, Lemma 3.2, Prop. 3.4 | partly. TauCeti has `spinPlus`, `spinMinus` and their dimensions without `Invertible 2`. The Dickson invariant `D` and Prop. 3.4 (`D(u) = 1` for type `V(2k)`) are missing |
 | invariant quadratic form | Lemma 3.1, statement 5 | covered. `exists_quadraticForm_comp_eq` is proved |
-| tensor lemma (R-Sp) | Prop. 2.2, statement 3 | partly. `exists_linearEquiv_comp_eq` gives the intertwiner once `Γ₁ ⊗ 1 + 1 ⊗ Γ₂` is shown to generate `End(S₁ ⊗ S₂)`, which is not written |
+| tensor lemma (R-Sp) | Prop. 2.2, statement 3 | covered. `isSpinAction_prod` is proved |
 | split `u² \| V(2k) ≅ V(k) ⊥ V(k)` for `k` even | Prop. 4.2, Lemma 4.1 | missing. Mathlib has the orthogonal-complement tools, the Gram computation of Lemma 4.1 is not written |
 | tensor induction | not used by the proofs above | available (`Subgroup.tensorInducedRepresentation`) |
 
