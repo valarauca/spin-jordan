@@ -1,0 +1,23 @@
+name = "spin-jordan"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["SpinJordan"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[require]]
+name = "ham-spin"
+git = "https://github.com/valarauca/ham-spin"
+rev = "c7b38092ff4a5aa85bb220245796d0d74d450a93"
+
+[[lean_lib]]
+name = "SpinJordan"
