@@ -44,6 +44,16 @@ The spin action is unique only up to a scalar, and the model depends on `q`. Eve
 * `isSpinAction_tensorGamma` : `T₁ ⊗ T₂` is a spin action of `g₁ ⊕ g₂` with shift `μ₁ ⊕ μ₂`.
 * Skolem-Noether (`exists_linearEquiv_comp_eq`) gives `e : S ≅ S₁ ⊗ S₂` carrying `Γ` to `tensorGamma Γ₁ Γ₂`, and `IsSpinAction.exists_eq_smul` gives the scalar.
 
+## Proof of the Hesselink statement
+
+`isSpinAction_hesselink` (extend Cor. 2.3) is proved in `SpinJordan/Proof/Hesselink.lean`. The tensor lemma is applied to the whole finite family at once, so no regrouping of `PiTensorProduct` and no induction on the index type is needed.
+
+* `slot S j A` is `PiTensorProduct.map` of `A` in the slot `j` and `1` elsewhere. Operators in different slots commute (`slot_commute`).
+* `piGamma Γ` is `x ↦ Σ_i Γ_i(x_i)`, each term in its slot. In characteristic 2 the square of a sum of pairwise commuting terms is the sum of their squares, so it is a Clifford map for `⊥_i q_i` (`piGamma_mul_self`). `⨂ T_i` is a spin action of `⊕_i g_i` for it (`isSpinAction_piGamma`).
+* `exists_isSpinModule_wPiece` : for every `q_W` with the polar form of `dualProd`, the Fock model on `Λ(K^d)` shifted by the square root of `q_W − dualProd` is a spin module for `q_W`, and `Λ(J_d)` is still a spin action of `W(d)` for it (`IsSpinAction.add_shift`).
+* `tensorGamma (piGamma Γ_W) (piGamma Γ_U)` is a Clifford map for `(⊥ q_W) ⊥ (⊥ q_U)` on `(⨂ Λ(K^(d_i))) ⊗ (⨂ S_j)`, of dimension `2^ℓ` by `finrank_piTensorProduct` (Mathlib's `Basis.piTensorProduct`). `IsSpinModule.of_sq` makes it a spin module, and `(⨂ Λ(J_(d_i))) ⊗ (⨂ T_j)` is a unipotent spin action of `u` for it (`IsUnipotent.piTensorMap`, `IsUnipotent.tensorMap`).
+* `isSpinAction_unique` then gives the conjugacy with no scalar, since both operators are unipotent.
+
 ## TauCeti bridges
 
 TauCeti `v4.35.0+patch1` (040e460) is a Lake dependency. It pins the same Mathlib 56a0058. Its definitions appear only in `SpinJordan/Bridge/` and `SpinJordan/Proof/`, never in Defs or Statements.

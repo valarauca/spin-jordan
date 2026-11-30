@@ -5,6 +5,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+import SpinJordan.Proof.Hesselink
 import SpinJordan.Proof.InvariantForm
 import SpinJordan.Proof.SpinAction
 import SpinJordan.Proof.Tensor
@@ -31,12 +32,13 @@ made. `exists_isSpinAction` proves that a choice exists, and `isSpinAction_uniqu
 give conjugate operators.
 
 **Proofs.** `exists_isSpinAction` and `isSpinAction_unique` are proved in
-`SpinJordan/Proof/SpinAction.lean`, `isSpinAction_prod` in `SpinJordan/Proof/Tensor.lean`, and
-`exists_quadraticForm_comp_eq` in `SpinJordan/Proof/InvariantForm.lean`. This file imports the
-proof files privately, so the statements above depend only on Mathlib and `SpinJordan/Defs.lean`.
-The proofs use Mathlib's Skolem-Noether theorem for `End`, its simple rings and its duality theory
-and, as proof tools, TauCeti's symplectic basis theorem, exterior-algebra dimension count and Fock
-model. The other three statements are `sorry`.
+`SpinJordan/Proof/SpinAction.lean`, `isSpinAction_prod` in `SpinJordan/Proof/Tensor.lean`,
+`isSpinAction_hesselink` in `SpinJordan/Proof/Hesselink.lean`, and `exists_quadraticForm_comp_eq`
+in `SpinJordan/Proof/InvariantForm.lean`. This file imports the proof files privately, so the
+statements above depend only on Mathlib and `SpinJordan/Defs.lean`. The proofs use Mathlib's
+Skolem-Noether theorem for `End`, its simple rings, its duality theory and its bases of
+`PiTensorProduct` and, as proof tools, TauCeti's symplectic basis theorem, exterior-algebra
+dimension count and Fock model. The other two statements are `sorry`.
 
 **Non-vacuity.** It is proved only in small cases, in `SpinJordan/Sanity.lean`. At `ℓ = 1` the
 hypotheses of `isSpinAction_unique`, `blockCount_isSpinAction_of_pow_two` (`a = 0`) and
@@ -140,7 +142,7 @@ theorem isSpinAction_hesselink [IsAlgClosed K] {ιW ιV : Type*} [Fintype ιW] [
       ∀ s, e (T s) =
         map (PiTensorProduct.map fun i ↦ (ExteriorAlgebra.map (jordanBlock K (d i))).toLinearMap)
           (PiTensorProduct.map TU) (e s) :=
-  sorry
+  isSpinAction_hesselink_proof d qW hqW qU ΓU hΓU u TU hTU hTUu hΓ hT hTu
 
 /-- **Every element of `Sp(V)` fixes a quadratic form with the given polar form**, extend
 Lemma 3.1, contra Prop. 2.1 (also Dye 1979, Thm 2). This is the input to the half-spin swap behind
