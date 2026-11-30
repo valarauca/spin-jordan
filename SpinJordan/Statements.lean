@@ -5,6 +5,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+import SpinJordan.Proof.SpinAction
 
 set_option linter.style.header false
 
@@ -24,8 +25,14 @@ scalar. For unipotent `g` the statements require `T` to be unipotent, and that f
 
 **No dependence on choices.** Each statement quantifies over every `q` with the given polar form,
 every spin module `(S, Γ)` for `q` and every admissible `T`. So it holds for whichever choice is
-made. `exists_isSpinAction` states that a choice exists, and `isSpinAction_unique` that all choices
+made. `exists_isSpinAction` proves that a choice exists, and `isSpinAction_unique` that all choices
 give conjugate operators.
+
+**Proofs.** `exists_isSpinAction` and `isSpinAction_unique` are proved in
+`SpinJordan/Proof/SpinAction.lean`, which this file imports privately, so the statements above
+depend only on Mathlib and `SpinJordan/Defs.lean`. The proofs use Mathlib's Skolem-Noether theorem
+for `End` and, as proof tools, TauCeti's symplectic basis theorem, exterior-algebra dimension count
+and Fock model. The other five statements are `sorry`.
 
 **Non-vacuity.** It is proved only in small cases, in `SpinJordan/Sanity.lean`. At `ℓ = 1` the
 hypotheses of `isSpinAction_unique`, `blockCount_isSpinAction_of_pow_two` (`a = 0`) and
@@ -34,8 +41,10 @@ hypotheses of `isSpinAction_unique`, `blockCount_isSpinAction_of_pow_two` (`a = 
 `dvd_of_blockCount_isSpinAction_ne_zero` with `a = 1`, `k′ = 1`. The first case of
 `dvd_of_blockCount_isSpinAction_ne_zero` not covered by `blockCount_isSpinAction_of_pow_two`,
 `dim V = 6` (`a = 0`, `k′ = 3`), has no witness, and neither have `isSpinAction_prod` and
-`isSpinAction_hesselink`. Beyond these cases non-vacuity rests on `exists_isSpinAction` and on the
-existence of regular unipotent elements of `Sp(V, b)` in every even dimension.
+`isSpinAction_hesselink`. With `exists_isSpinAction` proved, the hypotheses of
+`isSpinAction_unique` are met for every nondegenerate `q` and every unipotent `u ∈ Sp(V, b)`, by
+taking both choices equal. The hypotheses of the freeness and divisibility statements in higher
+dimension also need a regular unipotent element of `Sp(V, b)`, and none is built beyond `ℓ = 2`.
 
 **What is not claimed.** extend Prop. 1.3 identifies this model with the rational module `L(ω_ℓ)`
 up to a Frobenius twist. Its proof rests on the classification of simple rational modules by
@@ -71,7 +80,7 @@ theorem exists_isSpinAction [IsAlgClosed K] [FiniteDimensional K V] (q : Quadrat
     ∃ (Γ : V →ₗ[K] Module.End K (Fin (2 ^ (finrank K V / 2)) → K))
       (T : Module.End K (Fin (2 ^ (finrank K V / 2)) → K)),
       IsSpinModule q Γ ∧ IsSpinAction Γ u T ∧ IsUnipotent T :=
-  sorry
+  exists_isSpinAction_proof q hq u hu hsp
 
 /-- **The spin action is unique** (extend Prop. 1.1 and 1.2). Two unipotent spin actions of the
 same `u`, for two quadratic forms with the same polar form, are conjugate. So the Jordan type
@@ -83,7 +92,7 @@ theorem isSpinAction_unique [IsAlgClosed K] [FiniteDimensional K V] {q q' : Quad
     (hT : IsSpinAction Γ u T) (hTu : IsUnipotent T)
     (hT' : IsSpinAction Γ' u T') (hT'u : IsUnipotent T') :
     ∃ e : S ≃ₗ[K] S', ∀ s, e (T s) = T' (e s) :=
-  sorry
+  isSpinAction_unique_proof hqq' hΓ hΓ' hT hTu hT' hT'u
 
 /-- **The tensor lemma (R-Sp)**, extend Prop. 2.2 and contra Prop. 5.1. For `g = g₁ ⊕ g₂` on the
 orthogonal sum `V₁ ⊥ V₂`, unipotent or not, the spin action of `g` is, up to a scalar, the tensor
