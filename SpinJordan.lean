@@ -1,3 +1,7 @@
+import SpinJordan.Defs
+import SpinJordan.Sanity
+import SpinJordan.Statements
+
 /-!
 # SpinJordan
 
