@@ -521,7 +521,7 @@ theorem barrier_BA_lie_fails_char3 [CharP K 3] :
   have hU7_ne : (V ^ 7) (w3 (b 3) (b 4) (b 5)) ≠ 0 := by
     have hU3 : V ^ 3 = extMap 3 (jordanBlock K 6 ^ 3) - 1 := by
       have h := sub_one_pow_prime_pow 3 (e := 1) U
-      rw [pow_one, ← extMap_pow] at h
+      rw [pow_one, extMap_pow] at h
       exact h
     have hj3 : jordanBlock K 6 ^ 3 = 1 + N ^ 3 := by
       have h := sub_one_pow_prime_pow 3 (e := 1) (jordanBlock K 6)

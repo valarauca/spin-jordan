@@ -157,6 +157,12 @@ theorem blockCount_of_subsingleton [Subsingleton M] (f : Module.End K M) (d : �
     exact finrank_zero_of_subsingleton
   simp [blockCount, hr]
 
+/-- On a `0`-dimensional module, `blockCount f d = 0` for all `d`. -/
+theorem blockCount_of_finrank_zero [FiniteDimensional K M] (hdim : finrank K M = 0)
+    (f : Module.End K M) (d : ℕ) : blockCount f d = 0 := by
+  have : Subsingleton M := Module.finrank_zero_iff.mp hdim
+  exact blockCount_of_subsingleton f d
+
 /-- On the identity endomorphism `1`, `blockCount 1 d` equals `finrank K M` if `d = 1`, else `0`. -/
 theorem blockCount_one [FiniteDimensional K M] (d : ℕ) :
     blockCount (1 : Module.End K M) d = if d = 1 then finrank K M else 0 := by
@@ -231,6 +237,81 @@ theorem blockCount_eq_zero_of_isUnipotent [FiniteDimensional K M] {f : Module.En
   simp [blockCount, rankSeq_eq_zero_of_isUnipotent hf (by omega : finrank K M ≤ d - 1),
     rankSeq_eq_zero_of_isUnipotent hf (by omega : finrank K M ≤ d),
     rankSeq_eq_zero_of_isUnipotent hf (by omega : finrank K M ≤ d + 1)]
+
+/-- Telescoping formula for `rankSeq` in terms of `blockCount` when `(f - 1) ^ q = 0`:
+for all `k ≤ q`, `rankSeq f k = ∑ c ∈ Finset.Icc (k + 1) q, (c - k) * blockCount f c`. -/
+theorem rankSeq_eq_sum_blockCount_of_pow_eq_zero [FiniteDimensional K M]
+    {f : Module.End K M} {q : ℕ} (hq : (f - 1) ^ q = 0) :
+    ∀ k, k ≤ q → rankSeq f k = ∑ c ∈ Finset.Icc (k + 1) q, (c - k) * blockCount f c := by
+  have hrq : ∀ j, q ≤ j → rankSeq f j = 0 := fun j hj ↦ by
+    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hj
+    rw [rankSeq, pow_add, hq, zero_mul, LinearMap.range_zero, finrank_bot]
+  have hdiff : ∀ j, j ≤ q →
+      rankSeq f j - rankSeq f (j + 1) = ∑ c ∈ Finset.Icc (j + 1) q, blockCount f c := by
+    intro j hj
+    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hj
+    induction d generalizing j with
+    | zero =>
+      have hjq : j = q := by omega
+      rw [hjq, hrq q le_rfl, hrq (q + 1) (by omega), Nat.sub_self,
+        Finset.Icc_eq_empty (by omega), Finset.sum_empty]
+    | succ d ih =>
+      have hj1 : j + 1 ≤ q := by omega
+      have hrec := ih (j + 1) hj1 (by omega)
+      rw [show j + 1 + 1 = j + 2 from rfl] at hrec
+      have hIcc : Finset.Icc (j + 1) q = insert (j + 1) (Finset.Icc (j + 2) q) := by
+        ext c; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      have hnotmem : j + 1 ∉ Finset.Icc (j + 2) q := by simp
+      rw [hIcc, Finset.sum_insert hnotmem, ← hrec]
+      have hbc : blockCount f (j + 1) =
+          (rankSeq f j - rankSeq f (j + 1)) - (rankSeq f (j + 1) - rankSeq f (j + 2)) := by
+        simp [blockCount]
+      have hconv := rankSeq_convex f (d := j + 1) (by omega)
+      rw [Nat.add_sub_cancel, show j + 1 + 1 = j + 2 from rfl] at hconv
+      rw [hbc]
+      omega
+  intro k hk
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hk
+  induction d generalizing k with
+  | zero =>
+    have hkq : k = q := by omega
+    rw [hkq, hrq q le_rfl, Finset.Icc_eq_empty (by omega), Finset.sum_empty]
+  | succ d ih =>
+    have hk1 : k + 1 ≤ q := by omega
+    have hrec := ih (k + 1) hk1 (by omega)
+    have hanti := rankSeq_succ_le f k
+    have hstep := hdiff k hk
+    have hsum : ∑ c ∈ Finset.Icc (k + 1) q, (c - k) * blockCount f c =
+        ∑ c ∈ Finset.Icc (k + 1) q, blockCount f c +
+          ∑ c ∈ Finset.Icc (k + 2) q, (c - (k + 1)) * blockCount f c := by
+      have hIcc : Finset.Icc (k + 1) q = insert (k + 1) (Finset.Icc (k + 2) q) := by
+        ext c; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      have hnotmem : k + 1 ∉ Finset.Icc (k + 2) q := by simp
+      rw [hIcc, Finset.sum_insert hnotmem, Finset.sum_insert hnotmem, Nat.add_sub_cancel_left,
+        one_mul, add_assoc]
+      congr 1
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun c hc ↦ ?_
+      simp only [Finset.mem_Icc] at hc
+      have h1 : c - k = 1 + (c - (k + 1)) := by omega
+      rw [h1, add_mul, one_mul]
+    rw [hsum, ← hstep, ← hrec]
+    omega
+
+/-- Dimension equals `∑_{c=1}^B c * blockCount f c` whenever `(f - 1) ^ B = 0`. -/
+theorem finrank_eq_sum_blockCount_of_pow_eq_zero [FiniteDimensional K M]
+    {f : Module.End K M} {B : ℕ} (hf : (f - 1) ^ B = 0) :
+    finrank K M = ∑ c ∈ Finset.Icc 1 B, c * blockCount f c := by
+  have h0 := rankSeq_eq_sum_blockCount_of_pow_eq_zero hf 0 (Nat.zero_le B)
+  have hr0 : rankSeq f 0 = finrank K M := by
+    rw [rankSeq, pow_zero, Module.End.one_eq_id, LinearMap.range_id, finrank_top]
+  simpa only [hr0, zero_add, Nat.sub_zero] using h0
+
+/-- Dimension equals `∑_{c=1}^{dim M} c * blockCount f c` for any unipotent `f`. -/
+theorem finrank_eq_sum_blockCount_of_isUnipotent [FiniteDimensional K M]
+    {f : Module.End K M} (hf : IsUnipotent f) :
+    finrank K M = ∑ c ∈ Finset.Icc 1 (finrank K M), c * blockCount f c :=
+  finrank_eq_sum_blockCount_of_pow_eq_zero (sub_one_pow_finrank_of_isUnipotent hf)
 
 /-- `rankSeq` of the dual endomorphism `f.dualMap` equals `rankSeq f`. -/
 theorem rankSeq_dualMap [FiniteDimensional K M] (f : Module.End K M) (j : ℕ) :
@@ -360,6 +441,96 @@ theorem IsUnipotent.tensorMap {f : Module.End K M} {g : Module.End K N}
   rw [IsUnipotent, hsplit]
   exact hcomm.isNilpotent_add hA hB
 
+/-- The `d`-th power of the `d × d` shift matrix vanishes. -/
+theorem shift_pow_self (K : Type*) [Field K] (d : ℕ) : shift K d ^ d = 0 :=
+  LinearMap.ext fun v ↦ funext fun i ↦ by rw [shift_pow_apply]; simp [show ¬ i.1 + d < d by omega]
+
+/-- `extMap 0 f = 1` for every endomorphism `f`. -/
+theorem extMap_zero (f : Module.End K M) : extMap 0 f = 1 := by
+  apply exteriorPower.linearMap_ext
+  apply AlternatingMap.ext
+  intro v
+  simp only [LinearMap.compAlternatingMap_apply, extMap, exteriorPower.map_apply_ιMulti,
+    Module.End.one_apply]
+  congr 1
+  funext i
+  exact Fin.elim0 i
+
+/-- `extMap r 1 = 1` for every `r : ℕ`. -/
+theorem extMap_one (r : ℕ) : extMap r (1 : Module.End K M) = 1 := by
+  rw [extMap, Module.End.one_eq_id, exteriorPower.map_id, Module.End.one_eq_id]
+
+/-- `extMap r` commutes with powers: `(extMap r f) ^ k = extMap r (f ^ k)`. -/
+theorem extMap_pow (r : ℕ) (f : Module.End K M) (k : ℕ) :
+    (extMap r f) ^ k = extMap r (f ^ k) := by
+  induction k with
+  | zero => rw [pow_zero, pow_zero, extMap_one]
+  | succ k ih =>
+    rw [pow_succ, pow_succ, ih, extMap, extMap, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
+      ← exteriorPower.map_comp]
+    rfl
+
+/-- `(extEven f) ^ k = extEven (f ^ k)`. -/
+theorem extEven_pow [FiniteDimensional K M] (f : Module.End K M) (k : ℕ) :
+    (extEven f) ^ k = extEven (f ^ k) := by
+  induction k with
+  | zero =>
+    refine LinearMap.ext fun v ↦ funext fun r ↦ ?_
+    change v r = extMap r.1.1 (1 : Module.End K M) (v r)
+    rw [extMap_one]; rfl
+  | succ k ih =>
+    rw [pow_succ, ih]
+    refine LinearMap.ext fun v ↦ funext fun r ↦ ?_
+    change extMap r.1.1 (f ^ k) (extMap r.1.1 f (v r)) = extMap r.1.1 (f ^ k * f) (v r)
+    rw [← Module.End.mul_apply, ← extMap_pow, ← pow_succ, extMap_pow, pow_succ]
+
+/-- `(extOdd f) ^ k = extOdd (f ^ k)`. -/
+theorem extOdd_pow [FiniteDimensional K M] (f : Module.End K M) (k : ℕ) :
+    (extOdd f) ^ k = extOdd (f ^ k) := by
+  induction k with
+  | zero =>
+    refine LinearMap.ext fun v ↦ funext fun r ↦ ?_
+    change v r = extMap r.1.1 (1 : Module.End K M) (v r)
+    rw [extMap_one]; rfl
+  | succ k ih =>
+    rw [pow_succ, ih]
+    refine LinearMap.ext fun v ↦ funext fun r ↦ ?_
+    change extMap r.1.1 (f ^ k) (extMap r.1.1 f (v r)) = extMap r.1.1 (f ^ k * f) (v r)
+    rw [← Module.End.mul_apply, ← extMap_pow, ← pow_succ, extMap_pow, pow_succ]
+
+/-- Transporting `extMap` along a degree equality `a = b`. -/
+theorem extMap_ofEq {a b : ℕ} (h : a = b) (T : Module.End K M) (x : ⋀[K]^a M) :
+    extMap b T (LinearEquiv.ofEq _ _ (congrArg (fun d ↦ ⋀[K]^d M) h) x) =
+      LinearEquiv.ofEq _ _ (congrArg (fun d ↦ ⋀[K]^d M) h) (extMap a T x) := by
+  subst h; rfl
+
+/-- Linear equivalence on `⋀[K]^r` induced by a linear equivalence `e : M ≃ₗ[K] N`. -/
+noncomputable def extMapLinearEquiv (r : ℕ) (e : M ≃ₗ[K] N) : (⋀[K]^r M) ≃ₗ[K] (⋀[K]^r N) :=
+  LinearEquiv.ofLinearMap
+    (exteriorPower.map r e.toLinearMap)
+    (exteriorPower.map r e.symm.toLinearMap)
+    (by rw [← exteriorPower.map_comp, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
+      LinearEquiv.refl_toLinearMap, exteriorPower.map_id])
+    (by rw [← exteriorPower.map_comp, LinearEquiv.comp_coe, LinearEquiv.self_trans_symm,
+      LinearEquiv.refl_toLinearMap, exteriorPower.map_id])
+
+/-- Naturality of `extMapLinearEquiv`: conjugacy on `M ≃ₗ[K] N` lifts to `⋀[K]^r`. -/
+theorem extMapLinearEquiv_naturality (r : ℕ) {f : Module.End K M} {g : Module.End K N}
+    (e : M ≃ₗ[K] N) (he : ∀ x, e (f x) = g (e x)) (z : ⋀[K]^r M) :
+    extMapLinearEquiv r e (extMap r f z) = extMap r g (extMapLinearEquiv r e z) := by
+  have hcomp : (exteriorPower.map r e.toLinearMap).comp (extMap r f) =
+      (extMap r g).comp (exteriorPower.map r e.toLinearMap) := by
+    rw [extMap, extMap, ← exteriorPower.map_comp, ← exteriorPower.map_comp]
+    congr 1; exact LinearMap.ext he
+  exact LinearMap.congr_fun hcomp z
+
+/-- Conjugate endomorphisms induce exterior powers with identical `blockCount`. -/
+theorem blockCount_extMap_conj {f : Module.End K M} {g : Module.End K N} (e : M ≃ₗ[K] N)
+    (he : ∀ x, e (f x) = g (e x)) (r d : ℕ) :
+    blockCount (extMap r f) d = blockCount (extMap r g) d :=
+  blockCount_conj' (extMap r f) (extMap r g) (extMapLinearEquiv r e)
+    (extMapLinearEquiv_naturality r e he) d
+
 variable (p : ℕ) [Fact p.Prime] [CharP K p]
 
 /-- In characteristic `p`, `(f - 1) ^ (p ^ e) = f ^ (p ^ e) - 1`. -/
@@ -400,17 +571,7 @@ theorem isUnipotent_extMap {f : Module.End K M} (hf : IsUnipotent f) (r : ℕ) :
     IsUnipotent (extMap r f) := by
   rw [isUnipotent_iff_exists_pow_prime_pow_eq_one p] at hf ⊢
   obtain ⟨e, he⟩ := hf
-  refine ⟨e, ?_⟩
-  have hpow : ∀ n, (OddPBarrier.extMap r f) ^ n = OddPBarrier.extMap r (f ^ n) := fun n ↦ by
-    induction n with
-    | zero =>
-      simp [OddPBarrier.extMap, Module.End.one_eq_id, exteriorPower.map_id]
-    | succ n ih =>
-      rw [pow_succ, pow_succ, ih, OddPBarrier.extMap, OddPBarrier.extMap,
-        Module.End.mul_eq_comp, Module.End.mul_eq_comp, ← exteriorPower.map_comp]
-      rfl
-  rw [hpow, he, OddPBarrier.extMap, Module.End.one_eq_id, exteriorPower.map_id,
-    Module.End.one_eq_id]
+  exact ⟨e, by rw [extMap_pow, he, extMap_one]⟩
 
 include p in
 /-- In characteristic `p`, `extEven f` is unipotent whenever `f` is unipotent. -/
@@ -419,21 +580,10 @@ theorem isUnipotent_extEven [FiniteDimensional K M] {f : Module.End K M} (hf : I
   rw [isUnipotent_iff_exists_pow_prime_pow_eq_one p] at hf ⊢
   obtain ⟨e, he⟩ := hf
   refine ⟨e, ?_⟩
-  have hpow : ∀ n, (OddPBarrier.extEven f) ^ n =
-      LinearMap.piMap fun r : {r : Fin (finrank K M + 1) // Even r.1} ↦
-        OddPBarrier.extMap r.1.1 (f ^ n) := fun n ↦ by
-    induction n with
-    | zero =>
-      refine LinearMap.ext fun x ↦ funext fun r ↦ ?_
-      simp [OddPBarrier.extMap, Module.End.one_eq_id, exteriorPower.map_id]
-    | succ n ih =>
-      rw [pow_succ, ih]
-      refine LinearMap.ext fun x ↦ funext fun r ↦ ?_
-      simp [OddPBarrier.extEven, OddPBarrier.extMap, pow_succ, Module.End.mul_eq_comp,
-        exteriorPower.map_comp]
-  rw [hpow, he]
+  rw [extEven_pow, he]
   refine LinearMap.ext fun x ↦ funext fun r ↦ ?_
-  simp [OddPBarrier.extMap, Module.End.one_eq_id, exteriorPower.map_id]
+  change extMap r.1.1 (1 : Module.End K M) (x r) = x r
+  rw [extMap_one]; rfl
 
 include p in
 /-- In characteristic `p`, `extOdd f` is unipotent whenever `f` is unipotent. -/
@@ -442,30 +592,16 @@ theorem isUnipotent_extOdd [FiniteDimensional K M] {f : Module.End K M} (hf : Is
   rw [isUnipotent_iff_exists_pow_prime_pow_eq_one p] at hf ⊢
   obtain ⟨e, he⟩ := hf
   refine ⟨e, ?_⟩
-  have hpow : ∀ n, (OddPBarrier.extOdd f) ^ n =
-      LinearMap.piMap fun r : {r : Fin (finrank K M + 1) // Odd r.1} ↦
-        OddPBarrier.extMap r.1.1 (f ^ n) := fun n ↦ by
-    induction n with
-    | zero =>
-      refine LinearMap.ext fun x ↦ funext fun r ↦ ?_
-      simp [OddPBarrier.extMap, Module.End.one_eq_id, exteriorPower.map_id]
-    | succ n ih =>
-      rw [pow_succ, ih]
-      refine LinearMap.ext fun x ↦ funext fun r ↦ ?_
-      simp [OddPBarrier.extOdd, OddPBarrier.extMap, pow_succ, Module.End.mul_eq_comp,
-        exteriorPower.map_comp]
-  rw [hpow, he]
+  rw [extOdd_pow, he]
   refine LinearMap.ext fun x ↦ funext fun r ↦ ?_
-  simp [OddPBarrier.extMap, Module.End.one_eq_id, exteriorPower.map_id]
+  change extMap r.1.1 (1 : Module.End K M) (x r) = x r
+  rw [extMap_one]; rfl
 
 /-- In characteristic `p`, `jordanBlock K d ^ (p ^ e) = 1` for `d ≤ p ^ e`. -/
 theorem jordanBlock_pow_prime_pow {d e : ℕ} (hd : d ≤ p ^ e) :
     jordanBlock K d ^ (p ^ e) = 1 := by
-  have hN : shift K d ^ (p ^ e) = 0 :=
-    LinearMap.ext fun v ↦ funext fun i ↦ by
-      rw [shift_pow_apply]
-      have : ¬ i.1 + p ^ e < d := by omega
-      simp [this]
+  have hN : shift K d ^ (p ^ e) = 0 := by
+    rw [show p ^ e = d + (p ^ e - d) by omega, pow_add, shift_pow_self, zero_mul]
   have h := sub_one_pow_prime_pow p (jordanBlock K d) e
   rw [jordanBlock_sub_one, hN] at h
   exact (sub_eq_zero.mp h.symm)

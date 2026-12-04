@@ -347,66 +347,6 @@ variable {K A F B M : Type*} [Field K]
   [AddCommGroup A] [Module K A] [AddCommGroup F] [Module K F]
   [AddCommGroup B] [Module K B] [AddCommGroup M] [Module K M]
 
-/-- Telescoping formula for `rankSeq` in terms of `blockCount` when `(f - 1) ^ q = 0`:
-for all `k ≤ q`, `rankSeq f k = ∑ c ∈ Finset.Icc (k + 1) q, (c - k) * blockCount f c`. -/
-theorem rankSeq_eq_sum_blockCount_of_pow_eq_zero [FiniteDimensional K M]
-    {f : Module.End K M} {q : ℕ} (hq : (f - 1) ^ q = 0) :
-    ∀ k, k ≤ q → rankSeq f k = ∑ c ∈ Finset.Icc (k + 1) q, (c - k) * blockCount f c := by
-  have hrq : ∀ j, q ≤ j → rankSeq f j = 0 := fun j hj ↦ by
-    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hj
-    rw [rankSeq, pow_add, hq, zero_mul, LinearMap.range_zero, finrank_bot]
-  have hdiff : ∀ j, j ≤ q →
-      rankSeq f j - rankSeq f (j + 1) = ∑ c ∈ Finset.Icc (j + 1) q, blockCount f c := by
-    intro j hj
-    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hj
-    induction d generalizing j with
-    | zero =>
-      have hjq : j = q := by omega
-      rw [hjq, hrq q le_rfl, hrq (q + 1) (by omega), Nat.sub_self,
-        Finset.Icc_eq_empty (by omega), Finset.sum_empty]
-    | succ d ih =>
-      have hj1 : j + 1 ≤ q := by omega
-      have hrec := ih (j + 1) hj1 (by omega)
-      rw [show j + 1 + 1 = j + 2 from rfl] at hrec
-      have hIcc : Finset.Icc (j + 1) q = insert (j + 1) (Finset.Icc (j + 2) q) := by
-        ext c; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-      have hnotmem : j + 1 ∉ Finset.Icc (j + 2) q := by simp
-      rw [hIcc, Finset.sum_insert hnotmem, ← hrec]
-      have hbc : blockCount f (j + 1) =
-          (rankSeq f j - rankSeq f (j + 1)) - (rankSeq f (j + 1) - rankSeq f (j + 2)) := by
-        simp [blockCount]
-      have hconv := rankSeq_convex f (d := j + 1) (by omega)
-      rw [Nat.add_sub_cancel, show j + 1 + 1 = j + 2 from rfl] at hconv
-      rw [hbc]
-      omega
-  intro k hk
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hk
-  induction d generalizing k with
-  | zero =>
-    have hkq : k = q := by omega
-    rw [hkq, hrq q le_rfl, Finset.Icc_eq_empty (by omega), Finset.sum_empty]
-  | succ d ih =>
-    have hk1 : k + 1 ≤ q := by omega
-    have hrec := ih (k + 1) hk1 (by omega)
-    have hanti := rankSeq_succ_le f k
-    have hstep := hdiff k hk
-    have hsum : ∑ c ∈ Finset.Icc (k + 1) q, (c - k) * blockCount f c =
-        ∑ c ∈ Finset.Icc (k + 1) q, blockCount f c +
-          ∑ c ∈ Finset.Icc (k + 2) q, (c - (k + 1)) * blockCount f c := by
-      have hIcc : Finset.Icc (k + 1) q = insert (k + 1) (Finset.Icc (k + 2) q) := by
-        ext c; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-      have hnotmem : k + 1 ∉ Finset.Icc (k + 2) q := by simp
-      rw [hIcc, Finset.sum_insert hnotmem, Finset.sum_insert hnotmem, Nat.add_sub_cancel_left,
-        one_mul, add_assoc]
-      congr 1
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun c hc ↦ ?_
-      simp only [Finset.mem_Icc] at hc
-      have h1 : c - k = 1 + (c - (k + 1)) := by omega
-      rw [h1, add_mul, one_mul]
-    rw [hsum, ← hstep, ← hrec]
-    omega
-
 /-- On a free `K[t]/(t^q)`-module (`(fF - 1)^q = 0` and `∀ c ≠ q, blockCount fF c = 0`),
 for every `k ≤ q`, `rankSeq fF k = (q - k) * blockCount fF q`,
 `finrank K (ker (fF - 1)^k) = k * blockCount fF q`, and
@@ -1041,6 +981,40 @@ theorem blockCount_augIdealOp (p : ℕ) [Fact p.Prime] [CharP K p] (k r c : ℕ)
     blockCount (extMap r (augIdealOp K (p ^ k))) c =
       blockCount (extMap r (jordanBlock K (p ^ k - 1))) c :=
   (blockCount_extMap_conj (augIdealEquiv K p k) (augIdealEquiv_map p k) r c).symm
+
+/-- Cyclic `+1` shift permutation on `Fin p` (`i ↦ (i + 1) % p`). -/
+def cycPerm (p : ℕ) (hp : 0 < p) : Equiv.Perm (Fin p) where
+  toFun i := ⟨(i.1 + 1) % p, Nat.mod_lt _ hp⟩
+  invFun i := ⟨(i.1 + p - 1) % p, Nat.mod_lt _ hp⟩
+  left_inv i := Fin.ext (by
+    dsimp only
+    by_cases h : i.1 + 1 = p
+    · rw [h, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega)]; omega
+    · have hlt : i.1 + 1 < p := by omega
+      rw [Nat.mod_eq_of_lt hlt, show i.1 + 1 + p - 1 = i.1 + p by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt i.2])
+  right_inv i := Fin.ext (by
+    dsimp only
+    by_cases h0 : i.1 = 0
+    · rw [h0, zero_add, Nat.mod_eq_of_lt (by omega : p - 1 < p), Nat.sub_add_cancel hp,
+        Nat.mod_self]
+    · have h1 : i.1 + p - 1 = (i.1 - 1) + p := by omega
+      rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega : i.1 - 1 < p),
+        Nat.sub_add_cancel (by omega : 1 ≤ i.1), Nat.mod_eq_of_lt i.2])
+
+theorem cycPerm_pow (p : ℕ) (hp : 0 < p) (k : ℕ) (i : Fin p) :
+    ((cycPerm p hp ^ k) i).1 = (i.1 + k) % p := by
+  induction k with
+  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | succ k ih =>
+    rw [pow_succ', Equiv.Perm.mul_apply]
+    change (((cycPerm p hp ^ k) i).1 + 1) % p = _
+    rw [ih, Nat.mod_add_mod, add_assoc]
+
+theorem cycPerm_pow_self (p : ℕ) (hp : 0 < p) : cycPerm p hp ^ p = 1 := by
+  ext i
+  rw [cycPerm_pow, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+  rfl
 
 /-- Permutation operator `permOp K σ : End K (X → K)` sending `e_x ↦ e_{σ x}`. -/
 def permOp (K : Type*) [Field K] {X : Type*} (σ : Equiv.Perm X) : Module.End K (X → K) where
@@ -2035,8 +2009,8 @@ theorem heller_shift_extMap_jordanBlock_sub_one (p : ℕ) [Fact p.Prime] [CharP 
       congr 1; exact LinearMap.ext hι₀_map
     exact LinearMap.congr_fun hlin a
   -- Vector-space decomposition of `Λ^r(Fin q → K)` via `extProdEquiv`.
-  let extProd := (extMapEquiv r splitE).trans (extProdEquiv K (Fin (q - 1) → K) K r).symm
-  let eK1 : (⋀[K]^1 K) ≃ₗ[K] K := extOneEquiv K K
+  let extProd := (extMapLinearEquiv r splitE).trans (extProdEquiv K (Fin (q - 1) → K) K r).symm
+  let eK1 : (⋀[K]^1 K) ≃ₗ[K] K := exteriorPower.oneEquiv K K
   -- Define `π : Λ^r(Fin q → K) →ₗ[K] Λ^(r - 1)(Fin (q - 1) → K)` by projecting to coord `r - 1`.
   let idx1 : Fin (r + 1) := ⟨r - 1, by omega⟩
   have hidx1_sub : r - idx1.1 = 1 := by dsimp [idx1]; omega
@@ -2189,7 +2163,7 @@ theorem heller_shift_extMap_jordanBlock_sub_one (p : ℕ) [Fact p.Prime] [CharP 
     have hv1 : v1K ∘ Fin.cast hidx1_sub.symm = ![1] := by
       funext i; have hi0 : i = 0 := Subsingleton.elim i 0; subst hi0; rfl
     rw [hv1]
-    have he1 : eK1 (exteriorPower.ιMulti K 1 ![1]) = 1 := by simp [eK1, extOneEquiv]
+    have he1 : eK1 (exteriorPower.ιMulti K 1 ![1]) = 1 := by simp [eK1]
     rw [he1, TensorProduct.rid_tmul, one_smul]
   have hπ_surj : Function.Surjective π := fun b ↦ ⟨sec b, hπ_sec b⟩
   have hπ_ι : ∀ a, π (ι a) = 0 := fun a ↦ by

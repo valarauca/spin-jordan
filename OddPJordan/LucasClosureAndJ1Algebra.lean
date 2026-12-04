@@ -169,6 +169,23 @@ theorem inIp_of_twistedCyclicOp (p : ℕ) [Fact p.Prime] [CharP K p] {V W : Type
     rwa [hpow_mul N (fun _ ↦ x) ⟨0, hp.pos⟩] at h0
   exact inIp_of_cyclic_pieces p hM_unip eAll heAll
 
+/-- Cyclic induction preserves unipotency in characteristic `p`. -/
+private lemma isUnipotent_cyclicIndOp (p : ℕ) [Fact p.Prime] [CharP K p] {W : Type*}
+    [AddCommGroup W] [Module K W] {h : Module.End K W} (hh : IsUnipotent h) :
+    IsUnipotent (cyclicIndOp K p h) := by
+  obtain ⟨N, hN⟩ := hh
+  refine ⟨p * N, ?_⟩
+  have hpow : ∀ k (w : Fin p → W) (i : Fin p),
+      ((cyclicIndOp K p h - 1) ^ (p * k)) w i = ((h - 1) ^ k) (w i) := by
+    intro k; induction k with
+    | zero => intro w i; simp
+    | succ k ih =>
+      intro w i
+      rw [Nat.mul_succ, pow_add, Module.End.mul_apply, ih, cyclicIndOp_sub_one_pow_p,
+        pow_succ, Module.End.mul_apply]
+  refine LinearMap.ext fun w ↦ funext fun i ↦ ?_
+  rw [hpow N w i, hN]; rfl
+
 /-- Tensoring a unipotent operator with `cyclicIndOp K p g` lies in `I_p`
 (`results/half-spin-oddp-solve.md` Lemma 5.1(b), `f21407e`). -/
 theorem inIp_tensor_cyclicIndOp (p : ℕ) [Fact p.Prime] [CharP K p] {M W : Type*}
@@ -176,40 +193,8 @@ theorem inIp_tensor_cyclicIndOp (p : ℕ) [Fact p.Prime] [CharP K p] {M W : Type
     [AddCommGroup W] [Module K W] [FiniteDimensional K W]
     {f : Module.End K M} {g : Module.End K W} (hf : IsUnipotent f) (hg : IsUnipotent g) :
     InIp p (TensorProduct.map f (cyclicIndOp K p g)) := by
-  have hp : p.Prime := Fact.out
-  have hcyc_unip : IsUnipotent (cyclicIndOp K p g) := by
-    obtain ⟨N, hN⟩ := hg
-    refine ⟨p * N, ?_⟩
-    have hpow : ∀ k (w : Fin p → W) (i : Fin p),
-        ((cyclicIndOp K p g - 1) ^ (p * k)) w i = ((g - 1) ^ k) (w i) := by
-      intro k; induction k with
-      | zero => intro w i; simp
-      | succ k ih =>
-        intro w i
-        rw [Nat.mul_succ, pow_add, Module.End.mul_apply, ih, cyclicIndOp_sub_one_pow_p,
-          pow_succ, Module.End.mul_apply]
-    refine LinearMap.ext fun w ↦ funext fun i ↦ ?_
-    rw [hpow N w i, hN]; rfl
-  have hten_unip : IsUnipotent (TensorProduct.map f (cyclicIndOp K p g)) := by
-    rw [isUnipotent_iff_exists_pow_prime_pow_eq_one p] at hf hcyc_unip ⊢
-    obtain ⟨k₁, hk₁⟩ := hf
-    obtain ⟨k₂, hk₂⟩ := hcyc_unip
-    refine ⟨max k₁ k₂, ?_⟩
-    have hpow : ∀ n : ℕ, (TensorProduct.map f (cyclicIndOp K p g)) ^ n =
-        TensorProduct.map (f ^ n) (cyclicIndOp K p g ^ n) := by
-      intro n; induction n with
-      | zero => exact TensorProduct.ext' fun x y ↦ rfl
-      | succ n ih =>
-        rw [pow_succ, pow_succ, pow_succ, ih]
-        exact TensorProduct.ext' fun x y ↦ rfl
-    have h1 : f ^ p ^ max k₁ k₂ = 1 := by
-      obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (le_max_left k₁ k₂)
-      rw [ht, pow_add, pow_mul, hk₁, one_pow]
-    have h2 : cyclicIndOp K p g ^ p ^ max k₁ k₂ = 1 := by
-      obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (le_max_right k₁ k₂)
-      rw [ht, pow_add, pow_mul, hk₂, one_pow]
-    rw [hpow, h1, h2]
-    exact TensorProduct.ext' fun x y ↦ rfl
+  have hten_unip : IsUnipotent (TensorProduct.map f (cyclicIndOp K p g)) :=
+    OddPBarrier.IsUnipotent.tensorMap hf (isUnipotent_cyclicIndOp p hg)
   let A : Fin p → Module.End K (M ⊗[K] W) := fun i ↦
     if i.1 = 0 then TensorProduct.map f g else TensorProduct.map f 1
   refine inIp_of_twistedCyclicOp p hten_unip A
@@ -251,27 +236,15 @@ theorem inIp_tensor_right (p : ℕ) [Fact p.Prime] [CharP K p] {M N : Type*}
   obtain ⟨m, hm⟩ := hdvd
   have hm_pos : 1 ≤ m := by
     have := hpos j; rw [hm] at this; nlinarith
-  have hJm_unip : IsUnipotent (jordanBlock K m) := ⟨m, by rw [jordanBlock_sub_one, shift_pow_self]⟩
-  have hcyc_unip : IsUnipotent (cyclicIndOp K p (jordanBlock K m)) := by
-    refine ⟨p * m, ?_⟩
-    have hpow : ∀ t (w : Fin p → Fin m → K) (i : Fin p),
-        ((cyclicIndOp K p (jordanBlock K m) - 1) ^ (p * t)) w i =
-          ((jordanBlock K m - 1) ^ t) (w i) := by
-      intro t; induction t with
-      | zero => intro w i; simp
-      | succ t ih =>
-        intro w i
-        rw [Nat.mul_succ, pow_add, Module.End.mul_apply, ih, cyclicIndOp_sub_one_pow_p,
-          pow_succ, Module.End.mul_apply]
-    refine LinearMap.ext fun w ↦ funext fun i ↦ ?_
-    rw [hpow m w i, jordanBlock_sub_one, shift_pow_self]; rfl
+  have hJm_unip : IsUnipotent (jordanBlock K m) := isUnipotent_jordanBlock K m
+  have hcyc_unip : IsUnipotent (cyclicIndOp K p (jordanBlock K m)) :=
+    isUnipotent_cyclicIndOp p hJm_unip
   have hbc_eq : ∀ d, blockCount (jordanBlock K (a j)) d =
       blockCount (cyclicIndOp K p (jordanBlock K m)) d := fun d ↦ by
     rw [hm, blockCount_jordanBlock K (Nat.mul_pos hp.pos hm_pos) d,
       blockCount_cyclicIndOp_jordanBlock p hm_pos d]
-  have hJa_unip : IsUnipotent (jordanBlock K (a j)) :=
-    ⟨a j, by rw [jordanBlock_sub_one, shift_pow_self]⟩
-  rw [blockCount_tensor_congr hf hf hJa_unip hcyc_unip (fun _ ↦ rfl) hbc_eq c]
+  rw [blockCount_tensor_congr hf hf (isUnipotent_jordanBlock K (a j)) hcyc_unip
+    (fun _ ↦ rfl) hbc_eq c]
   exact inIp_tensor_cyclicIndOp p hf hJm_unip c hc
 
 /-- **Tensor ideal property of `I_p` (left)** (`results/half-spin-oddp-solve.md` Lemma 5.1(b),
@@ -948,27 +921,21 @@ theorem hasParity_tensor_of_tensorParityLaw (p : ℕ) [Fact p.Prime] [CharP K p]
     Nat.pos_of_ne_zero hj
   have hai_ndvd : ¬ p ∣ a i := by
     intro hdvd
-    have hJa_unip : IsUnipotent (jordanBlock K (a i)) :=
-      ⟨a i, by rw [jordanBlock_sub_one, shift_pow_self]⟩
-    have hJb_unip : IsUnipotent (jordanBlock K (b j)) :=
-      ⟨b j, by rw [jordanBlock_sub_one, shift_pow_self]⟩
     have hJa_ip : InIp p (jordanBlock K (a i)) := fun d hd ↦ by
       rw [blockCount_jordanBlock K (ha_pos i) d]
       have hne_da : d ≠ a i := fun hEq ↦ hd (hEq ▸ hdvd)
       simp [hne_da]
-    have h0 := inIp_tensor_left p hJa_unip hJb_unip hJa_ip c hc
+    have h0 := inIp_tensor_left p (isUnipotent_jordanBlock K (a i))
+      (isUnipotent_jordanBlock K (b j)) hJa_ip c hc
     omega
   have hbj_ndvd : ¬ p ∣ b j := by
     intro hdvd
-    have hJa_unip : IsUnipotent (jordanBlock K (a i)) :=
-      ⟨a i, by rw [jordanBlock_sub_one, shift_pow_self]⟩
-    have hJb_unip : IsUnipotent (jordanBlock K (b j)) :=
-      ⟨b j, by rw [jordanBlock_sub_one, shift_pow_self]⟩
     have hJb_ip : InIp p (jordanBlock K (b j)) := fun d hd ↦ by
       rw [blockCount_jordanBlock K (hb_pos j) d]
       have hne_db : d ≠ b j := fun hEq ↦ hd (hEq ▸ hdvd)
       simp [hne_db]
-    have h0 := inIp_tensor_right p hJa_unip hJb_unip hJb_ip c hc
+    have h0 := inIp_tensor_right p (isUnipotent_jordanBlock K (a i))
+      (isUnipotent_jordanBlock K (b j)) hJb_ip c hc
     omega
   have ha_par : (a i : ZMod 2) = ε₁ := by
     apply hpf (a i) hai_ndvd
@@ -2197,23 +2164,6 @@ section GradedTensorInductionAndTenRingHom
 
 variable {K : Type*} [Field K]
 
-/-- Cyclic induction preserves unipotency in characteristic `p`. -/
-private lemma isUnipotent_cyclicIndOp (p : ℕ) [Fact p.Prime] [CharP K p] {W : Type*}
-    [AddCommGroup W] [Module K W] {h : Module.End K W} (hh : IsUnipotent h) :
-    IsUnipotent (cyclicIndOp K p h) := by
-  obtain ⟨N, hN⟩ := hh
-  refine ⟨p * N, ?_⟩
-  have hpow : ∀ k (w : Fin p → W) (i : Fin p),
-      ((cyclicIndOp K p h - 1) ^ (p * k)) w i = ((h - 1) ^ k) (w i) := by
-    intro k; induction k with
-    | zero => intro w i; simp
-    | succ k ih =>
-      intro w i
-      rw [Nat.mul_succ, pow_add, Module.End.mul_apply, ih, cyclicIndOp_sub_one_pow_p,
-        pow_succ, Module.End.mul_apply]
-  refine LinearMap.ext fun w ↦ funext fun i ↦ ?_
-  rw [hpow N w i, hN]; rfl
-
 /-- Tensor induction `tenOp K p h` preserves unipotency in characteristic `p`. -/
 private lemma isUnipotent_tenOp (p : ℕ) [Fact p.Prime] [CharP K p] {I : Type*}
     [Fintype I] [DecidableEq I] {h : Module.End K (I → K)} (hh : IsUnipotent h) :
@@ -3324,40 +3274,6 @@ private lemma cast_basis_exteriorPower {n n₁ n₂ : ℕ} (h : n₁ = n₂) (S 
       b.exteriorPower n₂ ⟨S, h₁.trans h⟩ := by
   subst h; rfl
 
-/-- Helper: `extMap` commutes with `LinearEquiv.ofEq` on degrees. -/
-private lemma cast_extMap {M : Type*} [AddCommGroup M] [Module K M] {n₁ n₂ : ℕ} (h : n₁ = n₂)
-    (u : Module.End K M) (x : ⋀[K]^n₁ M) :
-    LinearEquiv.ofEq (⋀[K]^n₁ M) (⋀[K]^n₂ M) (congrArg (fun k ↦ ⋀[K]^k M) h)
-      (extMap n₁ u x) =
-    extMap n₂ u (LinearEquiv.ofEq (⋀[K]^n₁ M) (⋀[K]^n₂ M)
-      (congrArg (fun k ↦ ⋀[K]^k M) h) x) := by
-  subst h; rfl
-
-/-- Linear equivalence on `⋀[K]^a` induced by `e : M ≃ₗ[K] N`. -/
-private noncomputable def extMapEquivLin {M N : Type*} [AddCommGroup M] [Module K M]
-    [AddCommGroup N] [Module K N] (a : ℕ) (e : M ≃ₗ[K] N) :
-    (⋀[K]^a M) ≃ₗ[K] (⋀[K]^a N) :=
-  LinearEquiv.ofLinearMap (exteriorPower.map a e.toLinearMap)
-    (exteriorPower.map a e.symm.toLinearMap)
-    (by
-      rw [← exteriorPower.map_comp]
-      have h : e.toLinearMap.comp e.symm.toLinearMap = LinearMap.id := by
-        ext x; simp
-      rw [h, exteriorPower.map_id])
-    (by
-      rw [← exteriorPower.map_comp]
-      have h : e.symm.toLinearMap.comp e.toLinearMap = LinearMap.id := by
-        ext x; simp
-      rw [h, exteriorPower.map_id])
-
-/-- Any endomorphism of a `0`-dimensional space has `blockCount f c = 0` for all `c`. -/
-private lemma blockCount_of_finrank_zero {M : Type*} [AddCommGroup M] [Module K M]
-    [FiniteDimensional K M] (hdim : finrank K M = 0) (f : Module.End K M) (c : ℕ) :
-    blockCount f c = 0 := by
-  have : Subsingleton M := Module.finrank_zero_iff.mp hdim
-  have hf : f = 1 := Subsingleton.elim f 1
-  rw [hf, blockCount_one, hdim]; simp
-
 section PDIndex
 
 variable {p d : ℕ}
@@ -3724,7 +3640,7 @@ private lemma extMap_pdOp_basis_act {K : Type*} [Field K] (p : ℕ) [Fact p.Prim
           (⋀[K]^sHi.card (Fin (p * d) → K)) (congrArg (fun k ↦ ⋀[K]^k _) hsLast_card)
           (bPD.exteriorPower sLast.card ⟨sHi, hsLast_card.symm⟩) :=
       (cast_basis_exteriorPower hsLast_card sHi hsLast_card.symm).symm
-    rw [hcast_hi, ← cast_extMap hsLast_card]
+    rw [hcast_hi, extMap_ofEq hsLast_card]
     congr 1
     rw [exteriorPower.basis_apply, exteriorPower.basis_apply, exteriorPower.ιMulti_family,
       exteriorPower.ιMulti_family, extMap, extMap, exteriorPower.map_apply_ιMulti,
@@ -3778,7 +3694,7 @@ private lemma extMap_pdOp_basis_act {K : Type*} [Field K] (p : ℕ) [Fact p.Prim
     intro A B m₁ m₂ hA hB hAB hsum
     subst hA; subst hB
     rw [basis_exteriorPower_wedge_union A B hAB, cast_basis_exteriorPower hsum]
-  rw [hsplit, ← cast_extMap hcard_sum, extMap_wedge, hact_lo, hact_hi]
+  rw [hsplit, extMap_ofEq hcard_sum, extMap_wedge, hact_lo, hact_hi]
   have hcomm := wedge_comm_eq (K := K) (M := Fin (p * d) → K) sHi.card sLo.card
     (LinearEquiv.ofEq (⋀[K]^sLast.card (Fin (p * d) → K))
       (⋀[K]^sHi.card (Fin (p * d) → K)) (congrArg (fun k ↦ ⋀[K]^k _) hsLast_card)
@@ -4149,14 +4065,7 @@ private theorem extMap_cyclicIndOp_core {K : Type*} [Field K] (p : ℕ) [Fact p.
   have hbc_split : ∀ c, blockCount (extMap a (cyclicIndOp K p h)) c =
       blockCount uConst c + blockCount uNonConst c := fun c ↦ by
     have h1 : blockCount (extMap a (cyclicIndOp K p h)) c = blockCount (extMap a uPD) c :=
-      blockCount_conj' _ _ (extMapEquivLin a (pdEquiv K p d hd))
-        (fun x ↦ by
-          change exteriorPower.map a (pdEquiv K p d hd).toLinearMap
-              (exteriorPower.map a (cyclicIndOp K p h) x) =
-            exteriorPower.map a uPD (exteriorPower.map a (pdEquiv K p d hd).toLinearMap x)
-          rw [← LinearMap.comp_apply, ← LinearMap.comp_apply,
-            ← exteriorPower.map_comp, ← exteriorPower.map_comp]
-          exact congrArg (fun f ↦ exteriorPower.map a f x) (LinearMap.ext huPD_conj)) c
+      blockCount_extMap_conj (pdEquiv K p d hd) huPD_conj a c
     have h2 : blockCount (extMap a uPD) c = blockCount Ea c :=
       blockCount_conj' _ _ Ba.equivFun (fun x ↦ by
         simp only [Ea, LinearMap.comp_apply, LinearEquiv.coe_coe,
@@ -4559,13 +4468,7 @@ theorem extMap_jordanBlock_mul_prime_inIp (p : ℕ) [Fact p.Prime] [CharP K p] {
     InIp p (extMap a (jordanBlock K (p * e))) := by
   obtain ⟨eqv, heqv⟩ := exists_equiv_cyclicIndOp_jordanBlock (K := K) p he
   intro c hc
-  rw [← blockCount_conj' _ _ (extMapEquivLin a eqv) (fun x ↦ by
-    change exteriorPower.map a eqv.toLinearMap
-        (exteriorPower.map a (cyclicIndOp K p (jordanBlock K e)) x) =
-      exteriorPower.map a (jordanBlock K (p * e)) (exteriorPower.map a eqv.toLinearMap x)
-    rw [← LinearMap.comp_apply, ← LinearMap.comp_apply,
-      ← exteriorPower.map_comp, ← exteriorPower.map_comp]
-    exact congrArg (fun f ↦ exteriorPower.map a f x) (LinearMap.ext heqv)) c]
+  rw [← blockCount_extMap_conj eqv heqv a c]
   exact extMap_cyclicIndOp_inIp_of_not_dvd p (isUnipotent_jordanBlock K e) hndvd c hc
 
 /-- **Corollary 7.3 (part 2)** (`results/half-spin-oddp-solve.md` §7, `f21407e`, verified in
@@ -4578,14 +4481,7 @@ theorem extMap_jordanBlock_mul_prime_sameModIp (p : ℕ) [Fact p.Prime] [CharP K
       (tenOp K p (extMapBasisOp b (jordanBlock K e))) := by
   obtain ⟨eqv, heqv⟩ := exists_equiv_cyclicIndOp_jordanBlock (K := K) p he
   intro c hc
-  rw [← blockCount_conj' _ _ (extMapEquivLin (p * b) eqv) (fun x ↦ by
-    change exteriorPower.map (p * b) eqv.toLinearMap
-        (exteriorPower.map (p * b) (cyclicIndOp K p (jordanBlock K e)) x) =
-      exteriorPower.map (p * b) (jordanBlock K (p * e))
-        (exteriorPower.map (p * b) eqv.toLinearMap x)
-    rw [← LinearMap.comp_apply, ← LinearMap.comp_apply,
-      ← exteriorPower.map_comp, ← exteriorPower.map_comp]
-    exact congrArg (fun f ↦ exteriorPower.map (p * b) f x) (LinearMap.ext heqv)) c]
+  rw [← blockCount_extMap_conj eqv heqv (p * b) c]
   exact extMap_cyclicIndOp_sameModIp_tenOp p hp_odd (isUnipotent_jordanBlock K e) b c hc
 
 end GradedTensorInductionAndTenRingHom

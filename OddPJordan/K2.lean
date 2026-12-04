@@ -33,142 +33,16 @@ section ExtMapHelpers
 
 variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
 
-/-- `extMap r` commutes with powers: `(extMap r f) ^ n = extMap r (f ^ n)`. -/
-theorem extMap_pow (r : ℕ) (f : Module.End K M) (n : ℕ) :
-    (extMap r f) ^ n = extMap r (f ^ n) := by
-  induction n with
-  | zero =>
-    apply exteriorPower.linearMap_ext
-    apply AlternatingMap.ext
-    intro v
-    simp [extMap]
-  | succ n ih =>
-    rw [pow_succ, pow_succ, ih]
-    apply exteriorPower.linearMap_ext
-    apply AlternatingMap.ext
-    intro v
-    simp only [LinearMap.compAlternatingMap_apply, Module.End.mul_apply, extMap,
-      exteriorPower.map_apply_ιMulti]
-    rfl
-
-/-- `extMap 0 f = 1` for every endomorphism `f`. -/
-theorem extMap_zero (f : Module.End K M) : extMap 0 f = 1 := by
-  apply exteriorPower.linearMap_ext
-  apply AlternatingMap.ext
-  intro v
-  simp only [LinearMap.compAlternatingMap_apply, extMap, exteriorPower.map_apply_ιMulti,
-    Module.End.one_apply]
-  congr 1
-  funext i
-  exact Fin.elim0 i
-
 /-- `extMap 2 (jordanBlock K 2) = 1` (since `det(J_2) = 1`). -/
 theorem extMap_two_jordanBlock_two : extMap 2 (jordanBlock K 2) = 1 := by
-  apply exteriorPower.linearMap_ext
-  apply AlternatingMap.ext
-  intro v
-  simp only [LinearMap.compAlternatingMap_apply, extMap, exteriorPower.map_apply_ιMulti,
-    Module.End.one_apply]
-  let e0 : Fin 2 → K := Pi.single 0 1
-  let e1 : Fin 2 → K := Pi.single 1 1
-  have hdec : ∀ w : Fin 2 → K, w = w 0 • e0 + w 1 • e1 := fun w ↦ by
-    funext i; fin_cases i <;> simp [e0, e1]
-  have hJ : ∀ w : Fin 2 → K, jordanBlock K 2 w = w + w 1 • e0 := fun w ↦ by
-    funext i; fin_cases i <;> simp [jordanBlock, shift, e0]
-  have hv_eq : (jordanBlock K 2 ∘ v) =
-      ![v 0 + v 0 1 • e0, v 1 + v 1 1 • e0] := by
-    funext i; fin_cases i <;> simp [hJ]
-  have hv_orig : v = ![v 0, v 1] := by
-    funext i; fin_cases i <;> rfl
-  have hadd0 : ∀ (a b c : Fin 2 → K),
-      exteriorPower.ιMulti K 2 ![a + b, c] =
-        exteriorPower.ιMulti K 2 ![a, c] + exteriorPower.ιMulti K 2 ![b, c] := fun a b c ↦ by
-    have h1 : ![a + b, c] = Function.update ![a, c] 0 (a + b) := by funext i; fin_cases i <;> rfl
-    have h2 : Function.update ![a, c] 0 a = ![a, c] := by funext i; fin_cases i <;> rfl
-    have h3 : Function.update ![a, c] 0 b = ![b, c] := by funext i; fin_cases i <;> rfl
-    rw [h1, (exteriorPower.ιMulti K 2).map_update_add, h2, h3]
-  have hadd1 : ∀ (a b c : Fin 2 → K),
-      exteriorPower.ιMulti K 2 ![a, b + c] =
-        exteriorPower.ιMulti K 2 ![a, b] + exteriorPower.ιMulti K 2 ![a, c] := fun a b c ↦ by
-    have h1 : ![a, b + c] = Function.update ![a, b] 1 (b + c) := by funext i; fin_cases i <;> rfl
-    have h2 : Function.update ![a, b] 1 b = ![a, b] := by funext i; fin_cases i <;> rfl
-    have h3 : Function.update ![a, b] 1 c = ![a, c] := by funext i; fin_cases i <;> rfl
-    rw [h1, (exteriorPower.ιMulti K 2).map_update_add, h2, h3]
-  have hsmul0 : ∀ (s : K) (x y : Fin 2 → K),
-      exteriorPower.ιMulti K 2 ![s • x, y] = s • exteriorPower.ιMulti K 2 ![x, y] := fun s x y ↦ by
-    have h1 : ![s • x, y] = Function.update ![x, y] 0 (s • x) := by funext i; fin_cases i <;> rfl
-    have h2 : Function.update ![x, y] 0 x = ![x, y] := by funext i; fin_cases i <;> rfl
-    rw [h1, (exteriorPower.ιMulti K 2).map_update_smul, h2]
-  have hsmul1 : ∀ (s : K) (x y : Fin 2 → K),
-      exteriorPower.ιMulti K 2 ![x, s • y] = s • exteriorPower.ιMulti K 2 ![x, y] := fun s x y ↦ by
-    have h1 : ![x, s • y] = Function.update ![x, y] 1 (s • y) := by funext i; fin_cases i <;> rfl
-    have h2 : Function.update ![x, y] 1 y = ![x, y] := by funext i; fin_cases i <;> rfl
-    rw [h1, (exteriorPower.ιMulti K 2).map_update_smul, h2]
-  have hself : ∀ x : Fin 2 → K, exteriorPower.ιMulti K 2 ![x, x] = 0 := fun x ↦
-    (exteriorPower.ιMulti K 2).map_eq_zero_of_eq ![x, x] (i := 0) (j := 1) rfl (by decide)
-  have hswap : exteriorPower.ιMulti K 2 ![e1, e0] = -exteriorPower.ιMulti K 2 ![e0, e1] := by
-    have h1 := (exteriorPower.ιMulti K 2).map_swap ![e0, e1] (by decide : (0 : Fin 2) ≠ 1)
-    have h2 : ![e0, e1] ∘ Equiv.swap (0 : Fin 2) 1 = ![e1, e0] := by
-      funext i; fin_cases i <;> rfl
-    rwa [h2] at h1
-  have ht1 : exteriorPower.ιMulti K 2 ![v 0, e0] =
-      -(v 0 1) • exteriorPower.ιMulti K 2 ![e0, e1] := by
-    conv_lhs => rw [hdec (v 0)]
-    rw [hadd0, hsmul0, hsmul0, hself, smul_zero, zero_add, hswap, smul_neg, neg_smul]
-  have ht2 : exteriorPower.ιMulti K 2 ![e0, v 1] =
-      (v 1 1) • exteriorPower.ιMulti K 2 ![e0, e1] := by
-    conv_lhs => rw [hdec (v 1)]
-    rw [hadd1, hsmul1, hsmul1, hself, smul_zero, zero_add]
-  have hcancel : (v 1 1) • (-(v 0 1) • exteriorPower.ιMulti K 2 ![e0, e1]) +
-      (v 0 1) • ((v 1 1) • exteriorPower.ιMulti K 2 ![e0, e1]) = 0 := by
-    rw [smul_smul, smul_smul, ← add_smul]
-    have : v 1 1 * -(v 0 1) + v 0 1 * v 1 1 = 0 := by ring
-    rw [this, zero_smul]
-  rw [hv_eq, hadd0, hadd1, hadd1, hsmul1, hsmul0, hsmul0, hsmul1, hself, smul_zero, smul_zero,
-    add_zero, ht1, ht2, add_assoc, hcancel, add_zero, ← hv_orig]
-
-/-- Canonical isomorphism `⋀[K]^1 M ≃ₗ[K] M`. -/
-noncomputable def extOneEquiv (K M : Type*) [Field K] [AddCommGroup M] [Module K M] :
-    (⋀[K]^1 M) ≃ₗ[K] M :=
-  let toF : (⋀[K]^1 M) →ₗ[K] M :=
-    exteriorPower.alternatingMapLinearEquiv
-      (AlternatingMap.mk
-        (MultilinearMap.mk' (fun v : Fin 1 → M ↦ v 0)
-          (fun v j x y ↦ by fin_cases j; simp)
-          (fun v j c x ↦ by fin_cases j; simp))
-        (fun _ i j _ hij ↦ absurd (Subsingleton.elim i j) hij))
-  let invF : M →ₗ[K] (⋀[K]^1 M) :=
-    { toFun := fun x ↦ exteriorPower.ιMulti K 1 ![x]
-      map_add' := fun x y ↦ by
-        have h1 : ![x + y] = Function.update ![x] 0 (x + y) := by funext i; fin_cases i; rfl
-        have h2 : Function.update ![x] 0 x = ![x] := by funext i; fin_cases i; rfl
-        have h3 : Function.update ![x] 0 y = ![y] := by funext i; fin_cases i; rfl
-        rw [h1, (exteriorPower.ιMulti K 1).map_update_add, h2, h3]
-      map_smul' := fun c x ↦ by
-        have h1 : ![c • x] = Function.update ![x] 0 (c • x) := by funext i; fin_cases i; rfl
-        have h2 : Function.update ![x] 0 x = ![x] := by funext i; fin_cases i; rfl
-        rw [h1, (exteriorPower.ιMulti K 1).map_update_smul, h2]; rfl }
-  LinearEquiv.ofLinearMap toF invF
-    (LinearMap.ext fun x ↦ by simp [toF, invF])
-    (by
-      apply exteriorPower.linearMap_ext
-      apply AlternatingMap.ext
-      intro v
-      simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearMap.id_apply,
-        toF, invF, exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, LinearMap.coe_mk,
-        AddHom.coe_mk]
-      congr 1
-      funext i; fin_cases i; rfl)
-
-theorem extOneEquiv_map (f : Module.End K M) (z : ⋀[K]^1 M) :
-    extOneEquiv K M (extMap 1 f z) = f (extOneEquiv K M z) := by
-  have h : (extOneEquiv K M).toLinearMap.comp (extMap 1 f) =
-      f.comp (extOneEquiv K M).toLinearMap := by
-    apply exteriorPower.linearMap_ext
-    apply AlternatingMap.ext
-    intro v
-    simp [extOneEquiv, extMap]
-  exact LinearMap.congr_fun h z
+  have h2 : finrank K (Fin 2 → K) = 2 := finrank_fin_fun K
+  let e := LinearEquiv.ofEq (⋀[K]^(finrank K (Fin 2 → K)) (Fin 2 → K))
+    (⋀[K]^2 (Fin 2 → K)) (congrArg (fun d ↦ ⋀[K]^d (Fin 2 → K)) h2)
+  refine LinearMap.ext fun x ↦ ?_
+  have hx := extMap_ofEq h2 (jordanBlock K 2) (e.symm x)
+  rw [extMap_finrank_eq_one (isUnipotent_jordanBlock K 2), Module.End.one_apply] at hx
+  change extMap 2 (jordanBlock K 2) (e (e.symm x)) = e (e.symm x) at hx
+  rwa [e.apply_symm_apply] at hx
 
 /-- `(extMap i (jordanBlock K 2) - 1) ^ 2 = 0` for every `i : ℕ`. -/
 theorem extMap_jordanBlock_two_sub_one_sq (i : ℕ) :
@@ -177,16 +51,16 @@ theorem extMap_jordanBlock_two_sub_one_sq (i : ℕ) :
   | 0 =>
     rw [extMap_zero, sub_self, zero_pow (by decide)]
   | 1 =>
-    refine LinearMap.ext fun z ↦ (extOneEquiv K (Fin 2 → K)).injective ?_
+    refine LinearMap.ext fun z ↦ (exteriorPower.oneEquiv K (Fin 2 → K)).injective ?_
     rw [LinearMap.zero_apply, map_zero]
-    have hsub : ∀ w, extOneEquiv K (Fin 2 → K) ((extMap 1 (jordanBlock K 2) - 1) w) =
-        (jordanBlock K 2 - 1) (extOneEquiv K (Fin 2 → K) w) := fun w ↦ by
-      simp [LinearMap.sub_apply, map_sub, extOneEquiv_map]
-    rw [sq, Module.End.mul_apply, hsub, hsub, ← Module.End.mul_apply, ← sq, jordanBlock_sub_one]
-    funext j
-    rw [shift_pow_apply]
-    have : ¬ j.1 + 2 < 2 := by omega
-    simp [this]
+    have hmap : ∀ w, exteriorPower.oneEquiv K (Fin 2 → K) (extMap 1 (jordanBlock K 2) w) =
+        jordanBlock K 2 (exteriorPower.oneEquiv K (Fin 2 → K) w) :=
+      fun w ↦ LinearMap.congr_fun (exteriorPower.oneEquiv_naturality (jordanBlock K 2)) w
+    have hsub : ∀ w, exteriorPower.oneEquiv K (Fin 2 → K) ((extMap 1 (jordanBlock K 2) - 1) w) =
+        (jordanBlock K 2 - 1) (exteriorPower.oneEquiv K (Fin 2 → K) w) := fun w ↦ by
+      simp [LinearMap.sub_apply, map_sub, hmap]
+    rw [sq, Module.End.mul_apply, hsub, hsub, ← Module.End.mul_apply, ← sq, jordanBlock_sub_one,
+      shift_pow_self, LinearMap.zero_apply]
   | 2 =>
     rw [extMap_two_jordanBlock_two, sub_self, zero_pow (by decide)]
   | n + 3 =>
@@ -194,38 +68,6 @@ theorem extMap_jordanBlock_two_sub_one_sq (i : ℕ) :
       rw [exteriorPower.finrank_eq, finrank_fin_fun, Nat.choose_eq_zero_of_lt (by omega)]
     have : Subsingleton (⋀[K]^(n + 3) (Fin 2 → K)) := Module.finrank_zero_iff.mp hfin
     exact LinearMap.ext fun _ ↦ Subsingleton.elim _ _
-
-/-- Conjugacy of `extMap r` along an equivalence `e : M ≃ₗ[K] N`. -/
-noncomputable def extMapEquiv (r : ℕ) (e : M ≃ₗ[K] N) : (⋀[K]^r M) ≃ₗ[K] (⋀[K]^r N) :=
-  LinearEquiv.ofLinearMap
-    (exteriorPower.map r e.toLinearMap)
-    (exteriorPower.map r e.symm.toLinearMap)
-    (by
-      apply exteriorPower.linearMap_ext
-      apply AlternatingMap.ext
-      intro v
-      simp [exteriorPower.map_apply_ιMulti, Function.comp_def])
-    (by
-      apply exteriorPower.linearMap_ext
-      apply AlternatingMap.ext
-      intro v
-      simp [exteriorPower.map_apply_ιMulti, Function.comp_def])
-
-theorem extMapEquiv_naturality (r : ℕ) {f : Module.End K M} {g : Module.End K N}
-    (e : M ≃ₗ[K] N) (he : ∀ x, e (f x) = g (e x)) (z : ⋀[K]^r M) :
-    extMapEquiv r e (extMap r f z) = extMap r g (extMapEquiv r e z) := by
-  have h : (extMapEquiv r e).toLinearMap.comp (extMap r f) =
-      (extMap r g).comp (extMapEquiv r e).toLinearMap := by
-    apply exteriorPower.linearMap_ext
-    apply AlternatingMap.ext
-    intro v
-    change exteriorPower.map r e.toLinearMap (exteriorPower.map r f (exteriorPower.ιMulti K r v)) =
-      exteriorPower.map r g (exteriorPower.map r e.toLinearMap (exteriorPower.ιMulti K r v))
-    simp only [exteriorPower.map_apply_ιMulti]
-    congr 1
-    funext i
-    exact he (v i)
-  exact LinearMap.congr_fun h z
 
 /-- Projection `⋀^0 (Fin 2 → K) →ₗ[K] K` sending `ιMulti K 0 Fin.elim0 ↦ 1`. -/
 noncomputable def k2Proj0 (K : Type*) [Field K] : (⋀[K]^0 (Fin 2 → K)) →ₗ[K] K :=
@@ -375,7 +217,8 @@ indexed by `i : Fin (r + 1)`. -/
 noncomputable def k2ExtDecomp (K : Type*) [Field K] (q : ℕ) (hq : 1 ≤ q) (r : ℕ) :
     (⋀[K]^r (Fin (q + 1) → K)) ≃ₗ[K]
       ∀ i : Fin (r + 1), (⋀[K]^i.1 (Fin 2 → K)) ⊗[K] (⋀[K]^(r - i.1) (Fin (q - 1) → K)) :=
-  (extMapEquiv r (k2SplitEquiv K q hq)).trans (extProdEquiv K (Fin 2 → K) (Fin (q - 1) → K) r).symm
+  (extMapLinearEquiv r (k2SplitEquiv K q hq)).trans
+    (extProdEquiv K (Fin 2 → K) (Fin (q - 1) → K) r).symm
 
 theorem k2ExtDecomp_pow (p : ℕ) [Fact p.Prime] [CharP K p] (k r : ℕ)
     (z : ⋀[K]^r (Fin (p ^ k + 1) → K)) :
@@ -406,7 +249,7 @@ theorem k2ExtDecomp_pow (p : ℕ) [Fact p.Prime] [CharP K p] (k r : ℕ)
     rw [E.apply_symm_apply] at hnat
     simpa only [hext1] using hnat.symm
   simp only [k2ExtDecomp, LinearEquiv.trans_apply]
-  rw [extMap_pow, extMapEquiv_naturality r (k2SplitEquiv K q hq) (k2SplitEquiv_pow p k), hE]
+  rw [extMap_pow, extMapLinearEquiv_naturality r (k2SplitEquiv K q hq) (k2SplitEquiv_pow p k), hE]
 
 /-- **Square-zero property for `Λ^r(J_{q+1})`** (`results/half-spin-oddp-n1-extend.md` §4.2,
 `632c10a`): `((extMap r (jordanBlock K (p^k + 1))) ^ (p^k) - 1) ^ 2 = 0`. -/
@@ -482,33 +325,14 @@ private lemma finrank_bottomLayer_extJ2_tensor (i : ℕ) {N : Type*} [AddCommGro
     blockCount_tensor_id_right]
   match i with
   | 0 =>
-    rw [extMap_zero]
-    have hdim : finrank K (⋀[K]^0 (Fin 2 → K)) = 1 := by
-      rw [exteriorPower.finrank_eq]; simp
-    have hbc : blockCount (1 : Module.End K (⋀[K]^0 (Fin 2 → K))) c = if c = 1 then 1 else 0 := by
-      let e0 : (⋀[K]^0 (Fin 2 → K)) ≃ₗ[K] (Fin 1 → K) :=
-        ((Module.finBasis K _).equivFun).trans (LinearEquiv.funCongrLeft K K (finCongr hdim.symm))
-      have he0 : ∀ x, e0 ((1 : Module.End K _) x) = jordanBlock K 1 (e0 x) := fun x ↦ by
-        funext j; fin_cases j; simp [jordanBlock, shift]
-      rw [blockCount_conj' _ _ e0 he0 c, blockCount_jordanBlock K (by decide : 0 < 1) c]
-    rw [hbc]
+    rw [blockCount_extMap_zero]
     rcases hc with rfl | rfl <;> simp
   | 1 =>
-    rw [blockCount_conj' (extMap 1 (jordanBlock K 2)) (jordanBlock K 2)
-        (extOneEquiv K (Fin 2 → K)) (extOneEquiv_map (jordanBlock K 2)) c,
-      blockCount_jordanBlock K (by decide : 0 < 2) c]
+    rw [blockCount_extMap_one, blockCount_jordanBlock K (by decide : 0 < 2) c]
     rcases hc with rfl | rfl <;> simp
   | 2 =>
-    rw [extMap_two_jordanBlock_two]
-    have hdim : finrank K (⋀[K]^2 (Fin 2 → K)) = 1 := by
-      rw [exteriorPower.finrank_eq, finrank_fin_fun]; decide
-    have hbc : blockCount (1 : Module.End K (⋀[K]^2 (Fin 2 → K))) c = if c = 1 then 1 else 0 := by
-      let e2 : (⋀[K]^2 (Fin 2 → K)) ≃ₗ[K] (Fin 1 → K) :=
-        ((Module.finBasis K _).equivFun).trans (LinearEquiv.funCongrLeft K K (finCongr hdim.symm))
-      have he2 : ∀ x, e2 ((1 : Module.End K _) x) = jordanBlock K 1 (e2 x) := fun x ↦ by
-        funext j; fin_cases j; simp [jordanBlock, shift]
-      rw [blockCount_conj' _ _ e2 he2 c, blockCount_jordanBlock K (by decide : 0 < 1) c]
-    rw [hbc]
+    rw [extMap_two_jordanBlock_two, blockCount_one, exteriorPower.finrank_eq, finrank_fin_fun,
+      Nat.choose_self]
     rcases hc with rfl | rfl <;> simp
   | n + 3 =>
     have hfin : finrank K (⋀[K]^(n + 3) (Fin 2 → K)) = 0 := by
@@ -1471,11 +1295,12 @@ theorem blockCount_bottomLayer2_extMap_jordanBlock_succ_prime_pow (p : ℕ) [Fac
       have h1 := congrArg (fun v ↦ k2ExtDecomp K q hq r v ⟨1, by omega⟩) h
       rw [hraw_decomp x₁, hraw_decomp x₂, Pi.single_eq_same, Pi.single_eq_same] at h1
       let proj1 : (⋀[K]^1 (Fin 2 → K)) →ₗ[K] K :=
-        (LinearMap.proj (R := K) (0 : Fin 2)).comp (extOneEquiv K (Fin 2 → K)).toLinearMap
+        (LinearMap.proj (R := K) (0 : Fin 2)).comp
+          (exteriorPower.oneEquiv K (Fin 2 → K)).toLinearMap
       have hrec : ∀ x : ⋀[K]^(r - 1) (Fin (q - 1) → K),
           TensorProduct.lid K _ (TensorProduct.map proj1 LinearMap.id
             (exteriorPower.ιMulti K 1 ![Pi.single 0 1] ⊗ₜ[K] x)) = x := fun x ↦ by
-        simp [proj1, extOneEquiv]
+        simp [proj1]
       simpa only [hrec] using
         congrArg (fun z ↦ TensorProduct.lid K _ (TensorProduct.map proj1 LinearMap.id z)) h1
     have hψ_inj : Function.Injective ψ := by
@@ -1815,13 +1640,7 @@ private lemma blockCount_bottomLayer1_lt_two (p : ℕ) [Fact p.Prime] [CharP K p
     have h0 : k2ExtDecomp K q hq r (rawA x) (0 : Fin (r + 1)) = 0 := by
       rw [← hsum]; exact k2ExtDecomp_D_coord02 p k r z (0 : Fin (r + 1)) (Or.inl rfl)
     rw [k2ExtDecomp_rawA q hq r x, Pi.single_eq_same] at h0
-    have h0' : (exteriorPower.ιMulti K 0 Fin.elim0 ⊗ₜ[K] x :
-        (⋀[K]^0 (Fin 2 → K)) ⊗[K] (⋀[K]^r (Fin (q - 1) → K))) = 0 := h0
-    have h0_eq := congrArg (fun t ↦ TensorProduct.lid K (⋀[K]^r (Fin (q - 1) → K))
-        (TensorProduct.map (k2Proj0 K) LinearMap.id t)) h0'
-    rw [TensorProduct.map_tmul, k2Proj0_apply, LinearMap.id_apply, TensorProduct.lid_tmul,
-      one_smul, LinearMap.map_zero, map_zero] at h0_eq
-    exact h0_eq
+    exact tmul_eq_zero_of_proj (k2Proj0 K) _ (k2Proj0_apply K) h0
   have hfin : finrank K (⋀[K]^r (Fin (q - 1) → K)) = finrank K (BottomLayer D 1) := by
     rw [exteriorPower.finrank_eq, finrank_fin_fun,
       (finrank_bottomLayer_extMap_jordanBlock_succ_prime_pow (K := K) p k r).2,

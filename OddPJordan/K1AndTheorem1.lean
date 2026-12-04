@@ -198,62 +198,15 @@ theorem blockCount_tensor_of_free_right [FiniteDimensional K M] [FiniteDimension
   let q := p ^ k
   let m := blockCount g q
   obtain ⟨eN, heN⟩ := exists_free_cycOp_equiv p k g hg hfree
-  let toPi : ((Fin m → (ZMod q → K)) ⊗[K] M) →ₗ[K] (Fin m → ((ZMod q → K) ⊗[K] M)) :=
-    LinearMap.pi fun j ↦ TensorProduct.map (LinearMap.proj j) LinearMap.id
-  let invPi : (Fin m → ((ZMod q → K) ⊗[K] M)) →ₗ[K] ((Fin m → (ZMod q → K)) ⊗[K] M) :=
-    ∑ j : Fin m, (TensorProduct.map (LinearMap.single K (fun _ : Fin m ↦ ZMod q → K) j)
-      LinearMap.id).comp (LinearMap.proj j)
-  let ePi : ((Fin m → (ZMod q → K)) ⊗[K] M) ≃ₗ[K] (Fin m → ((ZMod q → K) ⊗[K] M)) :=
-    LinearEquiv.ofLinearMap toPi invPi
-      (by
-        refine LinearMap.ext fun F ↦ funext fun i ↦ ?_
-        simp only [LinearMap.comp_apply, LinearMap.id_apply, toPi, invPi, LinearMap.pi_apply,
-          LinearMap.coe_sum, Finset.sum_apply, LinearMap.proj_apply, map_sum]
-        rw [Finset.sum_eq_single i]
-        · refine TensorProduct.inductionOn (F i) (fun v u ↦ ?_) (fun x y hx hy ↦ by
-            rw [map_add, map_add, hx, hy])
-          simp
-        · intro j _ hji
-          refine TensorProduct.inductionOn (F j) (fun v u ↦ ?_) (fun x y hx hy ↦ by
-            rw [map_add, map_add, hx, hy, add_zero])
-          simp [Pi.single_eq_of_ne (Ne.symm hji)]
-        · intro h; exact absurd (Finset.mem_univ i) h)
-      (by
-        apply TensorProduct.ext'
-        intro v u
-        simp only [LinearMap.comp_apply, LinearMap.id_apply, toPi, invPi, LinearMap.coe_sum,
-          Finset.sum_apply, LinearMap.pi_apply, LinearMap.proj_apply, TensorProduct.map_tmul,
-          LinearMap.id_apply]
-        have hv : v = ∑ j : Fin m, Pi.single j (v j) := by
-          funext i; simp [Finset.sum_apply, Pi.single_apply]
-        conv_rhs => rw [hv]
-        rw [TensorProduct.sum_tmul]
-        rfl)
-  let eAll : (M ⊗[K] N) ≃ₗ[K] (Fin m → ((ZMod q → K) ⊗[K] M)) :=
-    (TensorProduct.comm K M N).trans
-      ((TensorProduct.congr eN.symm (LinearEquiv.refl K M)).trans ePi)
-  have heN_symm : ∀ y, eN.symm (g y) = LinearMap.piMap (fun _ ↦ cycOp K q) (eN.symm y) := by
-    intro y
-    apply eN.injective
-    rw [eN.apply_symm_apply, heN, eN.apply_symm_apply]
-  have hconj : ∀ z, eAll (TensorProduct.map f g z) =
-      LinearMap.piMap (fun _ ↦ TensorProduct.map (cycOp K q) f) (eAll z) := by
-    have hlin : eAll.toLinearMap.comp (TensorProduct.map f g) =
-        (LinearMap.piMap (fun _ : Fin m ↦ TensorProduct.map (cycOp K q) f)).comp
-          eAll.toLinearMap := by
-      apply TensorProduct.ext'
-      intro u y
-      funext j
-      change (TensorProduct.map (LinearMap.proj j) LinearMap.id)
-          (eN.symm (g y) ⊗ₜ[K] f u) =
-        TensorProduct.map (cycOp K q) f
-          ((TensorProduct.map (LinearMap.proj j) LinearMap.id) (eN.symm y ⊗ₜ[K] u))
-      rw [heN_symm]
-      rfl
-    exact LinearMap.congr_fun hlin
-  rw [blockCount_conj' _ _ eAll hconj c, blockCount_piMap]
-  have hterm : blockCount (TensorProduct.map (cycOp K q) f) c =
-      if c = p ^ k then finrank K M else 0 := blockCount_tensor_cycOp_free p k f hf c
+  have heN_symm : ∀ y, eN.symm (g y) = LinearMap.piMap (fun _ ↦ cycOp K q) (eN.symm y) := fun y ↦
+    eN.injective (by rw [eN.apply_symm_apply, heN, eN.apply_symm_apply])
+  rw [blockCount_tensor_conj (f := f) (f' := f) (g := g)
+      (g' := LinearMap.piMap (fun _ : Fin m ↦ cycOp K q))
+      (LinearEquiv.refl K M) eN.symm (fun _ ↦ rfl) heN_symm c,
+    blockCount_tensor_piMap_right]
+  have hterm : blockCount (TensorProduct.map f (cycOp K q)) c =
+      if c = p ^ k then finrank K M else 0 := by
+    rw [blockCount_tensor_comm, blockCount_tensor_cycOp_free p k f hf c]
   simp only [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
   split_ifs <;> simp [m, q]
 
@@ -537,15 +490,15 @@ theorem k1_lemma1 (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
   let r := n * p
   let eExt : (⋀[K]^r (augIdeal K q)) ≃ₗ[K]
       (∀ i : Fin (r + 1), (⋀[K]^i.1 A) ⊗[K] (⋀[K]^(r - i.1) B)) :=
-    (extMapEquiv r eI).trans (extProdEquiv K A B r).symm
+    (extMapLinearEquiv r eI).trans (extProdEquiv K A B r).symm
   let F : ∀ i : Fin (r + 1), Module.End K ((⋀[K]^i.1 A) ⊗[K] (⋀[K]^(r - i.1) B)) :=
     fun i ↦ TensorProduct.map (extMap i.1 fA) (extMap (r - i.1) fB)
   have hconj : ∀ z, eExt ((extMap r (augIdealOp K q) ^ m) z) =
       LinearMap.piMap F (eExt z) := by
-    have h1 : ∀ z, extMapEquiv r eI (extMap r (augIdealOp K q ^ m) z) =
-        extMap r (LinearMap.prodMap fA fB) (extMapEquiv r eI z) := fun z ↦ by
-      have hlin : (extMapEquiv r eI).toLinearMap.comp (extMap r (augIdealOp K q ^ m)) =
-          (extMap r (LinearMap.prodMap fA fB)).comp (extMapEquiv r eI).toLinearMap := by
+    have h1 : ∀ z, extMapLinearEquiv r eI (extMap r (augIdealOp K q ^ m) z) =
+        extMap r (LinearMap.prodMap fA fB) (extMapLinearEquiv r eI z) := fun z ↦ by
+      have hlin : (extMapLinearEquiv r eI).toLinearMap.comp (extMap r (augIdealOp K q ^ m)) =
+          (extMap r (LinearMap.prodMap fA fB)).comp (extMapLinearEquiv r eI).toLinearMap := by
         change (exteriorPower.map r eI.toLinearMap).comp
             (exteriorPower.map r (augIdealOp K q ^ m)) =
           (exteriorPower.map r (LinearMap.prodMap fA fB)).comp (exteriorPower.map r eI.toLinearMap)
@@ -560,7 +513,7 @@ theorem k1_lemma1 (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
     apply (extProdEquiv K A B r).injective
     rw [LinearEquiv.apply_symm_apply]
     have hnat := extProdEquiv_naturality fA fB r
-      ((extProdEquiv K A B r).symm (extMapEquiv r eI z))
+      ((extProdEquiv K A B r).symm (extMapLinearEquiv r eI z))
     rw [LinearEquiv.apply_symm_apply] at hnat
     exact hnat.symm
   have hbc : ∀ c, blockCount (extMap r (augIdealOp K q) ^ m) c =
@@ -921,28 +874,6 @@ private theorem blockShiftPerm_sign (p n : ℕ) (hp : 0 < p) (hp_odd : Odd p) :
   · rw [h, hp_odd.neg_one_pow] at hsp
     exact absurd (congrArg Units.val hsp) (by decide)
 
-/-- Helper: cyclic `+1` shift on `Fin p`. -/
-private def cycFinPerm (p : ℕ) (hp : 0 < p) : Equiv.Perm (Fin p) where
-  toFun j := ⟨(j.1 + 1) % p, Nat.mod_lt _ hp⟩
-  invFun j := ⟨(j.1 + (p - 1)) % p, Nat.mod_lt _ hp⟩
-  left_inv j := by
-    apply Fin.ext; dsimp only
-    rw [Nat.mod_add_mod, show j.1 + 1 + (p - 1) = j.1 + p by omega, Nat.add_mod_right,
-      Nat.mod_eq_of_lt j.2]
-  right_inv j := by
-    apply Fin.ext; dsimp only
-    rw [Nat.mod_add_mod, show j.1 + (p - 1) + 1 = j.1 + p by omega, Nat.add_mod_right,
-      Nat.mod_eq_of_lt j.2]
-
-private theorem cycFinPerm_pow (p : ℕ) (hp : 0 < p) (s : ℕ) (j : Fin p) :
-    ((cycFinPerm p hp ^ s) j).1 = (j.1 + s) % p := by
-  induction s with
-  | zero => simp [Nat.mod_eq_of_lt j.2]
-  | succ s ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply]
-    change (((cycFinPerm p hp ^ s) j).1 + 1) % p = _
-    rw [ih, Nat.mod_add_mod, add_assoc]
-
 /-- The raw `n`-fold norm-wedge map `W_y(w) = ⋀_{i < n} ⋀_{j < p} y^j(w_i)` in `⋀^(np) M`. -/
 private noncomputable def normWedge {M : Type*} [AddCommGroup M] (p : ℕ) [Fact p.Prime]
     [Module (ZMod p) M] (y : Module.End (ZMod p) M) (n : ℕ) (w : Fin n → M) :
@@ -1143,7 +1074,7 @@ private theorem normWedge_update_add_mem_range_tr {M : Type*} [AddCommGroup M] (
     rw [← h1, ← h2]
     abel
   -- Step 3: `extMap (n * p) y (term S) = term (σ_sub S)` and `σ_sub` acts freely on `Proper`.
-  let γ := cycFinPerm p hp
+  let γ := cycPerm p hp
   let σ_sub : Equiv.Perm (Finset (Fin p)) :=
     { toFun := fun S ↦ S.map γ.toEmbedding
       invFun := fun S ↦ S.map γ.symm.toEmbedding
@@ -1151,7 +1082,7 @@ private theorem normWedge_update_add_mem_range_tr {M : Type*} [AddCommGroup M] (
       right_inv := fun S ↦ by ext x; simp }
   have hγp : γ ^ p = 1 := by
     refine Equiv.ext fun j ↦ Fin.ext ?_
-    rw [cycFinPerm_pow, Nat.add_mod_right, Nat.mod_eq_of_lt j.2, Equiv.Perm.one_apply]
+    rw [cycPerm_pow, Nat.add_mod_right, Nat.mod_eq_of_lt j.2, Equiv.Perm.one_apply]
   have hσ_sub_pow : ∀ (k : ℕ) (S : Finset (Fin p)),
       (σ_sub ^ k) S = S.map (γ ^ k).toEmbedding := by
     intro k S
@@ -1271,7 +1202,7 @@ private theorem normWedge_update_add_mem_range_tr {M : Type*} [AddCommGroup M] (
     let d := (x.1 + p - a₀.1) % p
     have hreach : (γ ^ d) a₀ = x := by
       apply Fin.ext
-      rw [cycFinPerm_pow]
+      rw [cycPerm_pow]
       have hd : (a₀.1 + d) % p = x.1 := by
         dsimp [d]
         rw [Nat.add_mod_mod, show a₀.1 + (x.1 + p - a₀.1) = x.1 + p by omega,
@@ -1793,7 +1724,7 @@ private theorem k1_lemma3_inj (p : ℕ) [Fact p.Prime] (hp_odd : Odd p)
       have := congrArg Prod.fst (hlift_inj hlm)
       dsimp at this; rwa [← this]
   have hlift_step : ∀ (a : ZMod m) (j : Fin p),
-      σy (liftMap (a, j)) = liftMap (a, cycFinPerm p hp.pos j) := by
+      σy (liftMap (a, j)) = liftMap (a, cycPerm p hp.pos j) := by
     intro a j
     change ((a.val + j.1 * m : ℕ) : ZMod q) + (m : ZMod q) =
       ((a.val + ((j.1 + 1) % p) * m : ℕ) : ZMod q)
@@ -1817,10 +1748,10 @@ private theorem k1_lemma3_inj (p : ℕ) [Fact p.Prime] (hp_odd : Odd p)
       preimg, Finset.mem_product, Finset.mem_univ, and_true, liftEmb, Function.Embedding.coeFn_mk]
     constructor
     · rintro ⟨_, ⟨⟨a, j⟩, ha, rfl⟩, rfl⟩
-      exact ⟨(a, cycFinPerm p hp.pos j), ha, (hlift_step a j).symm⟩
+      exact ⟨(a, cycPerm p hp.pos j), ha, (hlift_step a j).symm⟩
     · rintro ⟨⟨a, j⟩, ha, rfl⟩
-      refine ⟨liftMap (a, (cycFinPerm p hp.pos).symm j),
-        ⟨(a, (cycFinPerm p hp.pos).symm j), ha, rfl⟩, ?_⟩
+      refine ⟨liftMap (a, (cycPerm p hp.pos).symm j),
+        ⟨(a, (cycPerm p hp.pos).symm j), ha, rfl⟩, ?_⟩
       rw [hlift_step, Equiv.apply_symm_apply]
   -- Coordinate functional `φ_S` vanishes on `range DV_r` for any `σy`-stable `S`.
   have hφ_kill : ∀ S : Set.powersetCard (ZMod q) r, mapSubsetEquiv r σy S = S →
@@ -2273,17 +2204,6 @@ section Theorem1
 
 variable {K : Type*} [Field K]
 
-private theorem extMap_zero_eq_one {M : Type*} [AddCommGroup M] [Module K M]
-    (f : Module.End K M) : extMap 0 f = 1 := by
-  apply exteriorPower.linearMap_ext
-  apply AlternatingMap.ext
-  intro v
-  rw [LinearMap.compAlternatingMap_apply, LinearMap.compAlternatingMap_apply,
-    extMap, exteriorPower.map_apply_ιMulti, Module.End.one_apply]
-  congr 1
-  funext t
-  exact Fin.elim0 t
-
 /-- **Unconditional Theorem 1 (`J_{p^k - 1}`)** (`papers/oddp-parity-note/oddp-parity-note.md`
 Thm. 1 / §4, `a392de0`, refereed via `(K1)` in `results/half-spin-oddp-k1-check.md`, `a60ee1e`):
 for every odd prime `p`, every field `K` of characteristic `p`, and all `k r : ℕ`,
@@ -2298,7 +2218,7 @@ theorem theorem1_sub_one (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p) (
     · subst hr0
       have hdim1 : finrank K (⋀[K]^0 (Fin (p ^ 0 - 1) → K)) = 1 := by
         rw [exteriorPower.finrank_eq]; simp
-      rw [extMap_zero_eq_one, blockCount_one, hdim1] at hbc
+      rw [extMap_zero, blockCount_one, hdim1] at hbc
       have hc1 : c = 1 := by
         by_contra h; rw [ite_eq_right_iff.mpr (fun hc ↦ absurd hc h)] at hbc; exact hbc rfl
       subst hc1; simp
@@ -2500,7 +2420,7 @@ theorem theorem1_sub_one_half_spin_sep (p : ℕ) [Fact p.Prime] [CharP K p] (hp_
     have h0 : blockCount (extMap 0 (jordanBlock K (p ^ k - 1))) 1 = 1 := by
       have hdim1 : finrank K (⋀[K]^0 (Fin (p ^ k - 1) → K)) = 1 := by
         rw [exteriorPower.finrank_eq]; simp
-      rw [extMap_zero_eq_one, blockCount_one, hdim1]; simp
+      rw [extMap_zero, blockCount_one, hdim1]; simp
     have hle : 1 ≤ ∑ r : {r : Fin (finrank K (Fin (p ^ k - 1) → K) + 1) // Even r.1},
         blockCount (extMap r.1.1 (jordanBlock K (p ^ k - 1))) 1 :=
       calc 1 = blockCount (extMap r0.1.1 (jordanBlock K (p ^ k - 1))) 1 := h0.symm
@@ -2555,7 +2475,7 @@ theorem theorem1_add_one_half_spin_sep (p : ℕ) [Fact p.Prime] [CharP K p] (hp_
     have h0 : blockCount (extMap 0 (jordanBlock K (p ^ k + 1))) 1 = 1 := by
       have hdim1 : finrank K (⋀[K]^0 (Fin (p ^ k + 1) → K)) = 1 := by
         rw [exteriorPower.finrank_eq]; simp
-      rw [extMap_zero_eq_one, blockCount_one, hdim1]; simp
+      rw [extMap_zero, blockCount_one, hdim1]; simp
     have hle : 1 ≤ ∑ r : {r : Fin (finrank K (Fin (p ^ k + 1) → K) + 1) // Even r.1},
         blockCount (extMap r.1.1 (jordanBlock K (p ^ k + 1))) 1 :=
       calc 1 = blockCount (extMap r0.1.1 (jordanBlock K (p ^ k + 1))) 1 := h0.symm

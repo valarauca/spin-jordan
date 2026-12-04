@@ -232,17 +232,23 @@ theorem bensonSpecies_inflation (p : ℕ) (hp : 2 ≤ p) {R : Type*} [CommRing R
       · push_cast; ring
       · simp
 
+/-- Helper: `2 ≠ 0` in `ZMod p` for any odd prime `p`. -/
+private lemma two_ne_zero_zmod (p : ℕ) [Fact p.Prime] (hp_odd : Odd p) :
+    (2 : ZMod p) ≠ 0 := by
+  have hp : p.Prime := Fact.out
+  intro h0
+  have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using h0)
+  have hle : p ≤ 2 := Nat.le_of_dvd (by decide) hdvd
+  have hge2 : 2 ≤ p := hp.two_le
+  rcases hp_odd with ⟨q, hq⟩
+  omega
+
 /-- Helper: `4 ≠ 0` in `ZMod p` for any odd prime `p`. -/
 private lemma four_ne_zero_zmod (p : ℕ) [Fact p.Prime] (hp_odd : Odd p) :
     (4 : ZMod p) ≠ 0 := by
-  have hp : p.Prime := Fact.out
-  intro h0
-  have hdvd : p ∣ 4 := (ZMod.natCast_eq_zero_iff 4 p).mp (by simpa using h0)
-  have hle : p ≤ 4 := Nat.le_of_dvd (by decide) hdvd
-  have hge2 : 2 ≤ p := hp.two_le
-  rcases hp_odd with ⟨q, hq⟩
-  have hp3 : p = 3 := by omega
-  subst hp3; norm_num at hdvd
+  have h2 := two_ne_zero_zmod p hp_odd
+  rw [show (4 : ZMod p) = 2 * 2 by ring]
+  exact mul_ne_zero h2 h2
 
 /-- **Quiet Species Digit Rule** (`results/half-spin-oddp-quiet-referee.md` §3 Steps S1–S9,
 `4134ee2`): for an odd prime `p`, commutative ring `R` with unit `ζ` and reduction
@@ -637,17 +643,6 @@ end QuietSpecies
 
 section LambdaSdimAndWBCore
 
-/-- Helper: `2 ≠ 0` in `ZMod p` for any odd prime `p`. -/
-private lemma two_ne_zero_zmod (p : ℕ) [Fact p.Prime] (hp_odd : Odd p) :
-    (2 : ZMod p) ≠ 0 := by
-  have hp : p.Prime := Fact.out
-  intro h0
-  have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using h0)
-  have hle : p ≤ 2 := Nat.le_of_dvd (by decide) hdvd
-  have hge2 : 2 ≤ p := hp.two_le
-  rcases hp_odd with ⟨q, hq⟩
-  omega
-
 /-- Helper: Lucas congruence `m.choose (p ^ j) ≡ m / p ^ j % p (mod p)` in `ZMod p`. -/
 lemma choose_prime_pow_zmod (p : ℕ) [Fact p.Prime] (m j : ℕ) :
     ((m.choose (p ^ j) : ℕ) : ZMod p) = ((m / p ^ j % p : ℕ) : ZMod p) := by
@@ -1035,33 +1030,8 @@ theorem sdim_of_hasParity {K M : Type*} [Field K] [AddCommGroup M] [Module K M]
     {ε : ZMod 2} (hpar : HasParity p f ε) :
     sdim p f = (if ε = 0 then (-1 : ZMod p) else 1) * (finrank K M : ZMod p) := by
   have hsum_dim : (∑ c ∈ Finset.Icc 1 (finrank K M), blockCount f c * c) = finrank K M := by
-    obtain ⟨r, dims, e, hpos, he, _⟩ := exists_piMap_jordanBlock hf
-    have hdim : finrank K M = ∑ j : Fin r, dims j := by
-      have hfin := e.finrank_eq
-      simp only [Module.finrank_pi_fintype, Module.finrank_self, mul_one, Finset.sum_const,
-        Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hfin
-      exact hfin
-    have hle_dim : ∀ j : Fin r, dims j ≤ finrank K M := fun j ↦ by
-      rw [hdim]
-      exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
-    calc ∑ c ∈ Finset.Icc 1 (finrank K M), blockCount f c * c
-        = ∑ c ∈ Finset.Icc 1 (finrank K M), (∑ j : Fin r, if c = dims j then 1 else 0) * c := by
-          refine Finset.sum_congr rfl fun c _ ↦ ?_
-          rw [blockCount_conj' f _ e he c, blockCount_piMap]
-          congr 1; exact Finset.sum_congr rfl fun j _ ↦ blockCount_jordanBlock K (hpos j) c
-      _ = ∑ c ∈ Finset.Icc 1 (finrank K M), ∑ j : Fin r, (if c = dims j then c else 0) := by
-          refine Finset.sum_congr rfl fun c _ ↦ ?_
-          rw [Finset.sum_mul]
-          refine Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> simp
-      _ = ∑ j : Fin r, ∑ c ∈ Finset.Icc 1 (finrank K M), (if c = dims j then c else 0) :=
-          Finset.sum_comm
-      _ = ∑ j : Fin r, dims j := by
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [Finset.sum_ite_eq']
-          have hmem : dims j ∈ Finset.Icc 1 (finrank K M) :=
-            Finset.mem_Icc.mpr ⟨hpos j, hle_dim j⟩
-          simp [hmem]
-      _ = finrank K M := hdim.symm
+    conv_rhs => rw [finrank_eq_sum_blockCount_of_isUnipotent hf]
+    exact Finset.sum_congr rfl fun c _ ↦ mul_comm _ _
   rw [sdim]
   conv_rhs => rw [← hsum_dim]
   rw [Nat.cast_sum, Finset.mul_sum]

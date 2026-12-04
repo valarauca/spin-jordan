@@ -127,42 +127,6 @@ lemma exists_sign_extMap_cyclicShift_pow_basis {n r : ℕ} [NeZero n] (k : ℕ)
       simp [Fin.val_add, add_comm]
     rw [hadd]
 
-/-- Functoriality of `extMap r` on linear equivalences: conjugate endomorphisms have conjugate
-`r`-th exterior powers. -/
-private theorem blockCount_extMap_conj {M N : Type*} [AddCommGroup M] [Module K M]
-    [AddCommGroup N] [Module K N] (f : Module.End K M) (g : Module.End K N) (e : M ≃ₗ[K] N)
-    (he : ∀ x, e (f x) = g (e x)) (r d : ℕ) :
-    blockCount (extMap r f) d = blockCount (extMap r g) d := by
-  let extE : (⋀[K]^r M) ≃ₗ[K] (⋀[K]^r N) :=
-    LinearEquiv.ofLinearMap (exteriorPower.map r e.toLinearMap)
-      (exteriorPower.map r e.symm.toLinearMap)
-      (by rw [← exteriorPower.map_comp, ← LinearEquiv.coe_trans, LinearEquiv.symm_trans_self,
-        LinearEquiv.refl_toLinearMap, exteriorPower.map_id])
-      (by rw [← exteriorPower.map_comp, ← LinearEquiv.coe_trans, LinearEquiv.self_trans_symm,
-        LinearEquiv.refl_toLinearMap, exteriorPower.map_id])
-  have hext : ∀ x, extE (extMap r f x) = extMap r g (extE x) := by
-    have hcomp : extE.toLinearMap ∘ₗ extMap r f = extMap r g ∘ₗ extE.toLinearMap := by
-      change exteriorPower.map r e.toLinearMap ∘ₗ exteriorPower.map r f =
-        exteriorPower.map r g ∘ₗ exteriorPower.map r e.toLinearMap
-      rw [← exteriorPower.map_comp, ← exteriorPower.map_comp]
-      congr 1
-      exact LinearMap.ext he
-    intro x
-    exact LinearMap.congr_fun hcomp x
-  exact blockCount_conj' (extMap r f) (extMap r g) extE hext d
-
-/-- A power of `extMap r f` equals `extMap r (f ^ k)`. -/
-private lemma extMap_pow {M : Type*} [AddCommGroup M] [Module K M]
-    (f : Module.End K M) (r k : ℕ) :
-    (extMap r f) ^ k = extMap r (f ^ k) := by
-  induction k with
-  | zero =>
-    simp [extMap, Module.End.one_eq_id, exteriorPower.map_id]
-  | succ k ih =>
-    rw [pow_succ, pow_succ, ih, extMap, extMap, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
-      ← exteriorPower.map_comp]
-    rfl
-
 end CyclicExteriorAction
 
 section BarrierB10Core
@@ -248,7 +212,7 @@ theorem b10_ext_jordanBlock_prime_blockCount (p : ℕ) [Fact p.Prime] [CharP K p
   have : NeZero p := ⟨hp.ne_zero⟩
   -- Conjugate `jordanBlock K p` to `cyclicShift K p`
   obtain ⟨eJ, heJ⟩ := exists_linearEquiv_jordanBlock_cyclicShift (K := K) p 1 (pow_one p).symm
-  rw [blockCount_extMap_conj (jordanBlock K p) (cyclicShift K p) eJ heJ r d]
+  rw [blockCount_extMap_conj eJ heJ r d]
   set T : Module.End K (⋀[K]^r (Fin p → K)) := extMap r (cyclicShift K p)
   have hTp : T ^ p = 1 := by
     rw [extMap_pow, cyclicShift_pow_self, extMap, Module.End.one_eq_id, exteriorPower.map_id,

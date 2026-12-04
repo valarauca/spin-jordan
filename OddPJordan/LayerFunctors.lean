@@ -1023,15 +1023,6 @@ theorem layer_parity_criterion (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : p 
         _ = ε + (((p - 1 : ℕ) : ZMod 2) + ((p - 1 : ℕ) : ZMod 2)) + ((1 : ZMod 2) + 1) := by ring
         _ = ε := by rw [htwo, htwo, add_zero, add_zero]
 
-/-- Conjugacy invariance of `sdim`. -/
-theorem sdim_conj (p : ℕ) [FiniteDimensional K M] [FiniteDimensional K N]
-    (f : Module.End K M) (g : Module.End K N) (e : M ≃ₗ[K] N)
-    (he : ∀ x, e (f x) = g (e x)) :
-    sdim p f = sdim p g := by
-  dsimp [sdim]
-  rw [e.finrank_eq]
-  exact Finset.sum_congr rfl fun c _ ↦ by rw [blockCount_conj' f g e he c]
-
 /-- Additivity of `sdim` over finite direct sums (`piMap`) of unipotent operators. -/
 theorem sdim_piMap (p : ℕ) {α : Type*} [Fintype α] {Q : α → Type*}
     [∀ j, AddCommGroup (Q j)] [∀ j, Module K (Q j)] [∀ j, FiniteDimensional K (Q j)]

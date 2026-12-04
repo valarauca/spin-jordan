@@ -402,13 +402,6 @@ section ExteriorProd
 
 variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
 
-/-- Transporting `extMap` along a degree equality `a = b`. -/
-private lemma extMap_ofEq {a b : ℕ} (h : a = b) (T : Module.End K M) (x : ⋀[K]^a M) :
-    extMap b T (LinearEquiv.ofEq _ _ (congrArg (fun d ↦ ⋀[K]^d M) h) x) =
-      LinearEquiv.ofEq _ _ (congrArg (fun d ↦ ⋀[K]^d M) h) (extMap a T x) := by
-  subst h
-  rfl
-
 /-- The `i`-th summand map `Λ^i M ⊗ Λ^(r - i) N → Λ^r (M × N)` given by wedging images under
 `inl` and `inr`. -/
 noncomputable def extProdSummand (K M N : Type*) [Field K] [AddCommGroup M] [Module K M]

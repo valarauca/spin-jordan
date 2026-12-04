@@ -51,56 +51,11 @@ section CoordZeroLemmaZ
 
 variable {K : Type*} [Field K]
 
-private lemma noncommProd_pow {α R : Type*} [Monoid R]
-    (S : Finset α) (f : α → R) (hcomm : (S : Set α).Pairwise (Function.onFun Commute f)) (m : ℕ) :
-    S.noncommProd f hcomm ^ m =
-      S.noncommProd (fun a ↦ f a ^ m)
-        (fun _ ha _ hb hne ↦ (hcomm ha hb hne).pow_left m |>.pow_right m) := by
-  induction S using Finset.cons_induction with
-  | empty =>
-    have h1 : (∅ : Finset α).noncommProd f hcomm = 1 := Finset.noncommProd_empty _ _
-    have h2 : (∅ : Finset α).noncommProd (fun a ↦ f a ^ m)
-        (fun a ha b hb hne ↦ (hcomm ha hb hne).pow_left m |>.pow_right m) = 1 :=
-      Finset.noncommProd_empty _ _
-    rw [h1, h2, one_pow]
-  | cons a S ha ih =>
-    have hcommS : (S : Set α).Pairwise (Function.onFun Commute f) :=
-      fun x hx y hy hne ↦ hcomm (Finset.mem_cons_of_mem hx) (Finset.mem_cons_of_mem hy) hne
-    have hca : Commute (f a) (S.noncommProd f hcommS) :=
-      Finset.noncommProd_commute _ _ _ _ fun b hb ↦
-        hcomm (Finset.mem_cons_self a S) (Finset.mem_cons_of_mem hb) (fun h ↦ ha (h ▸ hb))
-    have h1 : (Finset.cons a S ha).noncommProd f hcomm = f a * S.noncommProd f hcommS :=
-      Finset.noncommProd_cons _ _ _ _ _
-    have h2 : (Finset.cons a S ha).noncommProd (fun b ↦ f b ^ m)
-          (fun x hx y hy hne ↦ (hcomm hx hy hne).pow_left m |>.pow_right m) =
-        f a ^ m * S.noncommProd (fun b ↦ f b ^ m)
-          (fun x hx y hy hne ↦ (hcommS hx hy hne).pow_left m |>.pow_right m) :=
-      Finset.noncommProd_cons _ _ _ _ _
-    rw [h1, h2, hca.mul_pow, ih hcommS]
-
-private lemma noncommProd_eq_one {α R : Type*} [Monoid R]
-    (S : Finset α) (f : α → R) (hcomm : (S : Set α).Pairwise (Function.onFun Commute f))
-    (h1 : ∀ a ∈ S, f a = 1) : S.noncommProd f hcomm = 1 := by
-  induction S using Finset.cons_induction with
-  | empty => exact Finset.noncommProd_empty _ _
-  | cons a S ha ih =>
-    have hcommS : (S : Set α).Pairwise (Function.onFun Commute f) :=
-      fun x hx y hy hne ↦ hcomm (Finset.mem_cons_of_mem hx) (Finset.mem_cons_of_mem hy) hne
-    have hc : (Finset.cons a S ha).noncommProd f hcomm = f a * S.noncommProd f hcommS :=
-      Finset.noncommProd_cons _ _ _ _ _
-    rw [hc, h1 a (Finset.mem_cons_self a S), one_mul,
-      ih hcommS (fun b hb ↦ h1 b (Finset.mem_cons_of_mem hb))]
-
 private lemma blockCount_bottomLayerMap_congr {M : Type*} [AddCommGroup M] [Module K M]
     {D₁ D₂ x : Module.End K M} (hD : D₁ = D₂)
     (h1 : Commute D₁ x) (h2 : Commute D₂ x) (c d : ℕ) :
     blockCount (bottomLayerMap D₁ x h1 c) d = blockCount (bottomLayerMap D₂ x h2 c) d := by
   subst hD; rfl
-
-theorem dCoordAct_pairwise' {ι : Type*} [DecidableEq ι]
-    (d : ι → ℕ) (f : ∀ j : ι, Module.End K (Fin (d j) → K)) (S : Finset ι) :
-    (S : Set ι).Pairwise (Function.onFun Commute (fun j ↦ dCoordAct d j (f j))) :=
-  fun _ _ _ _ hne ↦ dCoordAct_comm d hne _ _
 
 /-- Index bijection separating coordinate `0` from the remaining `p - 1` coordinates. -/
 def split0Idx (p : ℕ) (hp : 0 < p) (n : ℕ) :
@@ -245,7 +200,7 @@ theorem split0Equiv_prod_coordAct (p : ℕ) (hp : 0 < p) (n : ℕ)
       TensorProduct.map h
         (Finset.univ.noncommProd
           (fun j : {l : Fin p // l ≠ ⟨0, hp⟩} ↦ dCoordAct (fun _ ↦ n) j h)
-          (dCoordAct_pairwise' (fun _ ↦ n) (fun _ ↦ h) Finset.univ))
+          (dCoordAct_pairwise (fun _ ↦ n) (fun _ ↦ h) Finset.univ))
         (split0Equiv K p hp n v) := by
   let Rest := {l : Fin p // l ≠ ⟨0, hp⟩}
   let emb : Rest ↪ Fin p := ⟨Subtype.val, Subtype.val_injective⟩
@@ -263,7 +218,7 @@ theorem split0Equiv_prod_coordAct (p : ℕ) (hp : 0 < p) (n : ℕ)
             (coordAct_pairwise h _) w) =
         TensorProduct.map LinearMap.id
           (S.noncommProd (fun j : Rest ↦ dCoordAct (fun _ : Rest ↦ n) j h)
-            (dCoordAct_pairwise' _ _ S))
+            (dCoordAct_pairwise _ _ S))
           (split0Equiv K p hp n w) := by
     intro S
     induction S using Finset.cons_induction with
@@ -281,10 +236,10 @@ theorem split0Equiv_prod_coordAct (p : ℕ) (hp : 0 < p) (n : ℕ)
             (coordAct_pairwise h _) := by
         rw [Finset.map_cons, Finset.noncommProd_cons]; rfl
       have h2 : (Finset.cons j S hj).noncommProd
-            (fun l : Rest ↦ dCoordAct (fun _ : Rest ↦ n) l h) (dCoordAct_pairwise' _ _ _) =
+            (fun l : Rest ↦ dCoordAct (fun _ : Rest ↦ n) l h) (dCoordAct_pairwise _ _ _) =
           dCoordAct (fun _ : Rest ↦ n) j h *
             S.noncommProd (fun l : Rest ↦ dCoordAct (fun _ : Rest ↦ n) l h)
-              (dCoordAct_pairwise' _ _ S) :=
+              (dCoordAct_pairwise _ _ S) :=
         Finset.noncommProd_cons _ _ _ _ _
       rw [h1, h2, Module.End.mul_apply, hstep_rest j, ih]
       change (TensorProduct.map (LinearMap.id : Module.End K (Fin n → K)) _).comp
@@ -336,9 +291,93 @@ private lemma bottomLayerHom_eq_zero_of_equiv {M N : Type*}
     rw [← hex, e.symm_apply_apply]
   rw [hcomp, hzero, LinearMap.zero_comp, LinearMap.comp_zero]
 
-/-- **Coordinate-`0` `lemmaZ` Bridge**: if `h₀ ^ p = 1`, `X = ∏_j coordAct j h₀ - 1`, and
-`φ : Module.End K (Fin n → K)` factors as `ψ₁ ∘ θ ∘ ψ₂` where `θ` is `j2Proj`, `j2Incl`, or
-`shift K 2` intertwining `h₀` with `J_2`/`J_1`, then `F_k(coordAct 0 φ) = 0` for `1 ≤ k ≤ p - 1`. -/
+/-- **Generic Coordinate-`0` `lemmaZ` Bridge**: if `h₀ ^ p = 1`, `X = ∏_j coordAct j h₀ - 1`, and
+`φ = emb ∘ θ ∘ proj` intertwines `h₀` through `(ha, hb)` with `F_k(θ ⊗ id_w) = 0` for every
+`C_p`-operator `w` on the remaining `p - 1` coordinates, then `F_k(coordAct 0 φ) = 0`. -/
+private lemma bottomLayerHom_coordAct_zero_eq_zero_of_factor (p : ℕ) [Fact p.Prime] [CharP K p]
+    {n a b : ℕ} {h₀ : Module.End K (Fin n → K)} (hh₀ : h₀ ^ p = 1)
+    {ha : Module.End K (Fin a → K)} {hb : Module.End K (Fin b → K)}
+    (emb : (Fin b → K) →ₗ[K] (Fin n → K)) (hemb : ∀ x, emb (hb x) = h₀ (emb x))
+    (θ : (Fin a → K) →ₗ[K] (Fin b → K)) (hθ : ∀ x, θ (ha x) = hb (θ x))
+    (proj : (Fin n → K) →ₗ[K] (Fin a → K)) (hproj : ∀ x, proj (h₀ x) = ha (proj x))
+    {k : ℕ}
+    (hZ : ∀ (w : Module.End K (({l : Fin p // l ≠ ⟨0, (Fact.out : p.Prime).pos⟩} → Fin n) → K)),
+      w ^ p = 1 →
+      ∀ hθw, bottomLayerHom (TensorProduct.map ha w - 1) (TensorProduct.map hb w - 1)
+        (TensorProduct.map θ LinearMap.id) hθw k = 0) :
+    let hp : p.Prime := Fact.out
+    let X : Module.End K ((Fin p → Fin n) → K) :=
+      Finset.univ.noncommProd (fun j : Fin p ↦ coordAct j h₀)
+        (coordAct_pairwise h₀ Finset.univ) - 1
+    let φ : Module.End K (Fin n → K) := emb.comp (θ.comp proj)
+    have hcomm : ∀ v, coordAct ⟨0, hp.pos⟩ φ (X v) = X (coordAct ⟨0, hp.pos⟩ φ v) := fun v ↦ by
+      have hφh : ∀ x, φ (h₀ x) = h₀ (φ x) := fun x ↦ by
+        simp only [φ, LinearMap.comp_apply, hproj, hθ, hemb]
+      have hcomm0 : Commute (coordAct ⟨0, hp.pos⟩ φ)
+          (Finset.univ.noncommProd (fun j : Fin p ↦ coordAct j h₀)
+            (coordAct_pairwise h₀ Finset.univ)) := by
+        refine Finset.noncommProd_commute _ _ _ _ fun j _ ↦ ?_
+        by_cases hj : j = ⟨0, hp.pos⟩
+        · subst hj
+          rw [Commute, SemiconjBy, ← coordAct_mul, ← coordAct_mul]
+          congr 1; exact LinearMap.ext hφh
+        · exact coordAct_comm (Ne.symm hj) φ h₀
+      have hcommX : Commute (coordAct ⟨0, hp.pos⟩ φ) X := hcomm0.sub_right (Commute.one_right _)
+      simpa [Module.End.mul_apply] using LinearMap.congr_fun hcommX.eq v
+    bottomLayerHom X X (coordAct ⟨0, hp.pos⟩ φ) hcomm k = 0 := by
+  intro hp X φ hcomm
+  let Rest := {l : Fin p // l ≠ ⟨0, hp.pos⟩}
+  let w : Module.End K ((Rest → Fin n) → K) :=
+    Finset.univ.noncommProd (fun j : Rest ↦ dCoordAct (fun _ ↦ n) j h₀)
+      (dCoordAct_pairwise (fun _ ↦ n) (fun _ ↦ h₀) Finset.univ)
+  have hw : w ^ p = 1 := by
+    rw [noncommProd_pow]
+    refine noncommProd_eq_one _ _ _ fun j _ ↦ ?_
+    rw [← dCoordAct_pow, hh₀, dCoordAct_one]
+  let D : Module.End K ((Fin n → K) ⊗[K] ((Rest → Fin n) → K)) := TensorProduct.map h₀ w - 1
+  let Da : Module.End K ((Fin a → K) ⊗[K] ((Rest → Fin n) → K)) := TensorProduct.map ha w - 1
+  let Db : Module.End K ((Fin b → K) ⊗[K] ((Rest → Fin n) → K)) := TensorProduct.map hb w - 1
+  have mkInt : ∀ {r s : ℕ} (hr : Module.End K (Fin r → K)) (hs : Module.End K (Fin s → K))
+      (g : (Fin r → K) →ₗ[K] (Fin s → K)), (∀ x, g (hr x) = hs (g x)) →
+      ∀ x, TensorProduct.map g (LinearMap.id : Module.End K ((Rest → Fin n) → K))
+        ((TensorProduct.map hr w - 1) x) =
+        (TensorProduct.map hs w - 1) (TensorProduct.map g LinearMap.id x) :=
+    fun hr hs g hg x ↦ by
+      have hcomp : (TensorProduct.map g (LinearMap.id : Module.End K ((Rest → Fin n) → K))).comp
+          (TensorProduct.map hr w) =
+          (TensorProduct.map hs w).comp (TensorProduct.map g LinearMap.id) := by
+        rw [← TensorProduct.map_comp, ← TensorProduct.map_comp, LinearMap.id_comp,
+          LinearMap.comp_id, show g.comp hr = hs.comp g from LinearMap.ext hg]
+      simp only [LinearMap.sub_apply, Module.End.one_apply, map_sub]
+      rw [← LinearMap.comp_apply, hcomp, LinearMap.comp_apply]
+  have hemb_int := mkInt hb h₀ emb hemb
+  have hθ_int := mkInt ha hb θ hθ
+  have hproj_int := mkInt h₀ ha proj hproj
+  have hφ_int := mkInt h₀ h₀ φ (fun x ↦ by simp only [φ, LinearMap.comp_apply, hproj, hθ, hemb])
+  have hD_zero : bottomLayerHom D D (TensorProduct.map φ LinearMap.id) hφ_int k = 0 := by
+    have hfac : TensorProduct.map φ (LinearMap.id : Module.End K ((Rest → Fin n) → K)) =
+        (TensorProduct.map emb LinearMap.id).comp
+          ((TensorProduct.map θ LinearMap.id).comp (TensorProduct.map proj LinearMap.id)) := by
+      rw [← TensorProduct.map_comp, ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.id_comp]
+    have hcomp : bottomLayerHom D D (TensorProduct.map φ LinearMap.id) hφ_int k =
+        (bottomLayerHom Db D (TensorProduct.map emb LinearMap.id) hemb_int k).comp
+          ((bottomLayerHom Da Db (TensorProduct.map θ LinearMap.id) hθ_int k).comp
+            (bottomLayerHom D Da (TensorProduct.map proj LinearMap.id) hproj_int k)) := by
+      rw [bottomLayerHom_comp, bottomLayerHom_comp]
+      ext v
+      simp only [LinearMap.comp_apply, Submodule.mkQ_apply, bottomLayerHom_mkQ]
+      congr 1; apply Subtype.ext
+      change TensorProduct.map φ LinearMap.id v.1 =
+        (TensorProduct.map emb LinearMap.id).comp
+          ((TensorProduct.map θ LinearMap.id).comp (TensorProduct.map proj LinearMap.id)) v.1
+      rw [hfac]
+    rw [hcomp, hZ w hw hθ_int, LinearMap.zero_comp, LinearMap.comp_zero]
+  have heD : ∀ v, split0Equiv K p hp.pos n (X v) = D (split0Equiv K p hp.pos n v) := fun v ↦ by
+    simp only [X, D, LinearMap.sub_apply, Module.End.one_apply, map_sub]
+    rw [split0Equiv_prod_coordAct]
+  exact bottomLayerHom_eq_zero_of_equiv hcomm hφ_int (split0Equiv K p hp.pos n) heD
+    (split0Equiv_coordAct_zero p hp.pos n φ) k hD_zero
+
 private lemma bottomLayerHom_coordAct_zero_eq_zero_of_j2Incl (p : ℕ) [Fact p.Prime] [CharP K p]
     {n : ℕ} {h₀ : Module.End K (Fin n → K)} (hh₀ : h₀ ^ p = 1)
     (emb : (Fin 2 → K) →ₗ[K] (Fin n → K)) (hemb : ∀ x, emb (jordanBlock K 2 x) = h₀ (emb x))
@@ -363,80 +402,9 @@ private lemma bottomLayerHom_coordAct_zero_eq_zero_of_j2Incl (p : ℕ) [Fact p.P
         · exact coordAct_comm (Ne.symm hj) φ h₀
       have hcommX : Commute (coordAct ⟨0, hp.pos⟩ φ) X := hcomm0.sub_right (Commute.one_right _)
       simpa [Module.End.mul_apply] using LinearMap.congr_fun hcommX.eq v
-    bottomLayerHom X X (coordAct ⟨0, hp.pos⟩ φ) hcomm k = 0 := by
-  intro hp X φ hcomm
-  let Rest := {l : Fin p // l ≠ ⟨0, hp.pos⟩}
-  let w : Module.End K ((Rest → Fin n) → K) :=
-    Finset.univ.noncommProd (fun j : Rest ↦ dCoordAct (fun _ ↦ n) j h₀)
-      (dCoordAct_pairwise' (fun _ ↦ n) (fun _ ↦ h₀) Finset.univ)
-  have hw : w ^ p = 1 := by
-    rw [noncommProd_pow]
-    refine noncommProd_eq_one _ _ _ fun j _ ↦ ?_
-    rw [← dCoordAct_pow, hh₀, dCoordAct_one]
-  let D : Module.End K ((Fin n → K) ⊗[K] ((Rest → Fin n) → K)) := TensorProduct.map h₀ w - 1
-  let D2 : Module.End K ((Fin 2 → K) ⊗[K] ((Rest → Fin n) → K)) :=
-    TensorProduct.map (jordanBlock K 2) w - 1
-  let D1 : Module.End K ((Fin 1 → K) ⊗[K] ((Rest → Fin n) → K)) :=
-    TensorProduct.map (jordanBlock K 1) w - 1
-  have hemb_int : ∀ x, TensorProduct.map emb (LinearMap.id : Module.End K ((Rest → Fin n) → K))
-      (D2 x) = D (TensorProduct.map emb LinearMap.id x) := fun x ↦ by
-    have hcomp : (TensorProduct.map emb (LinearMap.id : Module.End K ((Rest → Fin n) → K))).comp
-        (TensorProduct.map (jordanBlock K 2) w) =
-        (TensorProduct.map h₀ w).comp (TensorProduct.map emb LinearMap.id) := by
-      rw [← TensorProduct.map_comp, ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.comp_id,
-        show emb.comp (jordanBlock K 2) = h₀.comp emb from LinearMap.ext hemb]
-    simp only [D, D2, LinearMap.sub_apply, Module.End.one_apply, map_sub]
-    rw [← LinearMap.comp_apply, hcomp, LinearMap.comp_apply]
-  have hproj_int : ∀ x, TensorProduct.map proj (LinearMap.id : Module.End K ((Rest → Fin n) → K))
-      (D x) = D1 (TensorProduct.map proj LinearMap.id x) := fun x ↦ by
-    have hcomp : (TensorProduct.map proj (LinearMap.id : Module.End K ((Rest → Fin n) → K))).comp
-        (TensorProduct.map h₀ w) =
-        (TensorProduct.map (jordanBlock K 1) w).comp (TensorProduct.map proj LinearMap.id) := by
-      rw [← TensorProduct.map_comp, ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.comp_id,
-        show proj.comp h₀ = (jordanBlock K 1).comp proj from LinearMap.ext hproj]
-    simp only [D, D1, LinearMap.sub_apply, Module.End.one_apply, map_sub]
-    rw [← LinearMap.comp_apply, hcomp, LinearMap.comp_apply]
-  have hφ_int : ∀ x, TensorProduct.map φ (LinearMap.id : Module.End K ((Rest → Fin n) → K))
-      (D x) = D (TensorProduct.map φ LinearMap.id x) := fun x ↦ by
-    have hfac : TensorProduct.map φ (LinearMap.id : Module.End K ((Rest → Fin n) → K)) =
-        (TensorProduct.map emb LinearMap.id).comp
-          ((TensorProduct.map (j2Incl K) LinearMap.id).comp
-            (TensorProduct.map proj LinearMap.id)) := by
-      rw [← TensorProduct.map_comp, ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.id_comp]
-    rw [hfac, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply, hproj_int]
-    change TensorProduct.map emb LinearMap.id
-        (TensorProduct.map (j2Incl K) LinearMap.id
-          ((TensorProduct.map (jordanBlock K 1) w - 1) (TensorProduct.map proj LinearMap.id x))) = _
-    rw [j2Incl_tensor_intertwine]
-    exact hemb_int _
-  have hD_zero : bottomLayerHom D D (TensorProduct.map φ LinearMap.id) hφ_int k = 0 := by
-    have hfac : TensorProduct.map φ (LinearMap.id : Module.End K ((Rest → Fin n) → K)) =
-        (TensorProduct.map emb LinearMap.id).comp
-          ((TensorProduct.map (j2Incl K) LinearMap.id).comp
-            (TensorProduct.map proj LinearMap.id)) := by
-      rw [← TensorProduct.map_comp, ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.id_comp]
-    have hZ := (lemmaZ p hw hk1 hkp).2.1
-    have hcomp : bottomLayerHom D D (TensorProduct.map φ LinearMap.id) hφ_int k =
-        (bottomLayerHom D2 D (TensorProduct.map emb LinearMap.id) hemb_int k).comp
-          ((bottomLayerHom D1 D2 (TensorProduct.map (j2Incl K) LinearMap.id)
-              (j2Incl_tensor_intertwine w) k).comp
-            (bottomLayerHom D D1 (TensorProduct.map proj LinearMap.id) hproj_int k)) := by
-      rw [bottomLayerHom_comp, bottomLayerHom_comp]
-      ext v
-      simp only [LinearMap.comp_apply, Submodule.mkQ_apply, bottomLayerHom_mkQ]
-      congr 1; apply Subtype.ext
-      change TensorProduct.map φ LinearMap.id v.1 =
-        (TensorProduct.map emb LinearMap.id).comp
-          ((TensorProduct.map (j2Incl K) LinearMap.id).comp
-            (TensorProduct.map proj LinearMap.id)) v.1
-      rw [hfac]
-    rw [hcomp, hZ, LinearMap.zero_comp, LinearMap.comp_zero]
-  have heD : ∀ v, split0Equiv K p hp.pos n (X v) = D (split0Equiv K p hp.pos n v) := fun v ↦ by
-    simp only [X, D, LinearMap.sub_apply, Module.End.one_apply, map_sub]
-    rw [split0Equiv_prod_coordAct]
-  exact bottomLayerHom_eq_zero_of_equiv hcomm hφ_int (split0Equiv K p hp.pos n) heD
-    (split0Equiv_coordAct_zero p hp.pos n φ) k hD_zero
+    bottomLayerHom X X (coordAct ⟨0, hp.pos⟩ φ) hcomm k = 0 :=
+  bottomLayerHom_coordAct_zero_eq_zero_of_factor p hh₀ emb hemb (j2Incl K) j2Incl_intertwine
+    proj hproj fun _ hw _ ↦ (lemmaZ p hw hk1 hkp).2.1
 
 private lemma bottomLayerHom_coordAct_zero_eq_zero_of_j2Proj (p : ℕ) [Fact p.Prime] [CharP K p]
     {n : ℕ} {h₀ : Module.End K (Fin n → K)} (hh₀ : h₀ ^ p = 1)
@@ -462,80 +430,9 @@ private lemma bottomLayerHom_coordAct_zero_eq_zero_of_j2Proj (p : ℕ) [Fact p.P
         · exact coordAct_comm (Ne.symm hj) φ h₀
       have hcommX : Commute (coordAct ⟨0, hp.pos⟩ φ) X := hcomm0.sub_right (Commute.one_right _)
       simpa [Module.End.mul_apply] using LinearMap.congr_fun hcommX.eq v
-    bottomLayerHom X X (coordAct ⟨0, hp.pos⟩ φ) hcomm k = 0 := by
-  intro hp X φ hcomm
-  let Rest := {l : Fin p // l ≠ ⟨0, hp.pos⟩}
-  let w : Module.End K ((Rest → Fin n) → K) :=
-    Finset.univ.noncommProd (fun j : Rest ↦ dCoordAct (fun _ ↦ n) j h₀)
-      (dCoordAct_pairwise' (fun _ ↦ n) (fun _ ↦ h₀) Finset.univ)
-  have hw : w ^ p = 1 := by
-    rw [noncommProd_pow]
-    refine noncommProd_eq_one _ _ _ fun j _ ↦ ?_
-    rw [← dCoordAct_pow, hh₀, dCoordAct_one]
-  let D : Module.End K ((Fin n → K) ⊗[K] ((Rest → Fin n) → K)) := TensorProduct.map h₀ w - 1
-  let D2 : Module.End K ((Fin 2 → K) ⊗[K] ((Rest → Fin n) → K)) :=
-    TensorProduct.map (jordanBlock K 2) w - 1
-  let D1 : Module.End K ((Fin 1 → K) ⊗[K] ((Rest → Fin n) → K)) :=
-    TensorProduct.map (jordanBlock K 1) w - 1
-  have hemb_int : ∀ x, TensorProduct.map emb (LinearMap.id : Module.End K ((Rest → Fin n) → K))
-      (D1 x) = D (TensorProduct.map emb LinearMap.id x) := fun x ↦ by
-    have hcomp : (TensorProduct.map emb (LinearMap.id : Module.End K ((Rest → Fin n) → K))).comp
-        (TensorProduct.map (jordanBlock K 1) w) =
-        (TensorProduct.map h₀ w).comp (TensorProduct.map emb LinearMap.id) := by
-      rw [← TensorProduct.map_comp, ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.comp_id,
-        show emb.comp (jordanBlock K 1) = h₀.comp emb from LinearMap.ext hemb]
-    simp only [D, D1, LinearMap.sub_apply, Module.End.one_apply, map_sub]
-    rw [← LinearMap.comp_apply, hcomp, LinearMap.comp_apply]
-  have hproj_int : ∀ x, TensorProduct.map proj (LinearMap.id : Module.End K ((Rest → Fin n) → K))
-      (D x) = D2 (TensorProduct.map proj LinearMap.id x) := fun x ↦ by
-    have hcomp : (TensorProduct.map proj (LinearMap.id : Module.End K ((Rest → Fin n) → K))).comp
-        (TensorProduct.map h₀ w) =
-        (TensorProduct.map (jordanBlock K 2) w).comp (TensorProduct.map proj LinearMap.id) := by
-      rw [← TensorProduct.map_comp, ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.comp_id,
-        show proj.comp h₀ = (jordanBlock K 2).comp proj from LinearMap.ext hproj]
-    simp only [D, D2, LinearMap.sub_apply, Module.End.one_apply, map_sub]
-    rw [← LinearMap.comp_apply, hcomp, LinearMap.comp_apply]
-  have hφ_int : ∀ x, TensorProduct.map φ (LinearMap.id : Module.End K ((Rest → Fin n) → K))
-      (D x) = D (TensorProduct.map φ LinearMap.id x) := fun x ↦ by
-    have hfac : TensorProduct.map φ (LinearMap.id : Module.End K ((Rest → Fin n) → K)) =
-        (TensorProduct.map emb LinearMap.id).comp
-          ((TensorProduct.map (j2Proj K) LinearMap.id).comp
-            (TensorProduct.map proj LinearMap.id)) := by
-      rw [← TensorProduct.map_comp, ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.id_comp]
-    rw [hfac, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply, hproj_int]
-    change TensorProduct.map emb LinearMap.id
-        (TensorProduct.map (j2Proj K) LinearMap.id
-          ((TensorProduct.map (jordanBlock K 2) w - 1) (TensorProduct.map proj LinearMap.id x))) = _
-    rw [j2Proj_tensor_intertwine]
-    exact hemb_int _
-  have hD_zero : bottomLayerHom D D (TensorProduct.map φ LinearMap.id) hφ_int k = 0 := by
-    have hfac : TensorProduct.map φ (LinearMap.id : Module.End K ((Rest → Fin n) → K)) =
-        (TensorProduct.map emb LinearMap.id).comp
-          ((TensorProduct.map (j2Proj K) LinearMap.id).comp
-            (TensorProduct.map proj LinearMap.id)) := by
-      rw [← TensorProduct.map_comp, ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.id_comp]
-    have hZ := (lemmaZ p hw hk1 hkp).1
-    have hcomp : bottomLayerHom D D (TensorProduct.map φ LinearMap.id) hφ_int k =
-        (bottomLayerHom D1 D (TensorProduct.map emb LinearMap.id) hemb_int k).comp
-          ((bottomLayerHom D2 D1 (TensorProduct.map (j2Proj K) LinearMap.id)
-              (j2Proj_tensor_intertwine w) k).comp
-            (bottomLayerHom D D2 (TensorProduct.map proj LinearMap.id) hproj_int k)) := by
-      rw [bottomLayerHom_comp, bottomLayerHom_comp]
-      ext v
-      simp only [LinearMap.comp_apply, Submodule.mkQ_apply, bottomLayerHom_mkQ]
-      congr 1; apply Subtype.ext
-      change TensorProduct.map φ LinearMap.id v.1 =
-        (TensorProduct.map emb LinearMap.id).comp
-          ((TensorProduct.map (j2Proj K) LinearMap.id).comp
-            (TensorProduct.map proj LinearMap.id)) v.1
-      rw [hfac]
-    rw [hcomp, hZ, LinearMap.zero_comp, LinearMap.comp_zero]
-  have heD : ∀ v, split0Equiv K p hp.pos n (X v) = D (split0Equiv K p hp.pos n v) := fun v ↦ by
-    simp only [X, D, LinearMap.sub_apply, Module.End.one_apply, map_sub]
-    rw [split0Equiv_prod_coordAct]
-  exact bottomLayerHom_eq_zero_of_equiv hcomm hφ_int (split0Equiv K p hp.pos n) heD
-    (split0Equiv_coordAct_zero p hp.pos n φ) k hD_zero
+    bottomLayerHom X X (coordAct ⟨0, hp.pos⟩ φ) hcomm k = 0 :=
+  bottomLayerHom_coordAct_zero_eq_zero_of_factor p hh₀ emb hemb (j2Proj K) j2Proj_intertwine
+    proj hproj fun _ hw _ ↦ (lemmaZ p hw hk1 hkp).1
 
 private lemma bottomLayerHom_coordAct_zero_shift2_eq_zero (p : ℕ) [Fact p.Prime] [CharP K p]
     {k : ℕ} (hk1 : 1 ≤ k) (hkp : k ≤ p - 1) :
@@ -558,31 +455,14 @@ private lemma bottomLayerHom_coordAct_zero_shift2_eq_zero (p : ℕ) [Fact p.Prim
         hcomm0.sub_right (Commute.one_right _)
       simpa [Module.End.mul_apply] using LinearMap.congr_fun hcommX.eq v
     bottomLayerHom X X (coordAct ⟨0, hp.pos⟩ (shift K 2)) hcomm k = 0 := by
-  intro hp X hcomm
+  have hp : p.Prime := Fact.out
   have hJ2p : jordanBlock K 2 ^ p = 1 := by
-    have h := sub_one_pow_prime_pow p (jordanBlock K 2) 1
-    rw [pow_one, jordanBlock_sub_one] at h
-    have hsp : shift K 2 ^ p = 0 := by
-      have h2 := hp.two_le
-      rw [show p = 2 + (p - 2) by omega, pow_add, shift_pow_self, zero_mul]
-    rw [hsp] at h
-    exact sub_eq_zero.mp h.symm
-  let Rest := {l : Fin p // l ≠ ⟨0, hp.pos⟩}
-  let w : Module.End K ((Rest → Fin 2) → K) :=
-    Finset.univ.noncommProd (fun j : Rest ↦ dCoordAct (fun _ ↦ 2) j (jordanBlock K 2))
-      (dCoordAct_pairwise' (fun _ ↦ 2) (fun _ ↦ jordanBlock K 2) Finset.univ)
-  have hw : w ^ p = 1 := by
-    rw [noncommProd_pow]
-    refine noncommProd_eq_one _ _ _ fun j _ ↦ ?_
-    rw [← dCoordAct_pow, hJ2p, dCoordAct_one]
-  let D : Module.End K ((Fin 2 → K) ⊗[K] ((Rest → Fin 2) → K)) :=
-    TensorProduct.map (jordanBlock K 2) w - 1
-  have heD : ∀ v, split0Equiv K p hp.pos 2 (X v) = D (split0Equiv K p hp.pos 2 v) := fun v ↦ by
-    simp only [X, D, LinearMap.sub_apply, Module.End.one_apply, map_sub]
-    rw [split0Equiv_prod_coordAct]
-  exact bottomLayerHom_eq_zero_of_equiv hcomm (shift2_tensor_intertwine w)
-    (split0Equiv K p hp.pos 2) heD (split0Equiv_coordAct_zero p hp.pos 2 (shift K 2)) k
-    (lemmaZ p hw hk1 hkp).2.2
+    simpa [pow_one] using
+      jordanBlock_pow_prime_pow (K := K) p (d := 2) (e := 1) (by simpa using hp.two_le)
+  exact bottomLayerHom_coordAct_zero_eq_zero_of_factor p hJ2p
+    LinearMap.id (fun _ ↦ rfl) (shift K 2)
+    (fun x ↦ by simp [jordanBlock, LinearMap.add_apply, map_add])
+    LinearMap.id (fun _ ↦ rfl) fun _ hw _ ↦ (lemmaZ p hw hk1 hkp).2.2
 
 end CoordZeroLemmaZ
 
@@ -773,66 +653,32 @@ private lemma exists_equiv_jordanBlock_of_finrank_ker_eq_one {V : Type*}
     ∃ e : V ≃ₗ[K] (Fin (finrank K V) → K),
       ∀ v, e (f v) = jordanBlock K (finrank K V) (e v) := by
   obtain ⟨r, dims, e, hpos, he, _⟩ := exists_piMap_jordanBlock hf
-  have hr1 : r = 1 := by
-    have h1 : finrank K (LinearMap.ker (f - 1)) =
-        finrank K (LinearMap.ker (LinearMap.piMap (fun j : Fin r ↦ jordanBlock K (dims j)) - 1)) :=
-      LinearEquiv.finrank_eq
-        { toFun := fun v ↦ ⟨e v.1, by
-            rw [LinearMap.mem_ker, LinearMap.sub_apply, Module.End.one_apply, ← he, ← map_sub]
-            have hv := LinearMap.mem_ker.mp v.2
-            rw [LinearMap.sub_apply, Module.End.one_apply] at hv
-            rw [hv, map_zero]⟩
-          invFun := fun w ↦ ⟨e.symm w.1, by
-            rw [LinearMap.mem_ker, LinearMap.sub_apply, Module.End.one_apply]
-            apply e.injective
-            rw [map_sub, he, e.apply_symm_apply, map_zero]
-            have hw := LinearMap.mem_ker.mp w.2
-            rw [LinearMap.sub_apply, Module.End.one_apply] at hw
-            exact hw⟩
-          map_add' := fun _ _ ↦ Subtype.ext (map_add e _ _)
-          map_smul' := fun _ _ ↦ Subtype.ext (map_smul e _ _)
-          left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.1)
-          right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1) }
-    have h2 : finrank K (LinearMap.ker
-        (LinearMap.piMap (fun j : Fin r ↦ jordanBlock K (dims j)) - 1)) = r := by
-      let ek : LinearMap.ker (LinearMap.piMap (fun j : Fin r ↦ jordanBlock K (dims j)) - 1) ≃ₗ[K]
-          (Fin r → K) :=
-        { toFun := fun v j ↦ v.1 j ⟨0, hpos j⟩
-          invFun := fun c ↦ ⟨fun j i ↦ if i.1 = 0 then c j else 0, by
-            rw [LinearMap.mem_ker]
-            funext j i
-            simp only [LinearMap.sub_apply, Module.End.one_apply, LinearMap.coe_piMap,
-              Pi.map_apply, Pi.sub_apply, Pi.zero_apply, jordanBlock, LinearMap.add_apply,
-              Pi.add_apply, shift, LinearMap.pi_apply]
-            by_cases hlt : i.1 + 1 < dims j
-            · simp only [hlt, ↓reduceDIte, LinearMap.proj_apply, Nat.succ_ne_zero, ↓reduceIte,
-                add_zero, sub_self]
-            · simp only [hlt, ↓reduceDIte, LinearMap.zero_apply, add_zero, sub_self]⟩
-          map_add' := fun _ _ ↦ rfl
-          map_smul' := fun _ _ ↦ rfl
-          left_inv := fun v ↦ Subtype.ext (funext fun j ↦ funext fun i ↦ by
-            have hv := LinearMap.mem_ker.mp v.2
-            have hstep : ∀ k : Fin (dims j), k.1 ≠ 0 → v.1 j k = 0 := fun k hk ↦ by
-              have h0 := congrFun (congrFun hv j) ⟨k.1 - 1, by omega⟩
-              simp only [LinearMap.sub_apply, Module.End.one_apply, LinearMap.coe_piMap,
-                Pi.map_apply, Pi.sub_apply, Pi.zero_apply, jordanBlock, LinearMap.add_apply,
-                Pi.add_apply, shift, LinearMap.pi_apply] at h0
-              have hlt : k.1 - 1 + 1 < dims j := by omega
-              simp only [hlt, ↓reduceDIte, LinearMap.proj_apply, add_sub_cancel_left] at h0
-              have hfin : (⟨k.1 - 1 + 1, hlt⟩ : Fin (dims j)) = k := Fin.ext (by dsimp; omega)
-              rwa [hfin] at h0
-            by_cases hi0 : i.1 = 0
-            · simp only [hi0, ↓reduceIte]
-              exact congrArg (v.1 j) (Fin.ext hi0.symm)
-            · simp only [hi0, ↓reduceIte]
-              exact (hstep i hi0).symm)
-          right_inv := fun c ↦ funext fun j ↦ by simp }
-      rw [LinearEquiv.finrank_eq ek, Module.finrank_fin_fun]
-    omega
+  have hbc := blockCount_eq_single_of_finrank_ker_eq_one hf hker
+  have hdim_pos : 0 < finrank K V := by
+    calc 0 < 1 := one_pos
+      _ = finrank K (LinearMap.ker (f - 1)) := hker.symm
+      _ ≤ finrank K V := Submodule.finrank_le _
+  have hdims_eq : ∀ j : Fin r, dims j = finrank K V := fun j ↦ by
+    have hge : 1 ≤ blockCount f (dims j) := by
+      rw [blockCount_conj' f _ e he (dims j), blockCount_piMap]
+      calc 1 = blockCount (jordanBlock K (dims j)) (dims j) := by
+            rw [blockCount_jordanBlock K (hpos j)]; simp
+        _ ≤ ∑ l : Fin r, blockCount (jordanBlock K (dims l)) (dims j) :=
+            Finset.single_le_sum (f := fun l : Fin r ↦ blockCount (jordanBlock K (dims l)) (dims j))
+              (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
+    rw [hbc] at hge
+    by_contra hne
+    simp [hne] at hge
+  have hsum : finrank K V = r * finrank K V := by
+    calc finrank K V = finrank K (∀ j : Fin r, Fin (dims j) → K) := e.finrank_eq
+      _ = ∑ j : Fin r, dims j := by
+          simp only [Module.finrank_pi_fintype, Module.finrank_self, Finset.sum_const,
+            Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one]
+      _ = ∑ _j : Fin r, finrank K V := Finset.sum_congr rfl fun j _ ↦ hdims_eq j
+      _ = r * finrank K V := by simp
+  have hr1 : r = 1 := by nlinarith
   subst hr1
-  have hdim : dims 0 = finrank K V := by
-    rw [LinearEquiv.finrank_eq e, Module.finrank_pi_fintype, Fin.sum_univ_one,
-      Module.finrank_fin_fun]
+  have hdim : dims 0 = finrank K V := hdims_eq 0
   let e1 : (∀ j : Fin 1, Fin (dims j) → K) ≃ₗ[K] (Fin (finrank K V) → K) :=
     { toFun := fun w k ↦ w 0 ⟨k.1, hdim.symm ▸ k.2⟩
       invFun := fun w j k ↦ w ⟨k.1, by rw [← hdim]; exact Subsingleton.elim j 0 ▸ k.2⟩
@@ -2420,7 +2266,7 @@ private lemma theoremT_lower_Q_mid (p : ℕ) [Fact p.Prime] [CharP K p]
     else 1
   let Dorb (S₀ : MidSub) : Module.End K (DPi S₀) :=
     Finset.univ.noncommProd (fun j : Fin p ↦ dCoordAct (dimOf S₀) j (hOrb S₀ j))
-      (dCoordAct_pairwise' (dimOf S₀) (hOrb S₀) Finset.univ) - 1
+      (dCoordAct_pairwise (dimOf S₀) (hOrb S₀) Finset.univ) - 1
   let jOf (t : Fin p) : Fin p := (σ ^ t.1).symm ⟨0, hp.pos⟩
   let gOrb (S₀ : MidSub) (j : Fin p) : Module.End K (Fin (dimOf S₀ j) → K) :=
     if hj : j ∈ S₀.1 then 1
@@ -2508,7 +2354,7 @@ private lemma theoremT_lower_Q_mid (p : ℕ) [Fact p.Prime] [CharP K p]
         (S.map (σ ^ t.1).toEmbedding).noncommProd (fun i : Fin p ↦ coordAct i h₀)
             (coordAct_pairwise h₀ _) (extMid v) (sigmaToIdx ⟨o, t, γ⟩).1 =
           S.noncommProd (fun j : Fin p ↦ dCoordAct (dimOf o.out) j (hOrb o.out j))
-            (dCoordAct_pairwise' _ _ S) (eMid v o t) γ := by
+            (dCoordAct_pairwise _ _ S) (eMid v o t) γ := by
       intro S
       induction S using Finset.cons_induction with
       | empty =>
@@ -2529,7 +2375,7 @@ private lemma theoremT_lower_Q_mid (p : ℕ) [Fact p.Prime] [CharP K p]
           ∑ x : Fin (dimOf o.out j),
             hOrb o.out j (Pi.single x 1) (γ j) *
               S.noncommProd (fun l : Fin p ↦ dCoordAct (dimOf o.out) l (hOrb o.out l))
-                (dCoordAct_pairwise' _ _ S) (eMid v o t) (Function.update γ j x)
+                (dCoordAct_pairwise _ _ S) (eMid v o t) (Function.update γ j x)
         have hcond_eq : ∀ y : Fin (q + 1),
             h₀ (Pi.single y 1) (liftCoord o.out j (γ j)) ≠ 0 →
               ((y.1 = 0 ∨ y.1 = q) ↔ j ∈ o.out.1) := fun y hne ↦ by

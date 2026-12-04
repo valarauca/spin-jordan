@@ -1662,14 +1662,6 @@ section FreeCpHelpers
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
-private theorem finrank_eq_sum_blockCount_of_pow_eq_zero {u : Module.End K V} {B : ℕ}
-    (hu : (u - 1) ^ B = 0) :
-    finrank K V = ∑ c ∈ Finset.Icc 1 B, c * blockCount u c := by
-  have h0 := rankSeq_eq_sum_blockCount_of_pow_eq_zero hu 0 (Nat.zero_le B)
-  have hr0 : rankSeq u 0 = finrank K V := by
-    rw [rankSeq, pow_zero, Module.End.one_eq_id, LinearMap.range_id, finrank_top]
-  simpa only [hr0, zero_add, Nat.sub_zero] using h0
-
 private theorem finrank_ker_eq_sum_blockCount_of_pow_eq_zero {u : Module.End K V} {B : ℕ}
     (hu : (u - 1) ^ B = 0) (hB : 1 ≤ B) :
     finrank K (LinearMap.ker (u - 1)) = ∑ c ∈ Finset.Icc 1 B, blockCount u c := by
@@ -1747,25 +1739,15 @@ private theorem finrank_ker_free_eq {u : Module.End K V} {B : ℕ}
     B * finrank K (LinearMap.ker (u - 1)) = finrank K V ∧
       LinearMap.ker (u - 1) = LinearMap.range ((u - 1) ^ (B - 1)) ∧
       B * rankSeq u (B - 1) = finrank K V := by
-  have hdim := finrank_eq_sum_blockCount_of_pow_eq_zero hu
-  have hker := finrank_ker_eq_sum_blockCount_of_pow_eq_zero hu hB
-  have hBmem : B ∈ Finset.Icc 1 B := Finset.mem_Icc.mpr ⟨hB, le_rfl⟩
-  rw [Finset.sum_eq_single B (fun d _ hd ↦ by rw [hfree d hd, mul_zero])
-    (fun h ↦ absurd hBmem h)] at hdim
-  rw [Finset.sum_eq_single B (fun d _ hd ↦ hfree d hd) (fun h ↦ absurd hBmem h)] at hker
-  have htop : rankSeq u (B - 1) = blockCount u B := by
-    rw [rankSeq_eq_sum_blockCount_of_pow_eq_zero hu (B - 1) (Nat.sub_le B 1),
-      Nat.sub_add_cancel hB, Finset.Icc_self, Finset.sum_singleton]
-    have : B - (B - 1) = 1 := by omega
-    rw [this, one_mul]
-  have hle : LinearMap.range ((u - 1) ^ (B - 1)) ≤ LinearMap.ker (u - 1) := by
-    rintro _ ⟨x, rfl⟩
-    rw [LinearMap.mem_ker, ← Module.End.mul_apply, ← pow_succ', Nat.sub_add_cancel hB, hu,
-      LinearMap.zero_apply]
-  have hfin : finrank K (LinearMap.range ((u - 1) ^ (B - 1))) =
-      finrank K (LinearMap.ker (u - 1)) := by
-    change rankSeq u (B - 1) = _; rw [htop, hker]
-  exact ⟨by rw [hker, hdim], (Submodule.eq_of_le_of_finrank_eq hle hfin).symm, by rw [htop, hdim]⟩
+  obtain ⟨hrank, hker, hkr⟩ := free_module_rank_ker_range hu hfree
+  have hdim : finrank K V = B * blockCount u B := by
+    have h0 := hrank 0 (Nat.zero_le B)
+    rwa [rankSeq, pow_zero, Module.End.one_eq_id, LinearMap.range_id, finrank_top,
+      Nat.sub_zero] at h0
+  have hk1 := hker 1 hB; rw [pow_one, one_mul] at hk1
+  have hr1 := hrank (B - 1) (Nat.sub_le B 1); rw [Nat.sub_sub_self hB, one_mul] at hr1
+  have hkr1 := hkr 1 hB; rw [pow_one] at hkr1
+  exact ⟨by rw [hk1, hdim], hkr1.symm, by rw [hr1, hdim]⟩
 
 /-- Subadditivity of `dim ker N` across an `N`-invariant subspace `W ≤ V`. -/
 private theorem finrank_ker_le_add_quot (N : Module.End K V) (W : Submodule K V)
@@ -1904,40 +1886,6 @@ end FreeCpHelpers
 section Theorem2
 
 variable {K : Type*} [Field K]
-
-/-- Cyclic shift permutation `i ↦ i + 1 (mod p)` on `Fin p`. -/
-def cycPerm (p : ℕ) (hp : 0 < p) : Equiv.Perm (Fin p) where
-  toFun i := ⟨(i.1 + 1) % p, Nat.mod_lt _ hp⟩
-  invFun i := ⟨(i.1 + p - 1) % p, Nat.mod_lt _ hp⟩
-  left_inv i := Fin.ext (by
-    dsimp only
-    by_cases h : i.1 + 1 = p
-    · rw [h, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega)]; omega
-    · have hlt : i.1 + 1 < p := by omega
-      rw [Nat.mod_eq_of_lt hlt, show i.1 + 1 + p - 1 = i.1 + p by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt i.2])
-  right_inv i := Fin.ext (by
-    dsimp only
-    by_cases h0 : i.1 = 0
-    · rw [h0, zero_add, Nat.mod_eq_of_lt (by omega : p - 1 < p), Nat.sub_add_cancel hp,
-        Nat.mod_self]
-    · have h1 : i.1 + p - 1 = (i.1 - 1) + p := by omega
-      rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega : i.1 - 1 < p),
-        Nat.sub_add_cancel (by omega : 1 ≤ i.1), Nat.mod_eq_of_lt i.2])
-
-theorem cycPerm_pow (p : ℕ) (hp : 0 < p) (k : ℕ) (i : Fin p) :
-    ((cycPerm p hp ^ k) i).1 = (i.1 + k) % p := by
-  induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
-  | succ k ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply]
-    change (((cycPerm p hp ^ k) i).1 + 1) % p = _
-    rw [ih, Nat.mod_add_mod, add_assoc]
-
-theorem cycPerm_pow_self (p : ℕ) (hp : 0 < p) : cycPerm p hp ^ p = 1 := by
-  ext i
-  rw [cycPerm_pow, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
-  rfl
 
 /-- Cyclic shift algebra automorphism `σ : y_i ↦ y_{i + 1}` on `BoolAlg K p`. -/
 def boolShift (K : Type*) [Field K] (p : ℕ) [Fact p.Prime] : Module.End K (BoolAlg K p) where

@@ -48,9 +48,6 @@ section CyclicInduction
 
 variable {K : Type*} [Field K]
 
-theorem shift_pow_self (K : Type*) [Field K] (d : ℕ) : shift K d ^ d = 0 :=
-  LinearMap.ext fun v ↦ funext fun i ↦ by rw [shift_pow_apply]; simp [show ¬ i.1 + d < d by omega]
-
 /-- Single-block criterion: if `dim V = N ≥ 1`, `(u - 1) ^ N = 0`, and `(u - 1) ^ (N - 1) ≠ 0`,
 then `u` consists of a single Jordan block `J_N`. -/
 theorem blockCount_eq_single_block {V : Type*} [AddCommGroup V] [Module K V]
@@ -808,6 +805,41 @@ theorem tenOp_pow_p (p : ℕ) [Fact p.Prime] {I : Type*} [Fintype I] [DecidableE
     ext j; simp
   simpa only [huniv] using h1
 
+/-- Power of a commuting `Finset.noncommProd` distributes over the factors. -/
+theorem noncommProd_pow {α R : Type*} [Monoid R] (S : Finset α) (f : α → R)
+    (hcomm : (S : Set α).Pairwise (Function.onFun Commute f)) (m : ℕ) :
+    S.noncommProd f hcomm ^ m =
+      S.noncommProd (fun a ↦ f a ^ m)
+        (fun _ ha _ hb hne ↦ (hcomm ha hb hne).pow_left m |>.pow_right m) := by
+  induction S using Finset.cons_induction with
+  | empty =>
+    have h1 : (∅ : Finset α).noncommProd f hcomm = 1 := Finset.noncommProd_empty _ _
+    have h2 : (∅ : Finset α).noncommProd (fun a ↦ f a ^ m)
+        (fun _ ha _ hb hne ↦ (hcomm ha hb hne).pow_left m |>.pow_right m) = 1 :=
+      Finset.noncommProd_empty _ _
+    rw [h1, h2, one_pow]
+  | cons a S ha ih =>
+    have hcommS : (S : Set α).Pairwise (Function.onFun Commute f) :=
+      fun x hx y hy hne ↦ hcomm (Finset.mem_cons_of_mem hx) (Finset.mem_cons_of_mem hy) hne
+    have hca : Commute (f a) (S.noncommProd f hcommS) :=
+      Finset.noncommProd_commute _ _ _ _ fun b hb ↦
+        hcomm (Finset.mem_cons_self a S) (Finset.mem_cons_of_mem hb) (fun h ↦ ha (h ▸ hb))
+    have h1 : (Finset.cons a S ha).noncommProd f hcomm = f a * S.noncommProd f hcommS :=
+      Finset.noncommProd_cons _ _ _ _ _
+    have h2 : (Finset.cons a S ha).noncommProd (fun b ↦ f b ^ m)
+          (fun _ hx _ hy hne ↦ (hcomm hx hy hne).pow_left m |>.pow_right m) =
+        f a ^ m * S.noncommProd (fun b ↦ f b ^ m)
+          (fun _ hx _ hy hne ↦ (hcommS hx hy hne).pow_left m |>.pow_right m) :=
+      Finset.noncommProd_cons _ _ _ _ _
+    rw [h1, h2, hca.mul_pow, ih hcommS]
+
+/-- A `Finset.noncommProd` whose factors are all `1` equals `1`. -/
+theorem noncommProd_eq_one {α R : Type*} [Monoid R] (S : Finset α) (f : α → R)
+    (hcomm : (S : Set α).Pairwise (Function.onFun Commute f)) (h1 : ∀ a ∈ S, f a = 1) :
+    S.noncommProd f hcomm = 1 :=
+  Finset.noncommProd_induction (p := fun x ↦ x = 1) _ _ _
+    (fun _ _ hx hy ↦ by rw [hx, hy, mul_one]) rfl h1
+
 theorem noncommProd_coordAct_pow {p : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
     (S : Finset (Fin p)) (h : Module.End K (I → K)) (n : ℕ) :
     (S.noncommProd (fun j ↦ coordAct j h) (fun _ _ _ _ hne ↦ coordAct_comm hne h h)) ^ n =
@@ -815,16 +847,8 @@ theorem noncommProd_coordAct_pow {p : ℕ} {I : Type*} [Fintype I] [DecidableEq 
         (fun _ _ _ _ hne ↦ coordAct_comm hne (h ^ n) (h ^ n)) := by
   change (S.noncommProd (fun j ↦ coordAct j h) (coordAct_pairwise h S)) ^ n =
     S.noncommProd (fun j ↦ coordAct j (h ^ n)) (coordAct_pairwise (h ^ n) S)
-  induction S using Finset.cons_induction with
-  | empty => simp [Finset.noncommProd_empty]
-  | cons a s ha ih =>
-    rw [Finset.noncommProd_cons, Finset.noncommProd_cons]
-    have hcomm : Commute (coordAct a h)
-        (s.noncommProd (fun j ↦ coordAct j h) (coordAct_pairwise h s)) := by
-      refine Finset.noncommProd_induction (p := fun x ↦ Commute (coordAct a h) x) _ _ _
-        (fun _ _ hx hy ↦ hx.mul_right hy) (Commute.one_right _) fun j hj ↦ ?_
-      exact coordAct_comm (j₁ := a) (j₂ := j) (fun heq ↦ ha (heq ▸ hj)) h h
-    rw [hcomm.mul_pow, ← coordAct_pow, ih]
+  rw [noncommProd_pow]
+  exact Finset.noncommProd_congr rfl (fun j _ ↦ (coordAct_pow j h n).symm) _
 
 /-- **Inflation Lemma** (`results/half-spin-oddp-adams-contra.md` §5.1, `3bb4c16`, verified in
 `results/half-spin-oddp-adams-factcheck-contra.md` row 11):
@@ -834,8 +858,7 @@ theorem tenOp_pow_mul_eq_one (p : ℕ) [Fact p.Prime] {I : Type*} [Fintype I] [D
     {h : Module.End K (I → K)} {s : ℕ} (hs : h ^ s = 1) :
     tenOp K p h ^ (p * s) = 1 := by
   rw [pow_mul, tenOp_pow_p, noncommProd_coordAct_pow, hs]
-  refine Finset.noncommProd_induction (p := fun x ↦ x = 1) _ _ _
-    (fun _ _ hx hy ↦ by rw [hx, hy, mul_one]) rfl fun j _ ↦ coordAct_one j
+  exact noncommProd_eq_one _ _ _ fun j _ ↦ coordAct_one j
 
 theorem tenOp_inflation (p : ℕ) [Fact p.Prime] [CharP K p] {I : Type*} [Fintype I] [DecidableEq I]
     {h : Module.End K (I → K)} {k : ℕ} (hk : (h - 1) ^ (p ^ k) = 0) :
@@ -1336,7 +1359,7 @@ theorem dCoordAct_comm {ι : Type*} [DecidableEq ι] (d : ι → ℕ)
   rw [Function.update_of_ne hne, Function.update_of_ne hne.symm, Function.update_comm hne]
   ring
 
-private lemma dCoordAct_pairwise {ι : Type*} [DecidableEq ι] (d : ι → ℕ)
+theorem dCoordAct_pairwise {ι : Type*} [DecidableEq ι] (d : ι → ℕ)
     (f : ∀ j : ι, Module.End K (Fin (d j) → K)) (S : Finset ι) :
     (S : Set ι).Pairwise (Function.onFun Commute fun j ↦ dCoordAct d j (f j)) :=
   fun _ _ _ _ hne ↦ dCoordAct_comm d hne _ _

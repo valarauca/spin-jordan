@@ -24,22 +24,8 @@ local instance : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 local instance : Fact (Nat.Prime 7) := ⟨Nat.prime_seven⟩
 
 private lemma jordanBlock_two_pow_three : jordanBlock (ZMod 3) 2 ^ 3 = 1 := by
-  have hjb : jordanBlock (ZMod 3) 2 = 1 + shift (ZMod 3) 2 := by
-    rw [← jordanBlock_sub_one]; abel
-  have hs2 : shift (ZMod 3) 2 ^ 2 = 0 := shift_pow_self (ZMod 3) 2
-  have hmul : (1 + shift (ZMod 3) 2) * (1 + shift (ZMod 3) 2) =
-      1 + (2 : ZMod 3) • shift (ZMod 3) 2 := by
-    rw [mul_add, add_mul, add_mul, one_mul, one_mul, mul_one, ← sq, hs2, add_zero, add_assoc]
-    congr 1
-    rw [show (2 : ZMod 3) = 1 + 1 by decide, add_smul, one_smul]
-  rw [hjb, pow_succ, pow_two, hmul, mul_add, mul_one, add_mul, one_mul,
-    smul_mul_assoc, ← sq, hs2, smul_zero, add_zero, add_assoc]
-  have h3 : (2 : ZMod 3) • shift (ZMod 3) 2 + shift (ZMod 3) 2 = 0 := by
-    calc (2 : ZMod 3) • shift (ZMod 3) 2 + shift (ZMod 3) 2
-        = ((2 : ZMod 3) + 1) • shift (ZMod 3) 2 := by rw [add_smul, one_smul]
-      _ = (0 : ZMod 3) • shift (ZMod 3) 2 := by rw [show (2 : ZMod 3) + 1 = 0 by decide]
-      _ = 0 := zero_smul (ZMod 3) _
-  rw [h3, add_zero]
+  simpa [pow_one] using
+    jordanBlock_pow_prime_pow (K := ZMod 3) 3 (d := 2) (e := 1) (by decide)
 
 private lemma jordanBlock_four_sub_one_pow_nine :
     (jordanBlock (ZMod 3) 4 - 1) ^ (3 * 3 ^ 1) = 0 := by

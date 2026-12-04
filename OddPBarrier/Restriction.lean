@@ -37,69 +37,6 @@ variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N
 
 section ExteriorConjugacyAndPow
 
-/-- `extMap r` is a monoid homomorphism on powers: `extMap r (f ^ k) = (extMap r f) ^ k`. -/
-theorem extMap_pow (r : ℕ) (f : Module.End K M) (k : ℕ) :
-    extMap r (f ^ k) = (extMap r f) ^ k := by
-  induction k with
-  | zero =>
-    rw [pow_zero, pow_zero, extMap, Module.End.one_eq_id, exteriorPower.map_id]
-    rfl
-  | succ k ih =>
-    rw [pow_succ, pow_succ, Module.End.mul_eq_comp, extMap, exteriorPower.map_comp,
-      ← extMap, ← extMap, ih, Module.End.mul_eq_comp]
-
-/-- `extEven (f ^ k) = (extEven f) ^ k`. -/
-theorem extEven_pow [FiniteDimensional K M] (f : Module.End K M) (k : ℕ) :
-    extEven (f ^ k) = (extEven f) ^ k := by
-  induction k with
-  | zero =>
-    refine LinearMap.ext fun v ↦ funext fun r ↦ ?_
-    change extMap r.1.1 (1 : Module.End K M) (v r) = v r
-    rw [extMap, Module.End.one_eq_id, exteriorPower.map_id]
-    rfl
-  | succ k ih =>
-    rw [pow_succ, pow_succ, ← ih]
-    refine LinearMap.ext fun v ↦ funext fun r ↦ ?_
-    change extMap r.1.1 (f ^ k * f) (v r) = extMap r.1.1 (f ^ k) (extMap r.1.1 f (v r))
-    rw [Module.End.mul_eq_comp, extMap, exteriorPower.map_comp, LinearMap.comp_apply]
-    rfl
-
-/-- `extOdd (f ^ k) = (extOdd f) ^ k`. -/
-theorem extOdd_pow [FiniteDimensional K M] (f : Module.End K M) (k : ℕ) :
-    extOdd (f ^ k) = (extOdd f) ^ k := by
-  induction k with
-  | zero =>
-    refine LinearMap.ext fun v ↦ funext fun r ↦ ?_
-    change extMap r.1.1 (1 : Module.End K M) (v r) = v r
-    rw [extMap, Module.End.one_eq_id, exteriorPower.map_id]
-    rfl
-  | succ k ih =>
-    rw [pow_succ, pow_succ, ← ih]
-    refine LinearMap.ext fun v ↦ funext fun r ↦ ?_
-    change extMap r.1.1 (f ^ k * f) (v r) = extMap r.1.1 (f ^ k) (extMap r.1.1 f (v r))
-    rw [Module.End.mul_eq_comp, extMap, exteriorPower.map_comp, LinearMap.comp_apply]
-    rfl
-
-/-- Conjugate endomorphisms induce exterior powers with identical `blockCount`. -/
-theorem blockCount_extMap_conj [FiniteDimensional K M] [FiniteDimensional K N]
-    {f : Module.End K M} {g : Module.End K N} (e : M ≃ₗ[K] N)
-    (he : ∀ x, e (f x) = g (e x)) (r d : ℕ) :
-    blockCount (extMap r f) d = blockCount (extMap r g) d := by
-  let eExt : (⋀[K]^r M) ≃ₗ[K] (⋀[K]^r N) :=
-    LinearEquiv.ofLinearMap (exteriorPower.map r e.toLinearMap)
-      (exteriorPower.map r e.symm.toLinearMap)
-      (by rw [← exteriorPower.map_comp, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
-        LinearEquiv.refl_toLinearMap, exteriorPower.map_id])
-      (by rw [← exteriorPower.map_comp, LinearEquiv.comp_coe, LinearEquiv.self_trans_symm,
-        LinearEquiv.refl_toLinearMap, exteriorPower.map_id])
-  refine blockCount_conj' (extMap r f) (extMap r g) eExt (fun x ↦ ?_) d
-  have hlin : (exteriorPower.map r e.toLinearMap).comp (extMap r f) =
-      (extMap r g).comp (exteriorPower.map r e.toLinearMap) := by
-    rw [extMap, extMap, ← exteriorPower.map_comp, ← exteriorPower.map_comp]
-    congr 1
-    exact LinearMap.ext he
-  exact LinearMap.congr_fun hlin x
-
 /-- Conjugate endomorphisms induce `extEven` with identical `blockCount`. -/
 theorem blockCount_extEven_conj [FiniteDimensional K M] [FiniteDimensional K N]
     {f : Module.End K M} {g : Module.End K N} (e : M ≃ₗ[K] N)
@@ -343,7 +280,7 @@ makes `Λ^ev` and `Λ^odd` have the exact same Jordan block counts:
 theorem barrier_B4_restriction_blind (p : ℕ) [Fact p.Prime] [CharP K p] [FiniteDimensional K M]
     {f : Module.End K M} (hf : IsUnipotent f) (hnot : ¬ InIp p f) (c : ℕ) :
     blockCount ((extEven f) ^ p) c = blockCount ((extOdd f) ^ p) c := by
-  rw [← extEven_pow, ← extOdd_pow]
+  rw [extEven_pow, extOdd_pow]
   have hex_d : ∃ d : ℕ, ¬ p ∣ d ∧ 0 < blockCount f d := by
     by_contra h
     push Not at h

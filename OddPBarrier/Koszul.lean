@@ -693,6 +693,143 @@ theorem symMap_jordanBlock_two_symTwoBasis (n : ℕ) (k : Fin (n + 1)) :
   rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_powersetCard, hlow_card,
     ← Nat.cast_smul_eq_nsmul K]
 
+/-- `symMap n` commutes with powers: `(symMap n f) ^ m = symMap n (f ^ m)`. -/
+theorem symMap_pow (n : ℕ) (f : Module.End K (Fin 2 → K)) (m : ℕ) :
+    (symMap n f) ^ m = symMap n (f ^ m) := by
+  induction m with
+  | zero =>
+    rw [pow_zero, pow_zero]
+    apply SymmetricPower.ext; intro w; simp [symMap]
+  | succ m ih =>
+    rw [pow_succ, pow_succ, ih]
+    apply SymmetricPower.ext; intro w; simp [symMap, Module.End.mul_apply]
+
+/-- In prime characteristic `p`, `symMap n (jordanBlock K 2)` is unipotent for every `n : ℕ`. -/
+theorem isUnipotent_symMap_jordanBlock_two (p : ℕ) [Fact p.Prime] [CharP K p] (n : ℕ) :
+    IsUnipotent (symMap n (jordanBlock K 2)) := by
+  have hp : p.Prime := Fact.out
+  rw [isUnipotent_iff_exists_pow_prime_pow_eq_one p]
+  refine ⟨1, ?_⟩
+  have hj2p : jordanBlock K 2 ^ p = 1 := by
+    simpa [pow_one] using
+      jordanBlock_pow_prime_pow (K := K) p (d := 2) (e := 1) (by simpa using hp.two_le)
+  rw [pow_one, symMap_pow, hj2p]
+  apply SymmetricPower.ext; intro w; simp [symMap]
+
+/-- **Jordan decomposition of `S^n(J_2)` for `n < p`**: over a field `K` of prime characteristic
+`p`, every symmetric power `S^n(J_2)` with `n < p` is a single Jordan block `J_{n + 1}`. -/
+theorem blockCount_symMap_jordanBlock_two_of_lt (p : ℕ) [Fact p.Prime] [CharP K p]
+    {n : ℕ} (hn : n < p) (d : ℕ) :
+    blockCount (symMap n (jordanBlock K 2)) d = if d = n + 1 then 1 else 0 := by
+  have hunip : IsUnipotent (symMap n (jordanBlock K 2)) :=
+    isUnipotent_symMap_jordanBlock_two p n
+  let B := symTwoBasis K n
+  have hfin : finrank K (Sym[K]^n (Fin 2 → K)) = n + 1 := by
+    rw [Module.finrank_eq_card_basis B, Fintype.card_fin]
+  have hker : finrank K (LinearMap.ker (symMap n (jordanBlock K 2) - 1)) = 1 := by
+    let eKer : K ≃ₗ[K] LinearMap.ker (symMap n (jordanBlock K 2) - 1) :=
+      { toFun := fun c ↦ ⟨c • B ⟨0, by omega⟩, by
+          rw [LinearMap.mem_ker, map_smul, LinearMap.sub_apply, Module.End.one_apply]
+          have h0 : symMap n (jordanBlock K 2) (B ⟨0, by omega⟩) = B ⟨0, by omega⟩ := by
+            change symMap n (jordanBlock K 2) (symTwoBasis K n ⟨0, by omega⟩) = _
+            rw [symMap_jordanBlock_two_symTwoBasis]
+            simp [B]
+          rw [h0, sub_self, smul_zero]⟩
+        map_add' := fun a b ↦ Subtype.ext (add_smul a b _)
+        map_smul' := fun r a ↦ Subtype.ext (mul_smul r a _)
+        invFun := fun v ↦ B.repr v.1 ⟨0, by omega⟩
+        left_inv := fun c ↦ by simp
+        right_inv := fun v ↦ by
+          apply Subtype.ext
+          apply B.repr.injective
+          ext j
+          have hv : (symMap n (jordanBlock K 2) - 1) v.1 = 0 := LinearMap.mem_ker.mp v.2
+          have hzero : ∀ r : ℕ, (hr : 1 ≤ r) → (hrn : r ≤ n) →
+              B.repr v.1 ⟨n + 1 - r, by omega⟩ = 0 := by
+            intro r
+            induction r using Nat.strong_induction_on with
+            | h r ih =>
+              intro hr hrn
+              have hcoord := congrArg (fun x ↦ B.repr x ⟨n - r, by omega⟩) hv
+              rw [map_zero, Finsupp.zero_apply, ← B.sum_repr v.1, map_sum, map_sum,
+                Finsupp.coe_finsetSum, Finset.sum_apply] at hcoord
+              have hterm : ∀ k : Fin (n + 1),
+                  B.repr ((symMap n (jordanBlock K 2) - 1) (B.repr v.1 k • B k))
+                      ⟨n - r, by omega⟩ =
+                    if k.1 = n + 1 - r then ((k.1 : ℕ) : K) * B.repr v.1 k else 0 := fun k ↦ by
+                rw [map_smul, map_smul, Finsupp.smul_apply, smul_eq_mul]
+                have hdiff : (symMap n (jordanBlock K 2) - 1) (B k) =
+                    ∑ t : Fin k.1,
+                      ((k.1.choose t.1 : ℕ) : K) • B ⟨t.1, by have := k.2; omega⟩ := by
+                  change symMap n (jordanBlock K 2) (symTwoBasis K n k) - B k = _
+                  rw [symMap_jordanBlock_two_symTwoBasis, Fin.sum_univ_castSucc]
+                  simp [B]
+                rw [hdiff, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+                by_cases hkeq : k.1 = n + 1 - r
+                · simp only [hkeq, ↓reduceIte]
+                  rw [Finset.sum_eq_single (⟨n - r, by omega⟩ : Fin k.1)]
+                  · have hfin_eq : (⟨n - r, by have := k.2; omega⟩ : Fin (n + 1)) =
+                        ⟨n - r, by omega⟩ := Fin.ext rfl
+                    rw [map_smul, Finsupp.smul_apply, hfin_eq, B.repr_self, Finsupp.single_eq_same,
+                      smul_eq_mul, mul_one, mul_comm]
+                    dsimp only
+                    have hch : (n + 1 - r).choose (n - r) = n + 1 - r := by
+                      rw [show n + 1 - r = (n - r) + 1 by omega, Nat.choose_succ_self_right]
+                    rw [hch]
+                  · intro t _ htne
+                    rw [map_smul, Finsupp.smul_apply, B.repr_self]
+                    have hne : (⟨t.1, by have := k.2; omega⟩ : Fin (n + 1)) ≠
+                        ⟨n - r, by omega⟩ := fun h ↦ by
+                      have := congrArg Fin.val h; dsimp at this; exact htne (Fin.ext this)
+                    rw [Finsupp.single_eq_of_ne hne.symm, smul_zero]
+                  · intro hnot; exact absurd (Finset.mem_univ _) hnot
+                · simp only [hkeq, ↓reduceIte]
+                  by_cases hkgt : n + 1 - r < k.1
+                  · have hk_zero : B.repr v.1 k = 0 := by
+                      have hsub : k = ⟨n + 1 - (n + 1 - k.1), by have := k.2; omega⟩ := by
+                        apply Fin.ext; dsimp; have := k.2; omega
+                      rw [hsub]
+                      exact ih (n + 1 - k.1) (by omega) (by have := k.2; omega) (by omega)
+                    rw [hk_zero, zero_mul]
+                  · have hsum0 : ∑ t : Fin k.1,
+                        B.repr (((k.1.choose t.1 : ℕ) : K) • B ⟨t.1, by have := k.2; omega⟩)
+                          ⟨n - r, by omega⟩ = 0 := by
+                      refine Finset.sum_eq_zero fun t _ ↦ ?_
+                      rw [map_smul, Finsupp.smul_apply, B.repr_self]
+                      have hne : (⟨t.1, by have := k.2; omega⟩ : Fin (n + 1)) ≠
+                          ⟨n - r, by omega⟩ := fun h ↦ by
+                        have := congrArg Fin.val h; dsimp at this
+                        have := t.2; omega
+                      rw [Finsupp.single_eq_of_ne hne.symm, smul_zero]
+                    rw [hsum0, mul_zero]
+              simp_rw [hterm] at hcoord
+              rw [Finset.sum_eq_single (⟨n + 1 - r, by omega⟩ : Fin (n + 1))] at hcoord
+              · simp only [↓reduceIte] at hcoord
+                have hne : ((n + 1 - r : ℕ) : K) ≠ 0 := by
+                  intro h0
+                  have hdvd : p ∣ n + 1 - r := (CharP.cast_eq_zero_iff K p _).mp h0
+                  have hle : p ≤ n + 1 - r := Nat.le_of_dvd (by omega) hdvd
+                  omega
+                exact (mul_eq_zero.mp hcoord).resolve_left hne
+              · intro k _ hkne
+                have : k.1 ≠ n + 1 - r := fun h ↦ hkne (Fin.ext h)
+                simp [this]
+              · intro hnot; exact absurd (Finset.mem_univ _) hnot
+          by_cases hj0 : j.1 = 0
+          · have hjeq : j = ⟨0, by omega⟩ := Fin.ext hj0
+            rw [hjeq]; simp
+          · have hj_zero : B.repr v.1 j = 0 := by
+              have hjeq : j = ⟨n + 1 - (n + 1 - j.1), by have := j.2; omega⟩ := by
+                apply Fin.ext; dsimp; have := j.2; omega
+              rw [hjeq]
+              exact hzero (n + 1 - j.1) (by have := j.2; omega) (by omega)
+            have hne : (⟨0, by omega⟩ : Fin (n + 1)) ≠ j := fun h ↦
+              hj0 (congrArg Fin.val h).symm
+            rw [map_smul, Finsupp.smul_apply, B.repr_self, Finsupp.single_eq_of_ne hne.symm,
+              smul_zero, hj_zero] }
+    rw [← eKer.finrank_eq, finrank_self]
+  rw [blockCount_eq_single_of_finrank_ker_eq_one hunip hker d, hfin]
+
 /-- **Jordan decomposition of `S^p(J_2)`** (`results/half-spin-oddp-kgen-phi-extend.md` §2,
 `25a6757`): over a field `K` of prime characteristic `p`, `S^p(J_2) ≅ J_p ⊕ J_1`. -/
 theorem blockCount_symMap_prime_jordanBlock_two (p : ℕ) [Fact p.Prime] [CharP K p] (d : ℕ) :

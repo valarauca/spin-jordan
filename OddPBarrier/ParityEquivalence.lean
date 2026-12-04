@@ -38,13 +38,6 @@ section TensorBuildingBlocks
 
 variable {K : Type*} [Field K]
 
-private lemma isUnipotent_jordanBlock (d : ℕ) : IsUnipotent (jordanBlock K d) := by
-  refine ⟨d, ?_⟩
-  rw [jordanBlock_sub_one]
-  refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
-  rw [shift_pow_apply]
-  simp [not_lt.mpr (by omega : d ≤ i.1 + d)]
-
 /-- **Clebsch-Gordan splitting for `J_2 ⊗ J_m`** (`results/half-spin-oddp-n1-contra.md` §2,
 `632c10a`): over a field `K` of characteristic `p`, if `2 ≤ m` and `¬ p ∣ m`, then
 `J_2 ⊗ J_m ≅ J_{m + 1} ⊕ J_{m - 1}`. -/
@@ -393,7 +386,7 @@ if `1 ≤ k` and `¬ p ∣ k` in characteristic `p`, then `J_k ⊗ J_k` contains
 theorem n1_tensor_self_pos (p : ℕ) [Fact p.Prime] [CharP K p]
     {k : ℕ} (hndvd : ¬ p ∣ k) :
     1 ≤ n1 (TensorProduct.map (jordanBlock K k) (jordanBlock K k)) := by
-  let u : (Module.End K (Fin k → K))ˣ := (isUnipotent_jordanBlock (K := K) k).isUnit_one_add.unit
+  let u : (Module.End K (Fin k → K))ˣ := (isUnipotent_jordanBlock K k).isUnit_one_add.unit
   have hu : (u : Module.End K (Fin k → K)) = jordanBlock K k := by
     change 1 + (jordanBlock K k - 1) = jordanBlock K k; abel
   let eJ : (Fin k → K) ≃ₗ[K] (Fin k → K) :=
@@ -405,7 +398,7 @@ theorem n1_tensor_self_pos (p : ℕ) [Fact p.Prime] [CharP K p]
     rw [blockCount_dualMap, blockCount_symm_eq eJ d]
     rfl
   have hinv_unip : IsUnipotent invJ.dualMap := by
-    obtain ⟨n, hn⟩ := isUnipotent_jordanBlock (K := K) k
+    obtain ⟨n, hn⟩ := isUnipotent_jordanBlock K k
     have hinv_u : IsUnipotent invJ := by
       refine ⟨n, ?_⟩
       have hsub : invJ - 1 = -(invJ * (jordanBlock K k - 1)) := by
@@ -436,8 +429,8 @@ theorem n1_tensor_self_pos (p : ℕ) [Fact p.Prime] [CharP K p]
   have hcongr : n1 (TensorProduct.map (jordanBlock K k) (jordanBlock K k)) =
       n1 (TensorProduct.map invJ.dualMap (jordanBlock K k)) := by
     dsimp [n1]
-    exact (blockCount_tensor_congr hinv_unip (isUnipotent_jordanBlock k)
-      (isUnipotent_jordanBlock k) (isUnipotent_jordanBlock k) hbc_dual_inv
+    exact (blockCount_tensor_congr hinv_unip (isUnipotent_jordanBlock K k)
+      (isUnipotent_jordanBlock K k) (isUnipotent_jordanBlock K k) hbc_dual_inv
       (fun _ ↦ rfl) 1).symm
   rw [hcongr]
   -- Conjugate `invJ^* ⊗ J_k` to `Φ(A) = J_k * A * J_k⁻¹` on `End K (Fin k → K)`
@@ -597,7 +590,7 @@ theorem barrier_BO1_wrong_parity_gives_trivial_odd (p : ℕ) [Fact p.Prime] [Cha
   have hp : p.Prime := Fact.out
   have hp3 : 3 ≤ p := by have := hp.two_le; omega
   have hext_unip : IsUnipotent (extMap a (jordanBlock K d)) :=
-    isUnipotent_extMap p (isUnipotent_jordanBlock d) a
+    isUnipotent_extMap p (isUnipotent_jordanBlock K d) a
   obtain ⟨r, g, eExt, hg_unip, heExt⟩ :=
     exists_prodMap_jordanBlock_of_blockCount_pos hext_unip hpos
   have htriv : 1 ≤ blockCount (TensorProduct.map (jordanBlock K k) (jordanBlock K k)) 1 :=
@@ -626,8 +619,8 @@ theorem barrier_BO1_wrong_parity_gives_trivial_odd (p : ℕ) [Fact p.Prime] [Cha
         blockCount (TensorProduct.map (extMap a (jordanBlock K d))
           (extMap 1 (jordanBlock K k))) 1 := by
       have hcongr := blockCount_tensor_congr hext_unip
-        (isUnipotent_prodMap (isUnipotent_jordanBlock k) hg_unip)
-        (isUnipotent_extMap p (isUnipotent_jordanBlock k) 1) (isUnipotent_jordanBlock k)
+        (isUnipotent_prodMap (isUnipotent_jordanBlock K k) hg_unip)
+        (isUnipotent_extMap p (isUnipotent_jordanBlock K k) 1) (isUnipotent_jordanBlock K k)
         (fun c ↦ blockCount_conj' _ _ eExt heExt c)
         (fun c ↦ blockCount_extMap_one (jordanBlock K k) c) 1
       rw [hcongr, blockCount_tensor_prodMap_left]
@@ -661,7 +654,7 @@ theorem barrier_BO1_wrong_parity_gives_trivial_odd (p : ℕ) [Fact p.Prime] [Cha
     have ha2_odd : Odd (a + 2) := by rcases ha_odd with ⟨t, rfl⟩; exact ⟨t + 1, by omega⟩
     let L2 := LinearMap.prodMap (jordanBlock K 2) (jordanBlock K m)
     have hL2_unip : IsUnipotent L2 :=
-      isUnipotent_prodMap (isUnipotent_jordanBlock 2) (isUnipotent_jordanBlock m)
+      isUnipotent_prodMap (isUnipotent_jordanBlock K 2) (isUnipotent_jordanBlock K m)
     have ha2_le : a + 2 ≤ finrank K ((Fin d → K) × ((Fin 2 → K) × (Fin m → K))) := by
       rw [Module.finrank_prod, Module.finrank_prod, finrank_fin_fun, finrank_fin_fun,
         finrank_fin_fun]
@@ -673,8 +666,8 @@ theorem barrier_BO1_wrong_parity_gives_trivial_odd (p : ℕ) [Fact p.Prime] [Cha
     have hpos_L2 : 0 < blockCount (extMap 2 L2) k := by
       have hle_mid := blockCount_tensor_extMap_le_prodMap (jordanBlock K 2) (jordanBlock K m) 1 1 k
       have hcongr_2m := blockCount_tensor_congr
-        (isUnipotent_extMap p (isUnipotent_jordanBlock 2) 1) (isUnipotent_jordanBlock 2)
-        (isUnipotent_extMap p (isUnipotent_jordanBlock m) 1) (isUnipotent_jordanBlock m)
+        (isUnipotent_extMap p (isUnipotent_jordanBlock K 2) 1) (isUnipotent_jordanBlock K 2)
+        (isUnipotent_extMap p (isUnipotent_jordanBlock K m) 1) (isUnipotent_jordanBlock K m)
         (fun c ↦ blockCount_extMap_one (jordanBlock K 2) c)
         (fun c ↦ blockCount_extMap_one (jordanBlock K m) c) k
       rw [hcongr_2m, blockCount_tensor_jordanBlock_two p hm2 hm_ndvd k] at hle_mid
@@ -686,9 +679,9 @@ theorem barrier_BO1_wrong_parity_gives_trivial_odd (p : ℕ) [Fact p.Prime] [Cha
     have hle3 : blockCount (TensorProduct.map (jordanBlock K k) (jordanBlock K k)) 1 ≤
         blockCount (TensorProduct.map (extMap a (jordanBlock K d)) (extMap 2 L2)) 1 := by
       have hcongr := blockCount_tensor_congr hext_unip
-        (isUnipotent_prodMap (isUnipotent_jordanBlock k) hg_unip)
+        (isUnipotent_prodMap (isUnipotent_jordanBlock K k) hg_unip)
         (isUnipotent_extMap p hL2_unip 2)
-        (isUnipotent_prodMap (isUnipotent_jordanBlock k) hg2_unip)
+        (isUnipotent_prodMap (isUnipotent_jordanBlock K k) hg2_unip)
         (fun c ↦ blockCount_conj' _ _ eExt heExt c)
         (fun c ↦ blockCount_conj' _ _ eL2 heL2 c) 1
       rw [hcongr, blockCount_tensor_prodMap_left, blockCount_tensor_prodMap_right]
