@@ -15,7 +15,10 @@ public import OddPJordan.GreenRingAndQ12
 public import OddPJordan.LayerSplitting
 public import OddPJordan.CommutingCC
 public import OddPJordan.NormalForm
+public import OddPJordan.ExtContraction
 public import OddPJordan.DegreePStrand
+public import OddPJordan.HookCheck
+public import OddPJordan.CharZeroAndConnecting
 public import OddPJordan.Statements
 public import OddPJordan.Sanity
 

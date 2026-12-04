@@ -1341,25 +1341,6 @@ theorem j1QuotPairing_isPerfPair {M M' : Type*}
 abbrev j1ExtQuot {M : Type*} [AddCommGroup M] [Module K M] (u : Module.End K M) (r : ℕ) : Type _ :=
   J1Quot (extMap r u)
 
-/-- Naturality of the exterior wedge product with respect to `extMap`. -/
-lemma extMap_wedge {M : Type*} [AddCommGroup M] [Module K M] (u : Module.End K M) (r s : ℕ)
-    (x : ⋀[K]^r M) (y : ⋀[K]^s M) :
-    extMap (r + s) u (exteriorPower.wedge K M r s x y) =
-      exteriorPower.wedge K M r s (extMap r u x) (extMap s u y) := by
-  let L₁ : (⋀[K]^r M) →ₗ[K] (⋀[K]^s M) →ₗ[K] (⋀[K]^(r + s) M) :=
-    (exteriorPower.wedge K M r s).compr₂ (extMap (r + s) u)
-  let L₂ : (⋀[K]^r M) →ₗ[K] (⋀[K]^s M) →ₗ[K] (⋀[K]^(r + s) M) :=
-    (exteriorPower.wedge K M r s).compl₁₂ (extMap r u) (extMap s u)
-  have hL : L₁ = L₂ := by
-    apply exteriorPower.linearMap_ext; apply AlternatingMap.ext; intro a
-    apply exteriorPower.linearMap_ext; apply AlternatingMap.ext; intro b
-    simp only [L₁, L₂, LinearMap.compAlternatingMap_apply, LinearMap.compr₂_apply,
-      LinearMap.compl₁₂_apply, exteriorPower.wedge_ιMulti, extMap,
-      exteriorPower.map_apply_ιMulti]
-    congr 1; funext i
-    refine Fin.addCases ?_ ?_ i <;> intro j <;> simp
-  exact LinearMap.congr_fun (LinearMap.congr_fun hL x) y
-
 /-- **Proposition 2.3 (graded multiplication on `Ā(L)`)**
 (`results/half-spin-oddp-n1-extend.md` §2.2, `632c10a`):
 the radical `R(L) = Λ(L)^G ∩ (u - 1) Λ(L)` is a two-sided graded ideal of `Λ(L)^G`, so wedge

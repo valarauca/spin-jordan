@@ -5135,39 +5135,6 @@ private lemma blockCount_one_add_derivationExt_prodMap {M₁ M₂ : Type*}
     apply LinearMap.ext; intro x; funext i; rfl
   rw [hpi, blockCount_piMap]
 
-/-- Helper: `LinearMap.piMap (fun i ↦ jordanBlock K (d i))` is unipotent. -/
-private lemma isUnipotent_piMap_jordanBlock {k : ℕ} (d : Fin k → ℕ) :
-    IsUnipotent (LinearMap.piMap fun i : Fin k ↦ jordanBlock K (d i)) := by
-  let N : Module.End K (∀ i : Fin k, Fin (d i) → K) :=
-    LinearMap.piMap fun i : Fin k ↦ shift K (d i)
-  have hsub : (LinearMap.piMap fun i : Fin k ↦ jordanBlock K (d i)) - 1 = N := by
-    apply LinearMap.ext; intro x; funext i
-    change jordanBlock K (d i) (x i) - x i = shift K (d i) (x i)
-    simp [jordanBlock]
-  have hpi_pow : ∀ m : ℕ, N ^ m = LinearMap.piMap fun j : Fin k ↦ shift K (d j) ^ m := by
-    intro m
-    induction m with
-    | zero => apply LinearMap.ext; intro x; funext j; rfl
-    | succ m ihm =>
-      apply LinearMap.ext; intro x; funext j
-      rw [pow_succ', Module.End.mul_apply, ihm]
-      change shift K (d j) ((shift K (d j) ^ m) (x j)) = _
-      rw [← Module.End.mul_apply, ← pow_succ']
-      rfl
-  let Mmax := Finset.univ.sup (fun j : Fin k ↦ d j)
-  rw [IsUnipotent, hsub]
-  refine ⟨Mmax, ?_⟩
-  rw [hpi_pow Mmax]
-  apply LinearMap.ext; intro x; funext j
-  have hle : d j ≤ Mmax := Finset.le_sup (Finset.mem_univ j)
-  have hsh : shift K (d j) ^ Mmax = 0 := by
-    apply LinearMap.ext; intro v; funext t
-    rw [shift_pow_apply]
-    have hnot : ¬ t.1 + Mmax < d j := by omega
-    simp [hnot]
-  change (shift K (d j) ^ Mmax) (x j) = 0
-  rw [hsh]; rfl
-
 /-- Helper: inductive core of `blockCount_extMap_eq_derivationExt_of_lt_prime` on Jordan sums. -/
 private lemma blockCount_extMap_piMap_jordanBlock_eq_derivationExt
     (p : ℕ) [Fact p.Prime] [CharP K p] :
@@ -5216,7 +5183,8 @@ private lemma blockCount_extMap_piMap_jordanBlock_eq_derivationExt
     have hi_lt : i.1 < p := by have := i.2; omega
     have hri_lt : r - i.1 < p := by omega
     have hf₁_unip : IsUnipotent f₁ := isUnipotent_jordanBlock K (d 0)
-    have hf₂_unip : IsUnipotent f₂ := isUnipotent_piMap_jordanBlock (fun j ↦ d j.succ)
+    have hf₂_unip : IsUnipotent f₂ :=
+      isUnipotent_piMap _ fun j ↦ isUnipotent_jordanBlock K (d j.succ)
     have hf₂_sub : f₂ - 1 = N₂ := by
       apply LinearMap.ext; intro x; funext j
       change jordanBlock K (d j.succ) (x j) - x j = shift K (d j.succ) (x j)

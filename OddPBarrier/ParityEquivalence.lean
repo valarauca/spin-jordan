@@ -524,34 +524,6 @@ blocks if `Even a`, or 3 blocks if `Odd a`) such that `1 ≤ n1 (extOdd L)`:
 
 Thus any proof that `n_1(Λ^odd L) = 0` for all all-even `L` must necessarily prove the full
 block-parity law `P(d)` for every even `d`. -/
-private lemma isUnipotent_prodMap {M N : Type*} [AddCommGroup M] [Module K M]
-    [AddCommGroup N] [Module K N] {f : Module.End K M} {g : Module.End K N}
-    (hf : IsUnipotent f) (hg : IsUnipotent g) : IsUnipotent (LinearMap.prodMap f g) := by
-  obtain ⟨a, ha⟩ := hf
-  obtain ⟨b, hb⟩ := hg
-  refine ⟨max a b, ?_⟩
-  have hpow : ∀ n, (LinearMap.prodMap f g - 1) ^ n =
-      LinearMap.prodMap ((f - 1) ^ n) ((g - 1) ^ n) := by
-    intro n
-    induction n with
-    | zero => refine LinearMap.ext fun ⟨x, y⟩ ↦ Prod.ext rfl rfl
-    | succ n ih =>
-      rw [pow_succ, ih]
-      refine LinearMap.ext fun ⟨x, y⟩ ↦ Prod.ext ?_ ?_
-      · change ((f - 1) ^ n) (f x - x) = ((f - 1) ^ (n + 1)) x
-        rw [pow_succ, Module.End.mul_apply]; rfl
-      · change ((g - 1) ^ n) (g y - y) = ((g - 1) ^ (n + 1)) y
-        rw [pow_succ, Module.End.mul_apply]; rfl
-  rw [hpow]
-  have h1 : (f - 1) ^ max a b = 0 := by
-    obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (le_max_left a b)
-    rw [ht, pow_add, ha, zero_mul]
-  have h2 : (g - 1) ^ max a b = 0 := by
-    obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (le_max_right a b)
-    rw [ht, pow_add, hb, zero_mul]
-  rw [h1, h2]
-  refine LinearMap.ext fun ⟨_, _⟩ ↦ Prod.ext rfl rfl
-
 private lemma le_sum_univ_nat {ι : Type*} [Fintype ι] (g : ι → ℕ) (i : ι) :
     g i ≤ ∑ j : ι, g j :=
   Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)

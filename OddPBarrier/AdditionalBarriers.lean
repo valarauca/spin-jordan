@@ -291,40 +291,12 @@ theorem finrank_brauerQuot_eq_sum_lt_prime (p : ℕ) [Fact p.Prime] [CharP K p]
     rankSeq u 0 - rankSeq u 1 at hq
   omega
 
-/-- Cast between exterior powers of equal degrees. -/
-noncomputable def extCast {r s : ℕ} (h : r = s) : (⋀[K]^r M) ≃ₗ[K] (⋀[K]^s M) :=
-  LinearEquiv.ofEq _ _ (congrArg (fun d ↦ ⋀[K]^d M) h)
-
-/-- `extCast` intertwines `extMap`. -/
-theorem extCast_extMap (u : Module.End K M) {r s : ℕ} (h : r = s) (x : ⋀[K]^r M) :
-    extCast h (extMap r u x) = extMap s u (extCast h x) := by
-  subst h; rfl
-
-/-- Naturality of the exterior wedge product with respect to `extMap`. -/
-private lemma extMap_wedge_eq (u : Module.End K M) (r s : ℕ)
-    (x : ⋀[K]^r M) (y : ⋀[K]^s M) :
-    extMap (r + s) u (exteriorPower.wedge K M r s x y) =
-      exteriorPower.wedge K M r s (extMap r u x) (extMap s u y) := by
-  have hEq : (exteriorPower.wedge K M r s).compr₂ (extMap (r + s) u) =
-      (exteriorPower.wedge K M r s).compl₁₂ (extMap r u) (extMap s u) := by
-    apply exteriorPower.linearMap_ext
-    apply AlternatingMap.ext; intro f
-    apply exteriorPower.linearMap_ext
-    apply AlternatingMap.ext; intro g
-    change extMap (r + s) u (exteriorPower.wedge K M r s
-      (exteriorPower.ιMulti K r f) (exteriorPower.ιMulti K s g)) =
-      exteriorPower.wedge K M r s (extMap r u (exteriorPower.ιMulti K r f))
-        (extMap s u (exteriorPower.ιMulti K s g))
-    simp only [exteriorPower.wedge_ιMulti, extMap, exteriorPower.map_apply_ιMulti]
-    congr 1; funext i; cases i using Fin.addCases <;> simp
-  exact LinearMap.congr_fun (LinearMap.congr_fun hEq x) y
-
 /-- Power naturality of the exterior wedge product with respect to `extMap`. -/
 private lemma extMap_pow_wedge_eq (u : Module.End K M) (r s k : ℕ)
     (x : ⋀[K]^r M) (y : ⋀[K]^s M) :
     (extMap (r + s) u ^ k) (exteriorPower.wedge K M r s x y) =
       exteriorPower.wedge K M r s ((extMap r u ^ k) x) ((extMap s u ^ k) y) := by
-  rw [extMap_pow, extMap_pow, extMap_pow, extMap_wedge_eq]
+  rw [extMap_pow, extMap_pow, extMap_pow, extMap_wedge]
 
 /-- Wedge product on `G`-invariants `(⋀^s M)^G × (⋀^t M)^G → (⋀^r M)^G` for `s + t = r`. -/
 noncomputable def invExtWedge (u : Module.End K M) {s t r : ℕ} (hst : s + t = r) :
@@ -333,7 +305,7 @@ noncomputable def invExtWedge (u : Module.End K M) {s t r : ℕ} (hst : s + t = 
   LinearMap.mk₂ K
     (fun x y ↦ ⟨extCast hst (exteriorPower.wedge K M s t x.1 y.1), by
       rw [LinearMap.mem_ker, LinearMap.sub_apply, Module.End.one_apply, ← extCast_extMap,
-        extMap_wedge_eq]
+        extMap_wedge]
       have hx : extMap s u x.1 = x.1 := sub_eq_zero.mp (LinearMap.mem_ker.mp x.2)
       have hy : extMap t u y.1 = y.1 := sub_eq_zero.mp (LinearMap.mem_ker.mp y.2)
       rw [hx, hy, sub_self]⟩)
@@ -812,29 +784,6 @@ private lemma blockCount_tensor_J3_of_pow3_eq_one {K M : Type*} [Field K] [CharP
       · subst h3; exact absurd (dvd_refl 3) hdvd
       · rfl
 
-/-- Helper: the direct sum of two unipotent endomorphisms is unipotent. -/
-private lemma isUnipotent_prodMap' {K A B : Type*} [Field K]
-    [AddCommGroup A] [Module K A] [AddCommGroup B] [Module K B]
-    {f : Module.End K A} {h : Module.End K B}
-    (hf : IsUnipotent f) (hh : IsUnipotent h) :
-    IsUnipotent (LinearMap.prodMap f h) := by
-  obtain ⟨m₁, hm₁⟩ := hf
-  obtain ⟨m₂, hm₂⟩ := hh
-  refine ⟨max m₁ m₂, ?_⟩
-  have hsub : LinearMap.prodMap f h - 1 = LinearMap.prodMap (f - 1) (h - 1) := by
-    ext <;> rfl
-  have hpow : ∀ n, (LinearMap.prodMap (f - 1) (h - 1)) ^ n =
-      LinearMap.prodMap ((f - 1) ^ n) ((h - 1) ^ n) := by
-    intro n; induction n with
-    | zero => ext <;> rfl
-    | succ n ih => rw [pow_succ, ih, pow_succ, pow_succ]; ext <;> rfl
-  rw [hsub, hpow]
-  have h1 : (f - 1) ^ max m₁ m₂ = 0 := by
-    rw [show max m₁ m₂ = m₁ + (max m₁ m₂ - m₁) by omega, pow_add, hm₁, zero_mul]
-  have h2 : (h - 1) ^ max m₁ m₂ = 0 := by
-    rw [show max m₁ m₂ = m₂ + (max m₁ m₂ - m₂) by omega, pow_add, hm₂, zero_mul]
-  rw [h1, h2]; ext <;> rfl
-
 /-- Restriction `(⋀^3 J_7)^3 ≅ J_1 ⊕ 2 J_2 ⊕ 10 J_3` over any field `K` of characteristic `3`. -/
 private lemma blockCount_extMap_3_J7_pow3 {K : Type*} [Field K] [CharP K 3] (c : ℕ) :
     blockCount (extMap 3 (jordanBlock K 7) ^ 3) c =
@@ -844,14 +793,11 @@ private lemma blockCount_extMap_3_J7_pow3 {K : Type*} [Field K] [CharP K 3] (c :
     LinearMap.prodMap (jordanBlock K 2) (jordanBlock K 2)
   let g : Module.End K ((Fin 3 → K) × ((Fin 2 → K) × (Fin 2 → K))) :=
     LinearMap.prodMap (jordanBlock K 3) g22
-  have hJ_unip : ∀ d, IsUnipotent (jordanBlock K d) := fun d ↦
-    ⟨d, by
-      rw [jordanBlock_sub_one]
-      refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
-      rw [shift_pow_apply]; simp [not_lt.mpr (by omega : d ≤ i.1 + d)]⟩
-  have hg22_unip : IsUnipotent g22 := isUnipotent_prodMap' (hJ_unip 2) (hJ_unip 2)
-  have hg_unip : IsUnipotent g := isUnipotent_prodMap' (hJ_unip 3) hg22_unip
-  have hJ7_pow3_unip : IsUnipotent ((jordanBlock K 7) ^ 3) := isUnipotent_pow_prime 3 (hJ_unip 7)
+  have hg22_unip : IsUnipotent g22 :=
+    isUnipotent_prodMap (isUnipotent_jordanBlock K 2) (isUnipotent_jordanBlock K 2)
+  have hg_unip : IsUnipotent g := isUnipotent_prodMap (isUnipotent_jordanBlock K 3) hg22_unip
+  have hJ7_pow3_unip : IsUnipotent ((jordanBlock K 7) ^ 3) :=
+    isUnipotent_pow_prime 3 (isUnipotent_jordanBlock K 7)
   have hbc_pow : ∀ d, blockCount ((jordanBlock K 7) ^ 3) d = blockCount g d := fun d ↦ by
     rcases d with _ | d'
     · simp [blockCount]
@@ -883,13 +829,13 @@ private lemma blockCount_extMap_3_J7_pow3 {K : Type*} [Field K] [CharP K 3] (c :
       simp [jordanBlock, shift]
     rw [← blockCount_conj' _ _ (LinearEquiv.funUnique (Fin 1) K K) he1 d,
       blockCount_jordanBlock K (by decide : 0 < 1) d]
-  have h1u : IsUnipotent (1 : Module.End K K) := ⟨1, by simp⟩
+  have hJ3 : IsUnipotent (jordanBlock K 3) := isUnipotent_jordanBlock K 3
   have ht0 : blockCount (TensorProduct.map (extMap 0 (jordanBlock K 3)) (extMap 3 g22)) c =
       if c = 2 then 2 else 0 := by
     have h0 : ∀ d, blockCount (extMap 0 (jordanBlock K 3)) d =
         blockCount (1 : Module.End K K) d := fun d ↦ by
       rw [blockCount_extMap_zero, hbc1]
-    rw [blockCount_tensor_congr (isUnipotent_extMap 3 (hJ_unip 3) 0) h1u
+    rw [blockCount_tensor_congr (isUnipotent_extMap 3 hJ3 0) isUnipotent_one
       (isUnipotent_extMap 3 hg22_unip 3) (isUnipotent_extMap 3 hg22_unip 3) h0 (fun _ ↦ rfl) c,
       blockCount_tensor_one_left,
       blockCount_extMap_compl hg22_unip (r := 3) (s := 1) (by rw [hdim22]) c,
@@ -900,7 +846,7 @@ private lemma blockCount_extMap_3_J7_pow3 {K : Type*} [Field K] [CharP K 3] (c :
       if c = 3 then 6 else 0 := by
     have h1 : ∀ d, blockCount (extMap 1 (jordanBlock K 3)) d = blockCount (jordanBlock K 3) d :=
       blockCount_extMap_one (jordanBlock K 3)
-    rw [blockCount_tensor_congr (isUnipotent_extMap 3 (hJ_unip 3) 1) (hJ_unip 3)
+    rw [blockCount_tensor_congr (isUnipotent_extMap 3 hJ3 1) hJ3
       (isUnipotent_extMap 3 hg22_unip 2) (isUnipotent_extMap 3 hg22_unip 2) h1 (fun _ ↦ rfl) c,
       blockCount_tensor_comm, blockCount_tensor_J3_of_pow3_eq_one (hext_pow3 2),
       exteriorPower.finrank_eq, hdim22]
@@ -909,9 +855,9 @@ private lemma blockCount_extMap_3_J7_pow3 {K : Type*} [Field K] [CharP K 3] (c :
       if c = 3 then 4 else 0 := by
     have h2 : ∀ d, blockCount (extMap 2 (jordanBlock K 3)) d = blockCount (jordanBlock K 3) d :=
       fun d ↦ by
-        rw [blockCount_extMap_compl (hJ_unip 3) (r := 2) (s := 1)
+        rw [blockCount_extMap_compl hJ3 (r := 2) (s := 1)
           (by rw [Module.finrank_fin_fun]) d, blockCount_extMap_one]
-    rw [blockCount_tensor_congr (isUnipotent_extMap 3 (hJ_unip 3) 2) (hJ_unip 3)
+    rw [blockCount_tensor_congr (isUnipotent_extMap 3 hJ3 2) hJ3
       (isUnipotent_extMap 3 hg22_unip 1) (isUnipotent_extMap 3 hg22_unip 1) h2 (fun _ ↦ rfl) c,
       blockCount_tensor_comm, blockCount_tensor_J3_of_pow3_eq_one (hext_pow3 1),
       exteriorPower.finrank_eq, hdim22]
@@ -920,13 +866,14 @@ private lemma blockCount_extMap_3_J7_pow3 {K : Type*} [Field K] [CharP K 3] (c :
       if c = 1 then 1 else 0 := by
     have h3 : ∀ d, blockCount (extMap 3 (jordanBlock K 3)) d =
         blockCount (1 : Module.End K K) d := fun d ↦ by
-      have h := blockCount_extMap_finrank (hJ_unip 3) d
+      have h := blockCount_extMap_finrank hJ3 d
       rw [Module.finrank_fin_fun] at h
       rw [h, hbc1]
     have h0 : ∀ d, blockCount (extMap 0 g22) d = blockCount (1 : Module.End K K) d := fun d ↦ by
       rw [blockCount_extMap_zero, hbc1]
-    rw [blockCount_tensor_congr (isUnipotent_extMap 3 (hJ_unip 3) 3) h1u
-      (isUnipotent_extMap 3 hg22_unip 0) h1u h3 h0 c, blockCount_tensor_one_right, hbc1]
+    rw [blockCount_tensor_congr (isUnipotent_extMap 3 hJ3 3) isUnipotent_one
+      (isUnipotent_extMap 3 hg22_unip 0) isUnipotent_one h3 h0 c,
+      blockCount_tensor_one_right, hbc1]
   change blockCount (TensorProduct.map (extMap 0 (jordanBlock K 3)) (extMap 3 g22)) c +
       blockCount (TensorProduct.map (extMap 1 (jordanBlock K 3)) (extMap 2 g22)) c +
       blockCount (TensorProduct.map (extMap 2 (jordanBlock K 3)) (extMap 1 g22)) c +

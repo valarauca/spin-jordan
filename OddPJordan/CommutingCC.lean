@@ -1208,25 +1208,6 @@ private lemma sdimLambdaPoly_conj {M₁ M₂ : Type*} [AddCommGroup M₁] [Modul
     congr 1; funext i; exact he (g i)
   exact LinearMap.congr_fun hlin z
 
-/-- Helper: `IsUnipotent` is preserved under conjugation. -/
-private lemma isUnipotent_conj {M₁ M₂ : Type*} [AddCommGroup M₁] [Module K M₁]
-    [AddCommGroup M₂] [Module K M₂] {f₁ : Module.End K M₁} {f₂ : Module.End K M₂}
-    (e : M₁ ≃ₗ[K] M₂) (he : ∀ v, e (f₁ v) = f₂ (e v)) (hf : IsUnipotent f₁) :
-    IsUnipotent f₂ := by
-  obtain ⟨m, hm⟩ := hf
-  refine ⟨m, ?_⟩
-  have hpow : ∀ (k : ℕ) (v : M₁), e (((f₁ - 1) ^ k) v) = ((f₂ - 1) ^ k) (e v) := fun k ↦ by
-    induction k with
-    | zero => intro _; simp
-    | succ k ih =>
-      intro v
-      rw [pow_succ', pow_succ', Module.End.mul_apply, Module.End.mul_apply, LinearMap.sub_apply,
-        LinearMap.sub_apply, Module.End.one_apply, Module.End.one_apply, map_sub, he, ih]
-  apply LinearMap.ext; intro w
-  have h0 := hpow m (e.symm w)
-  rw [hm, LinearMap.zero_apply, map_zero, e.apply_symm_apply] at h0
-  exact h0.symm
-
 /-- Helper: `LinearMap.rTensor V f` is unipotent whenever `f` is unipotent. -/
 private lemma isUnipotent_rTensor {U V : Type*} [AddCommGroup U] [Module K U]
     [AddCommGroup V] [Module K V] {f : Module.End K U} (hf : IsUnipotent f) :
@@ -1640,7 +1621,7 @@ theorem commutingCCPoly_coeff_lt_prime [FiniteDimensional K M] (p : ℕ) [Fact p
   let b := Module.finBasis K M
   let x0 : Module.End K (Fin d → K) := b.equivFun.conj x
   have hx0 : IsUnipotent x0 :=
-    isUnipotent_conj b.equivFun (fun v ↦ by simp [x0, LinearEquiv.conj_apply]) hx
+    isUnipotent_conj b.equivFun.symm (fun w ↦ by simp [x0, LinearEquiv.conj_apply]) hx
   have hCC_x0 : commutingCCPoly p x c = commutingCCPoly p x0 c := by
     let eM : (M ⊗[K] (Fin c → K)) ≃ₗ[K] ((Fin d → K) ⊗[K] (Fin c → K)) :=
       TensorProduct.congr b.equivFun (LinearEquiv.refl K _)
@@ -3236,7 +3217,7 @@ lemma commutingCCPoly_palindromic [FiniteDimensional K M] (p : ℕ) [Fact p.Prim
   have hcomm : Commute (LinearMap.lTensor M (shift K c)) (LinearMap.rTensor (Fin c → K) x) := by
     rw [Commute, SemiconjBy]; apply TensorProduct.ext'; intro a b; simp
   have hx' : IsUnipotent (LinearMap.rTensor (Fin c → K) x) :=
-    isUnipotent_tensorMap p hx (isUnipotent_one (K := K))
+    IsUnipotent.tensorMap hx (isUnipotent_one (K := K))
   have hdual := sdimSP_extMap_compl p hD hcomm hx' (j := j) (by rwa [hfin])
   generalize finrank K (M ⊗[K] (Fin c → K)) = N at hfin hdual
   subst hfin

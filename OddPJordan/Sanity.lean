@@ -38,11 +38,8 @@ private lemma jordanBlock_three_inIp : InIp 3 (jordanBlock (ZMod 3) 3) := by
   have hne : c ≠ 3 := by rintro rfl; exact hc (dvd_refl 3)
   simp [hne]
 
-private lemma shift_pow_ge_zero_aux (d k : ℕ) (h : d ≤ k) : shift (ZMod 3) d ^ k = 0 := by
-  rw [← Nat.add_sub_of_le h, pow_add, shift_pow_self, zero_mul]
-
 private lemma shift_two_pow_three : shift (ZMod 3) 2 ^ 3 = 0 :=
-  shift_pow_ge_zero_aux 2 3 (by decide)
+  shift_pow_eq_zero_of_le (ZMod 3) (by decide)
 
 private lemma hasParity_J2_char3 : HasParity 3 (jordanBlock (ZMod 3) 2) 0 := by
   intro c hc hne
@@ -218,7 +215,7 @@ theorem sanity_K1_and_theorem1 :
         simp only [blockCount, Nat.add_sub_cancel]
         rw [hrk (c' + 1) (by omega), hrk (c' + 2) (by omega), hrk (c' + 3) (by omega)]
   have _ := k1_lemma2 (K := ZMod 3) 3 (by decide) 2 (by decide) (jordanBlock (ZMod 3) 2)
-    (by rw [jordanBlock_sub_one]; exact shift_pow_ge_zero_aux 2 9 (by decide)) hP2
+    (by rw [jordanBlock_sub_one]; exact shift_pow_eq_zero_of_le (ZMod 3) (by decide)) hP2
   have hk1 := kouwenhoven_K1 (K := ZMod 3) 3 (by decide) 2 (by decide) 1
   have ht1s := theorem1_sub_one (K := ZMod 3) 3 (by decide) 2 3
   have ht1a := theorem1_add_one (K := ZMod 3) 3 (by decide) 2 3
@@ -843,7 +840,7 @@ theorem sanity_kgen_normalForm_strand :
         change LinearMap.rTensor (M3 b) (DT3 b) ((D3 ^ n) w b) = _
         rw [ih, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp, ← Module.End.mul_eq_comp,
           ← pow_succ']
-    rw [hpow 3 v a, show DT3 a ^ 3 = 0 from shift_pow_ge_zero_aux (a.1 + 1) 3 (by omega)]
+    rw [hpow 3 v a, show DT3 a ^ 3 = 0 from shift_pow_eq_zero_of_le (ZMod 3) (by omega)]
     simp only [LinearMap.rTensor_zero, LinearMap.zero_apply]; rfl
   have hD3δ : ∀ v, D3 (δ3 v) = 0 := fun v ↦ by
     funext a
@@ -1086,21 +1083,8 @@ theorem sanity_normalForm_lefschetz_strand :
       have hk1 := kouwenhoven_K1 (K := ZMod 3) 3 (by decide) 2 (by decide) 1
       have hten12 : blockCount (TensorProduct.map (jordanBlock (ZMod 3) 1)
           (jordanBlock (ZMod 3) 2)) m = if m = 2 then 1 else 0 := by
-        have h12 : blockCount (TensorProduct.map (jordanBlock (ZMod 3) 1)
-            (jordanBlock (ZMod 3) 2)) m = blockCount (jordanBlock (ZMod 3) 2) m := by
-          let e12 : ((Fin 1 → ZMod 3) ⊗[ZMod 3] (Fin 2 → ZMod 3)) ≃ₗ[ZMod 3] (Fin 2 → ZMod 3) :=
-            (TensorProduct.congr (LinearEquiv.funUnique (Fin 1) (ZMod 3) (ZMod 3))
-              (LinearEquiv.refl _ _)).trans (TensorProduct.lid (ZMod 3) (Fin 2 → ZMod 3))
-          refine blockCount_conj' _ _ e12 (fun x ↦ ?_) m
-          have hlin : e12.toLinearMap.comp
-              (TensorProduct.map (jordanBlock (ZMod 3) 1) (jordanBlock (ZMod 3) 2)) =
-              (jordanBlock (ZMod 3) 2).comp e12.toLinearMap := by
-            apply TensorProduct.ext'; intro u v
-            have hu1 : jordanBlock (ZMod 3) 1 u = u := by
-              ext i; fin_cases i; simp [jordanBlock, shift]
-            simp [e12, hu1]
-          exact LinearMap.congr_fun hlin x
-        rw [h12, blockCount_jordanBlock (ZMod 3) (by decide : 0 < 2) m]
+        rw [blockCount_tensor_jordanBlock_one_left,
+          blockCount_jordanBlock (ZMod 3) (by decide : 0 < 2) m]
       simp only [Multiset.filter_zero, Multiset.card_zero, zero_add, Multiset.map_singleton,
         Multiset.sum_singleton, hten12]
       by_cases hm3 : m ≤ 3

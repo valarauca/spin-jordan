@@ -55,88 +55,14 @@ section TenCongruence
 
 variable {K : Type*} [Field K]
 
-private lemma isUnipotent_of_conj {M N : Type*} [AddCommGroup M] [Module K M]
-    [AddCommGroup N] [Module K N] {f : Module.End K M} {g : Module.End K N}
-    (e : M ≃ₗ[K] N) (he : ∀ x, e (f x) = g (e x)) (hg : IsUnipotent g) : IsUnipotent f := by
-  obtain ⟨k, hk⟩ := hg
-  refine ⟨k, ?_⟩
-  have hpow : ∀ t x, e (((f - 1 : Module.End K M) ^ t) x) =
-      ((g - 1 : Module.End K N) ^ t) (e x) := fun t ↦ by
-    induction t with
-    | zero => intro x; simp
-    | succ t ih =>
-      intro x
-      rw [pow_succ, Module.End.mul_apply, ih, pow_succ, Module.End.mul_apply]
-      congr 1
-      simp only [LinearMap.sub_apply, Module.End.one_apply, map_sub, he]
-  apply LinearMap.ext; intro x; apply e.injective
-  rw [hpow, hk, LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
-
-private lemma isUnipotent_restrict {V : Type*} [AddCommGroup V] [Module K V]
-    {f : Module.End K V} (hf : IsUnipotent f) {S : Submodule K V} (hS : ∀ x ∈ S, f x ∈ S) :
-    IsUnipotent (LinearMap.restrict f hS) := by
-  obtain ⟨k, hk⟩ := hf
-  refine ⟨k, LinearMap.ext fun x ↦ Subtype.ext ?_⟩
-  have hpow : ∀ t (v : S),
-      (((LinearMap.restrict f hS - 1 : Module.End K S) ^ t) v).1 =
-      ((f - 1 : Module.End K V) ^ t) v.1 := fun t ↦ by
-    induction t with
-    | zero => intro v; rfl
-    | succ t ih =>
-      intro v
-      rw [pow_succ, Module.End.mul_apply, ih, pow_succ, Module.End.mul_apply]
-      rfl
-  rw [hpow, hk]; rfl
-
 private lemma commute_apply {V : Type*} [AddCommGroup V] [Module K V]
     {P f : Module.End K V} (h : Commute P f) (x : V) : P (f x) = f (P x) :=
   LinearMap.congr_fun h.eq x
 
-private lemma isUnipotent_prodMap {M N : Type*} [AddCommGroup M] [Module K M]
-    [AddCommGroup N] [Module K N] {f : Module.End K M} {g : Module.End K N}
-    (hf : IsUnipotent f) (hg : IsUnipotent g) : IsUnipotent (LinearMap.prodMap f g) := by
-  obtain ⟨N₁, hN₁⟩ := hf
-  obtain ⟨N₂, hN₂⟩ := hg
-  refine ⟨max N₁ N₂, ?_⟩
-  have hpow : ∀ t, (LinearMap.prodMap f g - 1 : Module.End K (M × N)) ^ t =
-      LinearMap.prodMap ((f - 1 : Module.End K M) ^ t) ((g - 1 : Module.End K N) ^ t) := fun t ↦ by
-    induction t with
-    | zero => apply LinearMap.ext; rintro ⟨x, y⟩; rfl
-    | succ t ih =>
-      rw [pow_succ, ih]; apply LinearMap.ext; rintro ⟨x, y⟩
-      simp [pow_succ, Module.End.mul_apply]
-  rw [hpow]
-  have h1 : (f - 1) ^ max N₁ N₂ = 0 := by
-    rw [← Nat.add_sub_of_le (le_max_left N₁ N₂), pow_add, hN₁, zero_mul]
-  have h2 : (g - 1) ^ max N₁ N₂ = 0 := by
-    rw [← Nat.add_sub_of_le (le_max_right N₁ N₂), pow_add, hN₂, zero_mul]
-  rw [h1, h2]; apply LinearMap.ext; rintro ⟨x, y⟩; rfl
-
-private lemma isUnipotent_piMap {ι : Type*} [Finite ι] {M : ι → Type*}
-    [∀ i, AddCommGroup (M i)] [∀ i, Module K (M i)]
-    (f : ∀ i, Module.End K (M i)) (hf : ∀ i, IsUnipotent (f i)) :
-    IsUnipotent (LinearMap.piMap f) := by
-  have : Fintype ι := Fintype.ofFinite ι
-  let N : ι → ℕ := fun i ↦ Classical.choose (hf i)
-  refine ⟨Finset.univ.sup N, ?_⟩
-  have hpow : ∀ t, (LinearMap.piMap f - 1 : Module.End K (∀ i, M i)) ^ t =
-      LinearMap.piMap fun i ↦ (f i - 1 : Module.End K (M i)) ^ t := fun t ↦ by
-    induction t with
-    | zero => apply LinearMap.ext; intro v; funext i; simp
-    | succ t ih =>
-      rw [pow_succ, ih]; apply LinearMap.ext; intro v; funext i
-      simp [pow_succ, Module.End.mul_apply]
-  rw [hpow]
-  apply LinearMap.ext; intro v; funext i
-  have hle : N i ≤ Finset.univ.sup N := Finset.le_sup (Finset.mem_univ i)
-  have hz : (f i - 1) ^ (Finset.univ.sup N) = 0 := by
-    rw [← Nat.add_sub_of_le hle, pow_add, Classical.choose_spec (hf i), zero_mul]
-  change ((f i - 1) ^ (Finset.univ.sup N)) (v i) = 0; rw [hz]; rfl
-
 private lemma isUnipotent_extMapBasisOp (p : ℕ) [Fact p.Prime] [CharP K p] {d : ℕ} (b : ℕ)
     {h : Module.End K (Fin d → K)} (hh : IsUnipotent h) : IsUnipotent (extMapBasisOp b h) := by
   let B := (Pi.basisFun K (Fin d)).exteriorPower b
-  refine isUnipotent_of_conj B.equivFun.symm (fun x ↦ ?_) (isUnipotent_extMap p hh b)
+  refine isUnipotent_conj B.equivFun.symm (fun x ↦ ?_) (isUnipotent_extMap p hh b)
   dsimp only [extMapBasisOp, B]
   simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
 
@@ -366,7 +292,7 @@ private lemma sigmaJordanOp_conj_piMap {k : ℕ} (a : Fin k → ℕ) :
 private lemma isUnipotent_sigmaJordanOp {k : ℕ} (a : Fin k → ℕ) :
     IsUnipotent (sigmaJordanOp (K := K) a) := by
   obtain ⟨e, he⟩ := sigmaJordanOp_conj_piMap (K := K) a
-  exact isUnipotent_of_conj e he
+  exact isUnipotent_conj e he
     (isUnipotent_piMap (fun j ↦ jordanBlock K (a j)) (fun j ↦ isUnipotent_jordanBlock K (a j)))
 
 private lemma tenOp_sigmaJordanOp_sameModIp (p : ℕ) [Fact p.Prime] [CharP K p] :
@@ -539,7 +465,7 @@ private lemma tenOp_tensor_sameModIp (p : ℕ) [Fact p.Prime] [CharP K p] {I₁ 
     (hsame : SameModIp p (TensorProduct.map f₁ f₂) g) :
     SameModIp p (TensorProduct.map (tenOp K p f₁) (tenOp K p f₂)) (tenOp K p g) := by
   have hpf_unip : IsUnipotent (prodFunOp f₁ f₂) :=
-    isUnipotent_of_conj (prodFunEquivTensor K I₁ I₂) (prodFunEquivTensor_map f₁ f₂)
+    isUnipotent_conj (prodFunEquivTensor K I₁ I₂) (prodFunEquivTensor_map f₁ f₂)
       (OddPBarrier.IsUnipotent.tensorMap hf₁ hf₂)
   have hsame_pf : SameModIp p (prodFunOp f₁ f₂) g := fun c hc ↦ by
     rw [blockCount_conj' _ _ (prodFunEquivTensor K I₁ I₂) (prodFunEquivTensor_map f₁ f₂) c]
@@ -567,7 +493,7 @@ private lemma sumFunOp_isUnipotent {I₁ I₂ : Type*}
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun v ↦ funext fun s ↦ by cases s <;> rfl
       right_inv := fun _ ↦ rfl }
-  exact isUnipotent_of_conj eS (fun _ ↦ rfl) (isUnipotent_prodMap hh₁ hh₂)
+  exact isUnipotent_conj eS (fun _ ↦ rfl) (isUnipotent_prodMap hh₁ hh₂)
 
 private lemma blockCount_sumFunOp {I₁ I₂ : Type*} [Finite I₁] [Finite I₂]
     (h₁ : Module.End K (I₁ → K)) (h₂ : Module.End K (I₂ → K)) (c : ℕ) :
@@ -588,7 +514,7 @@ private lemma prodFunOp_isUnipotent {I₁ I₂ : Type*} [Fintype I₁] [Decidabl
     {h₁ : Module.End K (I₁ → K)} {h₂ : Module.End K (I₂ → K)}
     (hh₁ : IsUnipotent h₁) (hh₂ : IsUnipotent h₂) :
     IsUnipotent (prodFunOp h₁ h₂) :=
-  isUnipotent_of_conj (prodFunEquivTensor K I₁ I₂) (prodFunEquivTensor_map h₁ h₂)
+  isUnipotent_conj (prodFunEquivTensor K I₁ I₂) (prodFunEquivTensor_map h₁ h₂)
     (OddPBarrier.IsUnipotent.tensorMap hh₁ hh₂)
 
 /-- **Unconditional Theorem 6 on single Jordan blocks**
@@ -1623,7 +1549,7 @@ lemma isUnipotent_tensorPowOp (a : ℕ) {I : Type*}
     rw [tensorPowOp_zero_eq_one]; exact ⟨1, by simp⟩
   | succ a ih =>
     obtain ⟨e, he⟩ := tensorPowOp_succ_conj a f
-    exact isUnipotent_of_conj e he (OddPBarrier.IsUnipotent.tensorMap hf ih)
+    exact isUnipotent_conj e he (OddPBarrier.IsUnipotent.tensorMap hf ih)
 
 lemma tensorPowOp_pow_eq_one (a k : ℕ) {I : Type*}
     [Fintype I] [DecidableEq I] {f : Module.End K (I → K)} (hf : f ^ k = 1) :
@@ -2059,27 +1985,6 @@ private lemma blockCount_tensor_jordanBlock_sub_one_prime (p : ℕ) [Fact p.Prim
   have hsub : p - (p - 1) = 1 := by have := hp.two_le; omega
   have hsub2 : p - 1 - 1 = p - 2 := by omega
   simp [hlt, hsub, hsub2]
-
-private lemma blockCount_tensor_jordanBlock_one_right (n c : ℕ) :
-    blockCount (TensorProduct.map (jordanBlock K n) (jordanBlock K 1)) c =
-      blockCount (jordanBlock K n) c := by
-  have hjb1 : jordanBlock K 1 = 1 := by
-    apply LinearMap.ext; intro w; funext i; fin_cases i
-    change w 0 + (if h : (0 : ℕ) + 1 < 1 then w ⟨1, h⟩ else 0) = w 0; simp
-  let e1 : (Fin 1 → K) ≃ₗ[K] K :=
-    { toFun := fun w ↦ w 0
-      invFun := fun r _ ↦ r
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl
-      left_inv := fun w ↦ funext fun i ↦ by fin_cases i; rfl
-      right_inv := fun _ ↦ rfl }
-  let e : ((Fin n → K) ⊗[K] (Fin 1 → K)) ≃ₗ[K] (Fin n → K) :=
-    (TensorProduct.congr (LinearEquiv.refl K _) e1).trans (TensorProduct.rid K _)
-  refine blockCount_conj' _ _ e (fun t ↦ ?_) c
-  induction t using TensorProduct.inductionOn with
-  | tmul u v =>
-    rw [hjb1]; simp [e, e1]
-  | add x y hx hy => simp [map_add, hx, hy]
 
 /-- For `a < p`, `(J_{p-1})^{⊗a}` has the exact same non-`p`-divisible type `J_1` (`a` even) or
 `J_{p-1}` (`a` odd). -/

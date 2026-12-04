@@ -15,7 +15,10 @@ public import OddPJordan.GreenRingAndQ12
 public import OddPJordan.LayerSplitting
 public import OddPJordan.CommutingCC
 public import OddPJordan.NormalForm
+public import OddPJordan.ExtContraction
 public import OddPJordan.DegreePStrand
+public import OddPJordan.HookCheck
+public import OddPJordan.CharZeroAndConnecting
 
 set_option linter.style.header false
 
@@ -247,7 +250,9 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
       `OddPJordan.lefschetz_sec5_AB_implies_parity`.
 
 13. **Degree-`p` Strand, Cartier Cohomology, Pairing & Hook Checks, Characteristic-0 Theorem 3.1,
-    and Connecting-Map / Exponential Lemmas** (`OddPJordan/DegreePStrand.lean`,
+    and Connecting-Map / Exponential Lemmas** (`OddPJordan/ExtContraction.lean`,
+    `OddPJordan/DegreePStrand.lean`, `OddPJordan/HookCheck.lean`,
+    `OddPJordan/CharZeroAndConnecting.lean`;
     `results/half-spin-oddp-moves-check.md`, `d2c434d`;
     `results/half-spin-oddp-cartier-check.md`, `69a5c3c`;
     `results/half-spin-oddp-pairing-check.md`, `cd55087` / `a392de0`;

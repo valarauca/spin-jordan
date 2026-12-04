@@ -45,12 +45,6 @@ section BensonCarlsonN1
 
 variable {K : Type*} [Field K]
 
-/-- Helper: `(shiftOp K m) ^ t = 0` whenever `m ≤ t`. -/
-private lemma shift_pow_ge_zero (m t : ℕ) (h : m ≤ t) : shift K m ^ t = 0 := by
-  apply LinearMap.ext; intro v; funext i
-  rw [shift_pow_apply]
-  simp [not_lt.mpr (by omega : m ≤ i.1 + t)]
-
 /-- Explicit matrix of `jordanBlock K m`: `1` on the diagonal and superdiagonal, `0` elsewhere. -/
 private def jordanMat (K : Type*) [Field K] (m : ℕ) : Matrix (Fin m) (Fin m) K :=
   Matrix.of fun i j ↦ (if i = j then 1 else 0) + (if j.1 = i.1 + 1 then 1 else 0)
@@ -276,7 +270,7 @@ private lemma exists_equiv_jordanInvMat_transpose (m : ℕ) :
     | succ c => simp only [blockCount, hrank]
   have hfInv_unip : IsUnipotent fInv := by
     refine ⟨m, ?_⟩
-    rw [hlin_pow m, jordanBlock_sub_one, shift_pow_ge_zero m m le_rfl, mul_zero]
+    rw [hlin_pow m, jordanBlock_sub_one, shift_pow_eq_zero_of_le K le_rfl, mul_zero]
   obtain ⟨e1, he1⟩ :=
     exists_linearEquiv_of_blockCount_eq (isUnipotent_jordanBlock K m) hfInv_unip hbc
   obtain ⟨er, her⟩ := hrev_conj
@@ -1049,11 +1043,11 @@ private lemma grStructConst_assoc [Fact p.Prime] [CharP K p] (m n l k : GrIdx p 
     ∑ r : GrIdx p N, grStructConst K p N m n r * grStructConst K p N r l k =
     ∑ r : GrIdx p N, grStructConst K p N m r k * grStructConst K p N n l r := by
   have hm_pow : (jordanBlock K m.1.1 - 1) ^ (p ^ N) = 0 := by
-    rw [jordanBlock_sub_one]; exact shift_pow_ge_zero m.1.1 (p ^ N) (Nat.lt_succ_iff.mp m.1.2)
+    rw [jordanBlock_sub_one]; exact shift_pow_eq_zero_of_le K (Nat.lt_succ_iff.mp m.1.2)
   have hn_pow : (jordanBlock K n.1.1 - 1) ^ (p ^ N) = 0 := by
-    rw [jordanBlock_sub_one]; exact shift_pow_ge_zero n.1.1 (p ^ N) (Nat.lt_succ_iff.mp n.1.2)
+    rw [jordanBlock_sub_one]; exact shift_pow_eq_zero_of_le K (Nat.lt_succ_iff.mp n.1.2)
   have hl_pow : (jordanBlock K l.1.1 - 1) ^ (p ^ N) = 0 := by
-    rw [jordanBlock_sub_one]; exact shift_pow_ge_zero l.1.1 (p ^ N) (Nat.lt_succ_iff.mp l.1.2)
+    rw [jordanBlock_sub_one]; exact shift_pow_eq_zero_of_le K (Nat.lt_succ_iff.mp l.1.2)
   have hmn_pow :
       (TensorProduct.map (jordanBlock K m.1.1) (jordanBlock K n.1.1) - 1) ^ (p ^ N) = 0 := by
     rw [sub_one_pow_prime_pow p _ N, TensorProduct.map_pow]
@@ -1955,10 +1949,10 @@ private lemma grClass_extEven_sub_extOdd_piMap {K : Type*} [Field K]
       ext m; change (blockCount _ m.1.1 : ℝ) = (blockCount _ m.1.1 : ℝ)
       rw [blockCount_extOdd_conj e he m.1.1]
     have hu0 : (u0 - 1) ^ (p ^ N) = 0 := by
-      rw [jordanBlock_sub_one]; exact shift_pow_ge_zero (d 0) (p ^ N) (hd 0)
+      rw [jordanBlock_sub_one]; exact shift_pow_eq_zero_of_le K (hd 0)
     have huRest : (uRest - 1) ^ (p ^ N) = 0 :=
       sub_one_pow_prime_pow_piMap p N fun i ↦ by
-        rw [jordanBlock_sub_one]; exact shift_pow_ge_zero (d i.succ) (p ^ N) (hd i.succ)
+        rw [jordanBlock_sub_one]; exact shift_pow_eq_zero_of_le K (hd i.succ)
     rw [hev, hodd, grClass_extEven_sub_extOdd_prodMap p N hu0 huRest,
       Fin.prod_univ_succ, ← ih (fun i ↦ d i.succ) (fun i ↦ hd i.succ)]
     rfl
@@ -2024,7 +2018,7 @@ theorem n1_contra_cor63 {K : Type*} [Field K] (p N : ℕ) [Fact p.Prime] [CharP 
       LinearMap.piMap fun i ↦ jordanBlock K (d i)
     have hu_pow : (u - 1) ^ (p ^ N) = 0 :=
       sub_one_pow_prime_pow_piMap p N fun i ↦ by
-        rw [jordanBlock_sub_one]; exact shift_pow_ge_zero (d i) (p ^ N) (hdle i)
+        rw [jordanBlock_sub_one]; exact shift_pow_eq_zero_of_le K (hdle i)
     have hu_unip : IsUnipotent u := ⟨p ^ N, hu_pow⟩
     have hnot_Ip : ¬ InIp p u := by
       intro hin

@@ -1002,14 +1002,6 @@ private lemma singleBlock_rad_extMap_isNegligible (p : ℕ) [Fact p.Prime] [Char
       rw [h0]
       exact isNegligible_zero _ _
 
-/-- Helper: `extCast h : ⋀^r M ≃ₗ[K] ⋀^s M` from an equality `r = s`. -/
-private noncomputable def extCast {r s : ℕ} (h : r = s) : (⋀[K]^r M) ≃ₗ[K] (⋀[K]^s M) :=
-  LinearEquiv.ofEq _ _ (congrArg (fun d ↦ ⋀[K]^d M) h)
-
-private lemma extCast_ιMulti {r s : ℕ} (h : r = s) (f : Fin r → M) :
-    extCast h (exteriorPower.ιMulti K r f) = exteriorPower.ιMulti K s (f ∘ Fin.cast h.symm) := by
-  subst h; rfl
-
 /-- Helper: `(extMap n (1 + D) - 1) ^ p = 0` from `D ^ p = 0`. -/
 private lemma extMap_one_add_sub_one_pow_prime (p : ℕ) [Fact p.Prime] [CharP K p]
     {D : Module.End K M} (hD : D ^ p = 0) (n : ℕ) :
@@ -2514,28 +2506,6 @@ lemma sdimSP_of_subsingleton [FiniteDimensional K M] [Subsingleton M]
     exact Module.finrank_zero_of_subsingleton
   rw [sdim, hfin]; simp
 
-/-- The identity endomorphism is unipotent. -/
-lemma isUnipotent_one : IsUnipotent (1 : Module.End K M) := ⟨1, by simp⟩
-
-/-- Tensor product of unipotent endomorphisms is unipotent in characteristic `p`. -/
-lemma isUnipotent_tensorMap (p : ℕ) [Fact p.Prime] [CharP K p]
-    {f : Module.End K M} {g : Module.End K N}
-    (hf : IsUnipotent f) (hg : IsUnipotent g) :
-    IsUnipotent (TensorProduct.map f g) := by
-  rw [isUnipotent_iff_exists_pow_prime_pow_eq_one p] at hf hg ⊢
-  rcases hf with ⟨a, ha⟩
-  rcases hg with ⟨b, hb⟩
-  refine ⟨max a b, ?_⟩
-  rw [tensorMap_pow]
-  have hfa : f ^ (p ^ max a b) = 1 := by
-    rw [show p ^ max a b = p ^ a * p ^ (max a b - a) by rw [← pow_add]; congr 1; omega,
-      pow_mul, ha, one_pow]
-  have hgb : g ^ (p ^ max a b) = 1 := by
-    rw [show p ^ max a b = p ^ b * p ^ (max a b - b) by rw [← pow_add]; congr 1; omega,
-      pow_mul, hb, one_pow]
-  rw [hfa, hgb]
-  apply TensorProduct.ext'; intro x y; simp
-
 /-- Unipotency passes to every `P`-layer `bottomLayerMap D x hDx c`. -/
 lemma isUnipotent_bottomLayerMap {DM xM : Module.End K M} (hM : Commute DM xM)
     (hxM : IsUnipotent xM) (c : ℕ) :
@@ -2713,7 +2683,7 @@ theorem kgen_phi_lemma41 [FiniteDimensional K M] [FiniteDimensional K N]
     refine le_trans (Nat.mul_le_mul
       ((Submodule.finrank_quotient_le _).trans (Submodule.finrank_le _))
       ((Submodule.finrank_quotient_le _).trans (Submodule.finrank_le _))) (le_max_right _ _)
-  have hxMN : IsUnipotent (TensorProduct.map xM xN) := isUnipotent_tensorMap p hxM hxN
+  have hxMN : IsUnipotent (TensorProduct.map xM xN) := IsUnipotent.tensorMap hxM hxN
   rw [sdimSP]
   have hterm : ∀ c ∈ Finset.Icc 1 (p - 1),
       sdimNat p c * sdim p (bottomLayerMap (tensorDiff DM DN) (TensorProduct.map xM xN)
@@ -2748,7 +2718,7 @@ theorem kgen_phi_lemma41 [FiniteDimensional K M] [FiniteDimensional K N]
     rw [← sdim_tensorMap p hp_ne2 (isUnipotent_bottomLayerMap hM hxM a)
         (isUnipotent_bottomLayerMap hN hxN b),
       sdim_eq_sum_of_finrank_le p
-        (isUnipotent_tensorMap p (isUnipotent_bottomLayerMap hM hxM a)
+        (IsUnipotent.tensorMap (isUnipotent_bottomLayerMap hM hxM a)
           (isUnipotent_bottomLayerMap hN hxN b)) (hB_ab a b),
       Finset.mul_sum]
   rw [Finset.sum_congr rfl hterm, Finset.sum_comm]
@@ -2897,7 +2867,7 @@ theorem sdimSPPoly_prodMap [FiniteDimensional K M] [FiniteDimensional K N]
   have hQ_comm : ∀ i, Commute (DQ i) (xQ i) := fun i ↦
     commute_tensorDiff_tensorMap (commute_extMap_diff hM i.1) (commute_extMap_diff hN (n - i.1))
   have hQ_unip : ∀ i, IsUnipotent (xQ i) := fun i ↦
-    isUnipotent_tensorMap p (isUnipotent_extMap p hxM i.1) (isUnipotent_extMap p hxN (n - i.1))
+    IsUnipotent.tensorMap (isUnipotent_extMap p hxM i.1) (isUnipotent_extMap p hxN (n - i.1))
   have hconj := sdimSP_conj p
     (commute_extMap_diff (commute_prodMap hM hN) n) (commute_piMap hQ_comm)
     (extProdEquiv K M N n).symm
@@ -3280,9 +3250,9 @@ theorem kgen_phi_corollaryC (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p
     rw [hlpow, show p = (k + 1) + (p - (k + 1)) by omega, pow_add, shift_pow_self, zero_mul,
       LinearMap.lTensor_zero]
   have hx_sr : IsUnipotent (LinearMap.rTensor (Fin k → K) (jordanBlock K (s - r))) :=
-    isUnipotent_tensorMap p (isUnipotent_jordanBlock K (s - r)) (isUnipotent_one (K := K))
+    IsUnipotent.tensorMap (isUnipotent_jordanBlock K (s - r)) (isUnipotent_one (K := K))
   have hx_r : IsUnipotent (LinearMap.rTensor (Fin (k + 1) → K) (jordanBlock K r)) :=
-    isUnipotent_tensorMap p (isUnipotent_jordanBlock K r) (isUnipotent_one (K := K))
+    IsUnipotent.tensorMap (isUnipotent_jordanBlock K r) (isUnipotent_one (K := K))
   have hC1 : Commute (LinearMap.lTensor (Fin (s - r) → K) (shift K k))
       (LinearMap.rTensor (Fin k → K) (jordanBlock K (s - r))) := by
     rw [Commute, SemiconjBy]; apply TensorProduct.ext'; intro a b; simp

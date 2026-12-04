@@ -181,6 +181,26 @@ theorem blockCount_tensor_one_left [FiniteDimensional K N] (g : Module.End K N) 
     blockCount (TensorProduct.map (1 : Module.End K K) g) d = blockCount g d := by
   rw [blockCount_tensor_comm, blockCount_tensor_one_right]
 
+/-- `f ⊗ J_1` has the same `blockCount` as `f`. -/
+theorem blockCount_tensor_jordanBlock_one_right [FiniteDimensional K M]
+    (f : Module.End K M) (d : ℕ) :
+    blockCount (TensorProduct.map f (jordanBlock K 1)) d = blockCount f d := by
+  let e : (M ⊗[K] (Fin 1 → K)) ≃ₗ[K] M :=
+    (TensorProduct.congr (LinearEquiv.refl K M) (LinearEquiv.funUnique (Fin 1) K K)).trans
+      (TensorProduct.rid K M)
+  exact blockCount_conj' _ _ e (fun z ↦ by
+    induction z using TensorProduct.inductionOn with
+    | tmul m v =>
+      have hv : jordanBlock K 1 v = v := by funext i; fin_cases i; simp [jordanBlock, shift]
+      simp [e, hv]
+    | add x y hx hy => simp [map_add, hx, hy]) d
+
+/-- `J_1 ⊗ g` has the same `blockCount` as `g`. -/
+theorem blockCount_tensor_jordanBlock_one_left [FiniteDimensional K N]
+    (g : Module.End K N) (d : ℕ) :
+    blockCount (TensorProduct.map (jordanBlock K 1) g) d = blockCount g d := by
+  rw [blockCount_tensor_comm, blockCount_tensor_jordanBlock_one_right]
+
 /-- `blockCount` of `f ⊗ (piMap g)` distributes as a sum over the index type. -/
 theorem blockCount_tensor_piMap_right {ι : Type*} [Fintype ι] {P : ι → Type*}
     [FiniteDimensional K M]
@@ -275,32 +295,6 @@ theorem blockCount_tensor_prodMap_left [FiniteDimensional K M] [FiniteDimensiona
   rw [blockCount_tensor_comm, blockCount_tensor_prodMap_right,
     blockCount_tensor_comm g f₁, blockCount_tensor_comm g f₂]
 
-omit [AddCommGroup M] [Module K M] in
-private lemma piMap_jordanBlock_isUnipotent {ι : Type*} [Finite ι] (a : ι → ℕ) :
-    IsUnipotent (LinearMap.piMap (fun j : ι ↦ jordanBlock K (a j))) := by
-  cases nonempty_fintype ι
-  set g : Module.End K (∀ j : ι, Fin (a j) → K) :=
-    LinearMap.piMap fun j ↦ jordanBlock K (a j)
-  let B := ∑ j : ι, a j
-  refine ⟨B, ?_⟩
-  have hpow : ∀ t, (g - 1) ^ t = LinearMap.piMap fun j ↦ (jordanBlock K (a j) - 1) ^ t := by
-    intro t
-    induction t with
-    | zero =>
-      refine LinearMap.ext fun v ↦ funext fun j ↦ ?_
-      simp
-    | succ t ih =>
-      rw [pow_succ, ih]
-      refine LinearMap.ext fun v ↦ funext fun j ↦ ?_
-      simp [g, pow_succ, Module.End.mul_apply]
-  rw [hpow B]
-  refine LinearMap.ext fun v ↦ funext fun j ↦ funext fun i ↦ ?_
-  change (((jordanBlock K (a j) - 1) ^ B) (v j)) i = 0
-  rw [jordanBlock_sub_one, shift_pow_apply]
-  have hle : a j ≤ B := Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
-  have : ¬ i.1 + B < a j := by omega
-  simp [this]
-
 /-- Any unipotent endomorphism `f` on `M` is conjugate to a finite direct sum of standard Jordan
 blocks `jordanBlock K (a j)`. -/
 theorem exists_piMap_jordanBlock [FiniteDimensional K M] {f : Module.End K M}
@@ -313,7 +307,8 @@ theorem exists_piMap_jordanBlock [FiniteDimensional K M] {f : Module.End K M}
   obtain ⟨k, a, _, ha, _, hc⟩ := exists_blockCount_eq_card f (sub_one_pow_finrank_of_isUnipotent hf)
   let g : Module.End K (∀ j : Fin k, Fin (a j) → K) :=
     LinearMap.piMap fun j ↦ jordanBlock K (a j)
-  have hg : IsUnipotent g := piMap_jordanBlock_isUnipotent a
+  have hg : IsUnipotent g :=
+    isUnipotent_piMap (fun j ↦ jordanBlock K (a j)) (fun j ↦ isUnipotent_jordanBlock K (a j))
   have hbc : ∀ d, blockCount f d = blockCount g d := fun d ↦ by
     by_cases hd : d = 0
     · subst hd; simp [blockCount]
@@ -345,7 +340,9 @@ theorem exists_prodMap_jordanBlock_of_blockCount_pos [FiniteDimensional K M] {f 
   have haj₀ : a j₀ = d := (Finset.mem_filter.mp hj₀).2
   let R := ∀ j : {j : Fin k // j ≠ j₀}, Fin (a j.1) → K
   let gR : Module.End K R := LinearMap.piMap fun j ↦ jordanBlock K (a j.1)
-  have hgR : IsUnipotent gR := piMap_jordanBlock_isUnipotent (fun j : {j : Fin k // j ≠ j₀} ↦ a j.1)
+  have hgR : IsUnipotent gR :=
+    isUnipotent_piMap (ι := {j : Fin k // j ≠ j₀}) (P := fun j ↦ Fin (a j.1) → K)
+      (fun j ↦ jordanBlock K (a j.1)) (fun j ↦ isUnipotent_jordanBlock K (a j.1))
   let split : (∀ j : Fin k, Fin (a j) → K) ≃ₗ[K] (Fin d → K) × R :=
     { toFun := fun v ↦ (fun i ↦ v j₀ (Fin.cast haj₀.symm i), fun j ↦ v j.1)
       map_add' := fun _ _ ↦ rfl

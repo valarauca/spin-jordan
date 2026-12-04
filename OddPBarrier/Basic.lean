@@ -389,6 +389,114 @@ theorem blockCount_of_sq_zero [FiniteDimensional K M] {f : Module.End K M}
 
 end RankBlock
 
+section UnipotentHelpers
+
+variable {K : Type*} [Field K]
+
+/-- The identity endomorphism is unipotent. -/
+theorem isUnipotent_one {M : Type*} [AddCommGroup M] [Module K M] :
+    IsUnipotent (1 : Module.End K M) :=
+  ⟨1, by simp⟩
+
+/-- Unipotency transfers along any linear equivalence intertwining `f` and `g`. -/
+theorem isUnipotent_conj {M N : Type*} [AddCommGroup M] [Module K M]
+    [AddCommGroup N] [Module K N] {f : Module.End K M} {g : Module.End K N}
+    (e : M ≃ₗ[K] N) (he : ∀ x, e (f x) = g (e x)) (hg : IsUnipotent g) : IsUnipotent f := by
+  obtain ⟨k, hk⟩ := hg
+  refine ⟨k, ?_⟩
+  have hpow : ∀ t x, e (((f - 1 : Module.End K M) ^ t) x) =
+      ((g - 1 : Module.End K N) ^ t) (e x) := fun t ↦ by
+    induction t with
+    | zero => intro x; simp
+    | succ t ih =>
+      intro x
+      rw [pow_succ, Module.End.mul_apply, ih, pow_succ, Module.End.mul_apply]
+      congr 1
+      simp only [LinearMap.sub_apply, Module.End.one_apply, map_sub, he]
+  apply LinearMap.ext; intro x; apply e.injective
+  rw [hpow, hk, LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
+
+/-- Unipotency passes to any invariant submodule restriction. -/
+theorem isUnipotent_restrict {M : Type*} [AddCommGroup M] [Module K M]
+    {f : Module.End K M} (hf : IsUnipotent f) {S : Submodule K M} (hS : ∀ x ∈ S, f x ∈ S) :
+    IsUnipotent (LinearMap.restrict f hS) := by
+  obtain ⟨k, hk⟩ := hf
+  refine ⟨k, LinearMap.ext fun x ↦ Subtype.ext ?_⟩
+  have hpow : ∀ t (v : S),
+      (((LinearMap.restrict f hS - 1 : Module.End K S) ^ t) v).1 =
+        ((f - 1 : Module.End K M) ^ t) v.1 := fun t ↦ by
+    induction t with
+    | zero => intro v; rfl
+    | succ t ih =>
+      intro v
+      rw [pow_succ, Module.End.mul_apply, ih, pow_succ, Module.End.mul_apply]
+      rfl
+  rw [hpow, hk]; rfl
+
+/-- Unipotency passes to the quotient endomorphism `Submodule.mapQ P P f hP`. -/
+theorem isUnipotent_mapQ {M : Type*} [AddCommGroup M] [Module K M]
+    {f : Module.End K M} (hf : IsUnipotent f) {P : Submodule K M} (hP : ∀ x ∈ P, f x ∈ P) :
+    IsUnipotent (Submodule.mapQ P P f hP) := by
+  obtain ⟨k, hk⟩ := hf
+  refine ⟨k, ?_⟩
+  have hpow : ∀ (m : ℕ) (x : M),
+      ((Submodule.mapQ P P f hP - 1) ^ m) (Submodule.Quotient.mk x) =
+        Submodule.Quotient.mk (((f - 1) ^ m) x) := fun m ↦ by
+    induction m with
+    | zero => intro x; rfl
+    | succ m ih =>
+      intro x
+      rw [pow_succ', pow_succ', Module.End.mul_apply, Module.End.mul_apply, ih x]
+      rfl
+  apply LinearMap.ext; intro q
+  rcases Submodule.Quotient.mk_surjective _ q with ⟨x, rfl⟩
+  rw [hpow k x, hk]; rfl
+
+/-- Direct sum `LinearMap.prodMap f g` of two unipotent endomorphisms is unipotent. -/
+theorem isUnipotent_prodMap {M N : Type*} [AddCommGroup M] [Module K M]
+    [AddCommGroup N] [Module K N] {f : Module.End K M} {g : Module.End K N}
+    (hf : IsUnipotent f) (hg : IsUnipotent g) : IsUnipotent (LinearMap.prodMap f g) := by
+  obtain ⟨N₁, hN₁⟩ := hf
+  obtain ⟨N₂, hN₂⟩ := hg
+  refine ⟨max N₁ N₂, ?_⟩
+  have hpow : ∀ t, (LinearMap.prodMap f g - 1 : Module.End K (M × N)) ^ t =
+      LinearMap.prodMap ((f - 1 : Module.End K M) ^ t) ((g - 1 : Module.End K N) ^ t) := fun t ↦ by
+    induction t with
+    | zero => apply LinearMap.ext; rintro ⟨x, y⟩; rfl
+    | succ t ih =>
+      rw [pow_succ, ih]; apply LinearMap.ext; rintro ⟨x, y⟩
+      simp [pow_succ, Module.End.mul_apply]
+  rw [hpow]
+  have h1 : (f - 1) ^ max N₁ N₂ = 0 := by
+    rw [← Nat.add_sub_of_le (le_max_left N₁ N₂), pow_add, hN₁, zero_mul]
+  have h2 : (g - 1) ^ max N₁ N₂ = 0 := by
+    rw [← Nat.add_sub_of_le (le_max_right N₁ N₂), pow_add, hN₂, zero_mul]
+  rw [h1, h2]; apply LinearMap.ext; rintro ⟨x, y⟩; rfl
+
+/-- Finite direct sum `LinearMap.piMap f` of unipotent endomorphisms is unipotent. -/
+theorem isUnipotent_piMap {ι : Type*} [Finite ι] {P : ι → Type*}
+    [∀ i, AddCommGroup (P i)] [∀ i, Module K (P i)]
+    (f : ∀ i, Module.End K (P i)) (hf : ∀ i, IsUnipotent (f i)) :
+    IsUnipotent (LinearMap.piMap f) := by
+  have : Fintype ι := Fintype.ofFinite ι
+  let N : ι → ℕ := fun i ↦ Classical.choose (hf i)
+  refine ⟨Finset.univ.sup N, ?_⟩
+  have hpow : ∀ t, (LinearMap.piMap f - 1 : Module.End K (∀ i, P i)) ^ t =
+      LinearMap.piMap fun i ↦ (f i - 1 : Module.End K (P i)) ^ t := fun t ↦ by
+    induction t with
+    | zero => apply LinearMap.ext; intro v; funext i; simp
+    | succ t ih =>
+      rw [pow_succ, ih]; apply LinearMap.ext; intro v; funext i
+      simp [pow_succ, Module.End.mul_apply]
+  rw [hpow]
+  apply LinearMap.ext; intro v; funext i
+  have hle : N i ≤ Finset.univ.sup N := Finset.le_sup (Finset.mem_univ i)
+  have hz : (f i - 1) ^ (Finset.univ.sup N) = 0 := by
+    rw [← Nat.add_sub_of_le hle, pow_add, Classical.choose_spec (hf i), zero_mul]
+  change ((f i - 1) ^ (Finset.univ.sup N)) (v i) = 0; rw [hz]; rfl
+
+end UnipotentHelpers
+
 section UnipotentCharP
 
 variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
@@ -445,6 +553,11 @@ theorem IsUnipotent.tensorMap {f : Module.End K M} {g : Module.End K N}
 theorem shift_pow_self (K : Type*) [Field K] (d : ℕ) : shift K d ^ d = 0 :=
   LinearMap.ext fun v ↦ funext fun i ↦ by rw [shift_pow_apply]; simp [show ¬ i.1 + d < d by omega]
 
+/-- Every power `k ≥ d` of the `d × d` shift matrix vanishes. -/
+theorem shift_pow_eq_zero_of_le (K : Type*) [Field K] {d k : ℕ} (h : d ≤ k) :
+    shift K d ^ k = 0 := by
+  rw [← Nat.add_sub_of_le h, pow_add, shift_pow_self, zero_mul]
+
 /-- `extMap 0 f = 1` for every endomorphism `f`. -/
 theorem extMap_zero (f : Module.End K M) : extMap 0 f = 1 := by
   apply exteriorPower.linearMap_ext
@@ -498,11 +611,43 @@ theorem extOdd_pow [FiniteDimensional K M] (f : Module.End K M) (k : ℕ) :
     change extMap r.1.1 (f ^ k) (extMap r.1.1 f (v r)) = extMap r.1.1 (f ^ k * f) (v r)
     rw [← Module.End.mul_apply, ← extMap_pow, ← pow_succ, extMap_pow, pow_succ]
 
+/-- Cast between exterior powers of equal degrees. -/
+noncomputable def extCast {r s : ℕ} (h : r = s) : (⋀[K]^r M) ≃ₗ[K] (⋀[K]^s M) :=
+  LinearEquiv.ofEq _ _ (congrArg (fun d ↦ ⋀[K]^d M) h)
+
+/-- `extCast` acts on alternating multilinear generators by `Fin.cast`. -/
+theorem extCast_ιMulti {r s : ℕ} (h : r = s) (f : Fin r → M) :
+    extCast h (exteriorPower.ιMulti K r f) = exteriorPower.ιMulti K s (f ∘ Fin.cast h.symm) := by
+  subst h; rfl
+
+/-- `extCast` intertwines `extMap`. -/
+theorem extCast_extMap (u : Module.End K M) {r s : ℕ} (h : r = s) (x : ⋀[K]^r M) :
+    extCast h (extMap r u x) = extMap s u (extCast h x) := by
+  subst h; rfl
+
 /-- Transporting `extMap` along a degree equality `a = b`. -/
 theorem extMap_ofEq {a b : ℕ} (h : a = b) (T : Module.End K M) (x : ⋀[K]^a M) :
     extMap b T (LinearEquiv.ofEq _ _ (congrArg (fun d ↦ ⋀[K]^d M) h) x) =
       LinearEquiv.ofEq _ _ (congrArg (fun d ↦ ⋀[K]^d M) h) (extMap a T x) := by
   subst h; rfl
+
+/-- Naturality of the exterior wedge product with respect to `extMap`. -/
+theorem extMap_wedge (u : Module.End K M) (r s : ℕ) (x : ⋀[K]^r M) (y : ⋀[K]^s M) :
+    extMap (r + s) u (exteriorPower.wedge K M r s x y) =
+      exteriorPower.wedge K M r s (extMap r u x) (extMap s u y) := by
+  have hEq : (exteriorPower.wedge K M r s).compr₂ (extMap (r + s) u) =
+      (exteriorPower.wedge K M r s).compl₁₂ (extMap r u) (extMap s u) := by
+    apply exteriorPower.linearMap_ext
+    apply AlternatingMap.ext; intro f
+    apply exteriorPower.linearMap_ext
+    apply AlternatingMap.ext; intro g
+    change extMap (r + s) u (exteriorPower.wedge K M r s
+      (exteriorPower.ιMulti K r f) (exteriorPower.ιMulti K s g)) =
+      exteriorPower.wedge K M r s (extMap r u (exteriorPower.ιMulti K r f))
+        (extMap s u (exteriorPower.ιMulti K s g))
+    simp only [exteriorPower.wedge_ιMulti, extMap, exteriorPower.map_apply_ιMulti]
+    congr 1; funext i; cases i using Fin.addCases <;> simp
+  exact LinearMap.congr_fun (LinearMap.congr_fun hEq x) y
 
 /-- Linear equivalence on `⋀[K]^r` induced by a linear equivalence `e : M ≃ₗ[K] N`. -/
 noncomputable def extMapLinearEquiv (r : ℕ) (e : M ≃ₗ[K] N) : (⋀[K]^r M) ≃ₗ[K] (⋀[K]^r N) :=

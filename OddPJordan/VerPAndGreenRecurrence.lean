@@ -2046,78 +2046,11 @@ variable {K M N : Type*} [Field K]
 variable [AddCommGroup M] [Module K M]
 variable [AddCommGroup N] [Module K N]
 
-private lemma isUnipotent_prodMap_aux {f : Module.End K M} {g : Module.End K N}
-    (hf : IsUnipotent f) (hg : IsUnipotent g) : IsUnipotent (LinearMap.prodMap f g) := by
-  obtain ⟨m, hm⟩ := hf
-  obtain ⟨n, hn⟩ := hg
-  refine ⟨max m n, ?_⟩
-  have hpow : ∀ (k : ℕ) (q : M × N), ((LinearMap.prodMap f g - 1) ^ k) q =
-      (((f - 1) ^ k) q.1, ((g - 1) ^ k) q.2) := fun k ↦ by
-    induction k with
-    | zero => intro q; rfl
-    | succ k ih =>
-      intro q
-      change ((LinearMap.prodMap f g - 1) ^ k) ((LinearMap.prodMap f g - 1) q) = _
-      rw [ih]
-      rfl
-  apply LinearMap.ext; intro q
-  rw [hpow]
-  have hm' : (f - 1) ^ max m n = 0 := by
-    calc (f - 1) ^ max m n = (f - 1) ^ (m + (max m n - m)) := by congr 1; omega
-      _ = 0 := by rw [pow_add, hm, zero_mul]
-  have hn' : (g - 1) ^ max m n = 0 := by
-    calc (g - 1) ^ max m n = (g - 1) ^ (n + (max m n - n)) := by congr 1; omega
-      _ = 0 := by rw [pow_add, hn, zero_mul]
-  simp [hm', hn']
-
-private lemma isUnipotent_piMap_aux {ι : Type*} [Finite ι] {Q : ι → Type*}
-    [∀ i, AddCommGroup (Q i)] [∀ i, Module K (Q i)]
-    (f : ∀ i, Module.End K (Q i)) (hf : ∀ i, IsUnipotent (f i)) :
-    IsUnipotent (LinearMap.piMap f) := by
-  have : Fintype ι := Fintype.ofFinite ι
-  choose n hn using hf
-  refine ⟨Finset.univ.sup n, ?_⟩
-  have hpow : ∀ (k : ℕ) (v : ∀ i, Q i) i, ((LinearMap.piMap f - 1) ^ k) v i =
-      ((f i - 1) ^ k) (v i) := fun k ↦ by
-    induction k with
-    | zero => intro v i; rfl
-    | succ k ih =>
-      intro v i
-      change ((LinearMap.piMap f - 1) ^ k) ((LinearMap.piMap f - 1) v) i = _
-      rw [ih]
-      rfl
-  apply LinearMap.ext; intro v; funext i
-  rw [hpow]
-  have hle : n i ≤ Finset.univ.sup n := Finset.le_sup (Finset.mem_univ i)
-  have h0 : (f i - 1) ^ Finset.univ.sup n = 0 := by
-    calc (f i - 1) ^ Finset.univ.sup n = (f i - 1) ^ (n i + (Finset.univ.sup n - n i)) := by
-          congr 1; omega
-      _ = 0 := by rw [pow_add, hn i, zero_mul]
-  simp [h0]
-
 private lemma bottomLayerMap_congr_diff [FiniteDimensional K M]
     {D₁ D₂ x : Module.End K M} (h : D₁ = D₂)
     (h₁ : Commute D₁ x) (h₂ : Commute D₂ x) (c d : ℕ) :
     blockCount (bottomLayerMap D₁ x h₁ c) d = blockCount (bottomLayerMap D₂ x h₂ c) d := by
   subst h; rfl
-
-private lemma blockCount_tensor_jordanBlock_one_right [FiniteDimensional K M]
-    (f : Module.End K M) (d : ℕ) :
-    blockCount (TensorProduct.map f (jordanBlock K 1)) d = blockCount f d := by
-  let e : (M ⊗[K] (Fin 1 → K)) ≃ₗ[K] M :=
-    (TensorProduct.congr (LinearEquiv.refl K M) (LinearEquiv.funUnique (Fin 1) K K)).trans
-      (TensorProduct.rid K M)
-  exact blockCount_conj' _ _ e (fun z ↦ by
-    induction z using TensorProduct.inductionOn with
-    | tmul m v =>
-      have hv : jordanBlock K 1 v = v := by funext i; fin_cases i; simp [jordanBlock, shift]
-      simp [e, hv]
-    | add x y hx hy => simp [map_add, hx, hy]) d
-
-private lemma blockCount_tensor_jordanBlock_one_left [FiniteDimensional K N]
-    (g : Module.End K N) (d : ℕ) :
-    blockCount (TensorProduct.map (jordanBlock K 1) g) d = blockCount g d := by
-  rw [blockCount_tensor_comm, blockCount_tensor_jordanBlock_one_right]
 
 private lemma pow_sub_one_eq_zero_of_le (p : ℕ) [Fact p.Prime] [CharP K p]
     {A : Type*} [AddCommGroup A] [Module K A] (f : Module.End K A) {a b : ℕ}
@@ -2286,7 +2219,7 @@ theorem hasParity_tensor_jordanBlock_cp (p : ℕ) [Fact p.Prime] [CharP K p]
             ⟨p, jordanBlock_tensor_pow_prime_eq_zero p hp.two_le (by omega)⟩
           have hunip_prod : IsUnipotent
               (LinearMap.prodMap (jordanBlock K (a + 1)) (jordanBlock K (a - 1))) :=
-            isUnipotent_prodMap_aux (isUnipotent_jordanBlock K (a + 1))
+            isUnipotent_prodMap (isUnipotent_jordanBlock K (a + 1))
               (isUnipotent_jordanBlock K (a - 1))
           have hpos_big : 0 < blockCount (TensorProduct.map (jordanBlock K 2)
               (TensorProduct.map (jordanBlock K a) (jordanBlock K b))) c := by
@@ -2371,7 +2304,7 @@ theorem sdim_tensor_jordanBlock_cp (p : ℕ) [Fact p.Prime] [CharP K p]
           fun d _ ↦ hcongr d
         rw [sdim_eq_of_sameModIp p
             ⟨p, jordanBlock_tensor_pow_prime_eq_zero p hp.two_le hmp⟩
-            (isUnipotent_prodMap_aux (isUnipotent_jordanBlock K (m + 1))
+            (isUnipotent_prodMap (isUnipotent_jordanBlock K (m + 1))
               (isUnipotent_jordanBlock K (m - 1)))
             hsm,
           sdim_prodMap p (isUnipotent_jordanBlock K (m + 1)) (isUnipotent_jordanBlock K (m - 1)),
@@ -2440,7 +2373,7 @@ theorem sdim_tensor_jordanBlock_cp (p : ℕ) [Fact p.Prime] [CharP K p]
             ⟨p, jordanBlock_tensor_pow_prime_eq_zero p (by omega) hbp⟩
           have hunip_prod : IsUnipotent
               (LinearMap.prodMap (jordanBlock K a) (jordanBlock K (r - 1))) :=
-            isUnipotent_prodMap_aux (isUnipotent_jordanBlock K a)
+            isUnipotent_prodMap (isUnipotent_jordanBlock K a)
               (isUnipotent_jordanBlock K (r - 1))
           have hcongr_2r : ∀ d,
               blockCount (TensorProduct.map (jordanBlock K 2) (jordanBlock K r)) d =
@@ -2484,7 +2417,7 @@ theorem sdim_tensor_jordanBlock_cp (p : ℕ) [Fact p.Prime] [CharP K p]
                 blockCount_tensor_congr hunip_2r hunip_prod (isUnipotent_jordanBlock K b)
                   (isUnipotent_jordanBlock K b) hcongr_2r (fun _ ↦ rfl) d,
                 blockCount_tensor_prodMap_left, blockCount_prodMap]
-            rw [sdim_eq_of_sameModIp p hunip_big (isUnipotent_prodMap_aux hunip_ab hunip_rm1b) hsm,
+            rw [sdim_eq_of_sameModIp p hunip_big (isUnipotent_prodMap hunip_ab hunip_rm1b) hsm,
               sdim_prodMap p hunip_ab hunip_rm1b]
           have hright_eq : sdim p (TensorProduct.map (jordanBlock K 2)
               (TensorProduct.map (jordanBlock K r) (jordanBlock K b))) =
@@ -2510,7 +2443,7 @@ theorem sdim_tensor_jordanBlock_cp (p : ℕ) [Fact p.Prime] [CharP K p]
                 blockCount_tensor_piMap_right, blockCount_piMap]
             have hunip_pi : IsUnipotent (LinearMap.piMap fun j : Fin k ↦
                 TensorProduct.map (jordanBlock K 2) (jordanBlock K (m j))) :=
-              isUnipotent_piMap_aux _ fun j ↦
+              isUnipotent_piMap _ fun j ↦
                 ⟨p, jordanBlock_tensor_pow_prime_eq_zero p hp.two_le (hm_le j)⟩
             have hpi_two := sdim_piMap (K := K) p
               (fun j : Fin k ↦ TensorProduct.map (jordanBlock K 2) (jordanBlock K (m j)))
@@ -2764,7 +2697,7 @@ theorem sdim_tensorMap (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : p ≠ 2)
         have hunip_fg : IsUnipotent (TensorProduct.map f g) := ⟨p, hfg_p⟩
         have hunip_pi : IsUnipotent (LinearMap.piMap fun ij : Fin kA × Fin kB ↦
             TensorProduct.map (jordanBlock K (a ij.1)) (jordanBlock K (b ij.2))) :=
-          isUnipotent_piMap_aux _ fun ij ↦
+          isUnipotent_piMap _ fun ij ↦
             ⟨p, jordanBlock_tensor_pow_prime_eq_zero p (ha_le ij.1) (hb_le ij.2)⟩
         have hpiAB := sdim_piMap (K := K) p
           (fun ij : Fin kA × Fin kB ↦
