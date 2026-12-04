@@ -8,8 +8,9 @@ set_option linter.style.header false
 /-!
 # Non-Vacuity and Sanity Checks for `OddPJordan`
 
-Concrete instantiations over `ZMod 3`, `ZMod 5`, and `ZMod 7` demonstrating that the hypotheses of
-every major formalized theorem in `OddPJordan.Statements` are jointly satisfiable and non-vacuous.
+Concrete instantiations over `ZMod 2`, `ZMod 3`, `ZMod 5`, `ZMod 7`, `ℤ`, and `ℚ` demonstrating
+that the hypotheses of every cataloged theorem in `OddPJordan.Statements` are jointly satisfiable
+and non-vacuous.
 -/
 
 @[expose] public section
@@ -31,7 +32,50 @@ private lemma jordanBlock_four_sub_one_pow_nine :
     (jordanBlock (ZMod 3) 4 - 1) ^ (3 * 3 ^ 1) = 0 := by
   rw [jordanBlock_sub_one, show 3 * 3 ^ 1 = 4 + 5 by rfl, pow_add, shift_pow_self, zero_mul]
 
-/-- **Layer-functor, Lemma Z, and `Δ`-adic layer witnesses** over `𝔽_3`. -/
+private lemma jordanBlock_three_inIp : InIp 3 (jordanBlock (ZMod 3) 3) := by
+  intro c hc
+  rw [blockCount_jordanBlock (ZMod 3) (by decide : 0 < 3) c]
+  have hne : c ≠ 3 := by rintro rfl; exact hc (dvd_refl 3)
+  simp [hne]
+
+private lemma shift_pow_ge_zero_aux (d k : ℕ) (h : d ≤ k) : shift (ZMod 3) d ^ k = 0 := by
+  rw [← Nat.add_sub_of_le h, pow_add, shift_pow_self, zero_mul]
+
+private lemma shift_two_pow_three : shift (ZMod 3) 2 ^ 3 = 0 :=
+  shift_pow_ge_zero_aux 2 3 (by decide)
+
+private lemma hasParity_J2_char3 : HasParity 3 (jordanBlock (ZMod 3) 2) 0 := by
+  intro c hc hne
+  rw [blockCount_jordanBlock (ZMod 3) (by decide : 0 < 2) c] at hne
+  have h2 : c = 2 := by by_contra h; simp [h] at hne
+  subst h2; decide
+
+private lemma hasParity_J4_char3 : HasParity 3 (jordanBlock (ZMod 3) 4) 0 := by
+  intro c hc hne
+  rw [blockCount_jordanBlock (ZMod 3) (by decide : 0 < 4) c] at hne
+  have h4 : c = 4 := by by_contra h; simp [h] at hne
+  subst h4; decide
+
+private lemma shift_two_inRad :
+    IsInRad 3 (shift (ZMod 3) 2) (shift (ZMod 3) 2) (shift (ZMod 3) 2) := by
+  refine ⟨fun _ ↦ rfl, fun c _ _ ↦ ?_⟩
+  apply LinearMap.ext
+  intro q
+  refine Submodule.Quotient.induction_on _ q fun v ↦ ?_
+  rw [bottomLayerHom_mkQ, LinearMap.zero_apply]
+  have hv0 : shift (ZMod 3) 2 v.1 = 0 := LinearMap.mem_ker.mp v.2.1
+  have h0 : (⟨shift (ZMod 3) 2 v.1,
+      mapsTo_ker_inf_range_pow_hom (shift (ZMod 3) 2) (fun _ ↦ rfl) (c - 1) ⟨v.1, v.2, rfl⟩⟩ :
+      layerNum (shift (ZMod 3) 2) c) = 0 := Subtype.ext hv0
+  rw [h0, Submodule.Quotient.mk_zero]
+
+private lemma shift_two_ne_zero : shift (ZMod 3) 2 ≠ 0 := by
+  intro h
+  have h1 := congrArg (fun f : Module.End (ZMod 3) (Fin 2 → ZMod 3) ↦ f (Pi.single 1 1) 0) h
+  simp [shift] at h1
+
+/-- **Layer-functor, `Ver_p` tensor/negligibility, `p`-splitting, non-determination, Lemma Z, and
+`Δ`-adic layer witnesses** over `𝔽_3`. -/
 theorem sanity_layerFunctors :
     finrank (ZMod 3) (BottomLayer (jordanBlock (ZMod 3) 2 - 1) 2) = 1 ∧
     blockCount (deltaLayerMap 3 (jordanBlock (ZMod 3) 4) 1) 1 = 1 ∧
@@ -41,7 +85,11 @@ theorem sanity_layerFunctors :
       (TensorProduct.map (jordanBlock (ZMod 3) 2) (jordanBlock (ZMod 3) 2) - 1)
       (TensorProduct.map (jordanBlock (ZMod 3) 2) (jordanBlock (ZMod 3) 2) - 1)
       (TensorProduct.map (shift (ZMod 3) 2) LinearMap.id)
-      (shift2_tensor_intertwine (jordanBlock (ZMod 3) 2)) 1 = 0 := by
+      (shift2_tensor_intertwine (jordanBlock (ZMod 3) 2)) 1 = 0 ∧
+    ¬ SameModIp 3 (jordanBlock (ZMod 3) 4)
+      (LinearMap.prodMap (jordanBlock (ZMod 3) 8) (jordanBlock (ZMod 3) 2)) ∧
+    IsNegligible (shift (ZMod 3) 2) (shift (ZMod 3) 2) (shift (ZMod 3) 2) ∧
+    HasParity 3 (TensorProduct.map (jordanBlock (ZMod 3) 2) (jordanBlock (ZMod 3) 4)) 1 := by
   have hfin : finrank (ZMod 3) (BottomLayer (jordanBlock (ZMod 3) 2 - 1) 2) = 1 := by
     rw [finrank_bottomLayer_eq_blockCount _ (by decide),
       blockCount_jordanBlock (ZMod 3) (by decide : 0 < 2) 2]
@@ -50,21 +98,49 @@ theorem sanity_layerFunctors :
     rw [deltaLayer_blockCount (K := ZMod 3) 3 (isUnipotent_jordanBlock (ZMod 3) 4) 1
       le_rfl (by decide), blockCount_jordanBlock (ZMod 3) (by decide : 0 < 4) 4]
     simp
-  have hIp3 : InIp 3 (jordanBlock (ZMod 3) 3) := by
-    intro c hc
-    rw [blockCount_jordanBlock (ZMod 3) (by decide : 0 < 3) c]
-    have hne : c ≠ 3 := by rintro rfl; exact hc (dvd_refl 3)
-    simp [hne]
+  have hIp3 : InIp 3 (jordanBlock (ZMod 3) 3) := jordanBlock_three_inIp
   have hdel3 := (inIp_iff_deltaLayer_free (K := ZMod 3) 3
     (isUnipotent_jordanBlock (ZMod 3) 3)).mp hIp3
+  have _ := blockCount_bottomLayerMap_eq_sum (K := ZMod 3) 3
+    (isUnipotent_jordanBlock (ZMod 3) 4) 1 1 1 (by rw [Module.finrank_fin_fun])
+  have _ := blockCount_bottomLayerMap_lt (K := ZMod 3) 3 (i := 1)
+    jordanBlock_four_sub_one_pow_nine (c := 1) (β := 1) le_rfl (by decide) le_rfl (by decide)
+  have _ := sameModIp_of_bottomLayer_sameModIp (K := ZMod 3) 3 (i := 1) le_rfl
+    jordanBlock_four_sub_one_pow_nine jordanBlock_four_sub_one_pow_nine
+    (fun _ _ _ _ _ ↦ rfl)
   have _ := sdim_eq_sum_bottomLayer (K := ZMod 3) 3 (by decide) (i := 1) le_rfl
     jordanBlock_four_sub_one_pow_nine
   have _ := layer_parity_criterion (K := ZMod 3) 3 (by decide) (i := 1) le_rfl
     jordanBlock_four_sub_one_pow_nine 0
   have _ := square_zero_layer_readoff (K := ZMod 3) 3 1 (u := jordanBlock (ZMod 3) 2)
     (by rw [pow_one, jordanBlock_two_pow_three, sub_self, zero_pow (by decide)])
+  have hneg : IsNegligible (shift (ZMod 3) 2) (shift (ZMod 3) 2) (shift (ZMod 3) 2) :=
+    (isNegligible_iff_bottomLayerHom_zero (K := ZMod 3) 3
+      shift_two_pow_three shift_two_pow_three (f := shift (ZMod 3) 2) (fun _ ↦ rfl)).mpr
+      (fun c hc1 hcp ↦ shift_two_inRad.2 c hc1 (by omega))
+  have _ := isNegligible_tensor_right (K := ZMod 3) 3 shift_two_pow_three hneg
+  have _ := isNegligible_tensor_left (K := ZMod 3) 3 shift_two_pow_three hneg
+  have _ := exists_pSplit_equiv (K := ZMod 3) 3 shift_two_pow_three
+  have hcomm2 : Commute (shift (ZMod 3) 2) (jordanBlock (ZMod 3) 2) := by
+    rw [← jordanBlock_sub_one]; exact Commute.sub_left (Commute.refl _) (Commute.one_left _)
+  have _ := blockCount_bottomLayerMap_tensor (K := ZMod 3) 3
+    shift_two_pow_three shift_two_pow_three hcomm2 hcomm2 (c := 1) le_rfl (by decide) 1
+  have hten := hasParity_tensor_unconditional (K := ZMod 3) 3 (by decide)
+    (isUnipotent_jordanBlock (ZMod 3) 2) (isUnipotent_jordanBlock (ZMod 3) 4)
+    hasParity_J2_char3 hasParity_J4_char3
+  have _ := blockCount_tensor_jordanBlock_prime_pow (K := ZMod 3) 3 1
+    (g := jordanBlock (ZMod 3) 2) (by simpa [pow_one] using jordanBlock_two_pow_three) 3
+  have _ := blockCount_tensor_jordanBlock_sub_one (K := ZMod 3) 3 (i := 1) (b := 2)
+    le_rfl (by decide) (by decide) 1
+  have _ := blockCount_tensor_jordanBlock_add_one_le (K := ZMod 3) 3 (i := 1) (b := 2)
+    (by decide) (by decide) 5
+  have _ := bottomLayer_chain_ambiguity (K := ZMod 3) 3 (i := 1) (b := 1)
+    le_rfl le_rfl (by decide) (by decide)
+  have _ := blockCount_h0LayerMap_jordanBlock (K := ZMod 3) 3 (i := 1) (a := 1) (b := 1)
+    (by decide) (by decide) 3
   have hz := (lemmaZ (K := ZMod 3) 3 jordanBlock_two_pow_three (k := 1) le_rfl (by decide)).2.2
-  exact ⟨hfin, hdel, hIp3, hdel3, hz⟩
+  have hnd := (barrier_layers_lt_p_not_determining (K := ZMod 3)).2.2.2
+  exact ⟨hfin, hdel, hIp3, hdel3, hz, hnd, hneg, by simpa using hten⟩
 
 /-- **Kouwenhoven `(K2)` witnesses** over `𝔽_3` (`J_4`) and `𝔽_5` (`J_6`). -/
 theorem sanity_K2 :
@@ -76,8 +152,8 @@ theorem sanity_K2 :
   have hk5 := kouwenhoven_K2 (K := ZMod 5) 5 1 2
   exact ⟨hk3.1, by simpa using hk3.2.1 1 le_rfl (by decide), hk5.1⟩
 
-/-- **Heller shift, Kouwenhoven `(K1)`, and unconditional Theorem 1 witnesses** over `𝔽_3` and
-`𝔽_5`. -/
+/-- **Heller shift, Kouwenhoven `(K1)` (including Lemmas 1–2 and char-2 counterexample), Nam–Oh
+Lemma 4.7, Theorem 1, and B11 Cor. 3.2 witnesses** over `𝔽_2`, `𝔽_3`, and `𝔽_5`. -/
 theorem sanity_K1_and_theorem1 :
     blockCount (extMap 1 (jordanBlock (ZMod 3) 2)) 1 =
       blockCount (extMap 0 (jordanBlock (ZMod 3) 2)) 2 ∧
@@ -86,16 +162,74 @@ theorem sanity_K1_and_theorem1 :
     HasParity 3 (extMap 3 (jordanBlock (ZMod 3) 8)) 0 ∧
     HasParity 3 (extMap 3 (jordanBlock (ZMod 3) 10)) 0 ∧
     ¬ SameModIp 3 (extEven (jordanBlock (ZMod 3) 2)) (extOdd (jordanBlock (ZMod 3) 2)) ∧
-    ¬ SameModIp 5 (extEven (jordanBlock (ZMod 5) 6)) (extOdd (jordanBlock (ZMod 5) 6)) := by
+    ¬ SameModIp 5 (extEven (jordanBlock (ZMod 5) 6)) (extOdd (jordanBlock (ZMod 5) 6)) ∧
+    q7GenSubspace 3 (jordanBlock (ZMod 3) (3 ^ 2 - 1)) 3 < ⊤ ∧
+    q7GenSubspace 5 (jordanBlock (ZMod 5) (5 ^ 2 - 1)) 5 < ⊤ ∧
+    blockCount (extMap 2 (jordanBlock (ZMod 2) 3)) 3 = 1 := by
+  let ι13 : (Fin 1 → ZMod 3) →ₗ[ZMod 3] (Fin 3 → ZMod 3) :=
+    LinearMap.single (ZMod 3) (fun _ : Fin 3 ↦ ZMod 3) 0 ∘ₗ LinearMap.proj 0
+  let π32 : (Fin 3 → ZMod 3) →ₗ[ZMod 3] (Fin 2 → ZMod 3) :=
+    LinearMap.pi fun i : Fin 2 ↦ LinearMap.proj i.succ
+  have hι_inj : Function.Injective ι13 := fun x y hxy ↦ by
+    ext i; fin_cases i
+    have := congrFun hxy 0
+    simpa [ι13] using this
+  have hπ_surj : Function.Surjective π32 := fun y ↦ by
+    refine ⟨Fin.cons 0 y, ?_⟩
+    ext i; simp [π32]
+  have hexact : LinearMap.range ι13 = LinearMap.ker π32 := by
+    ext v
+    simp only [LinearMap.mem_range, LinearMap.mem_ker, ι13, π32, LinearMap.comp_apply,
+      LinearMap.proj_apply, LinearMap.single_apply]
+    constructor
+    · rintro ⟨x, rfl⟩; ext i; simp [Fin.succ_ne_zero]
+    · intro hv
+      refine ⟨fun _ ↦ v 0, ?_⟩
+      ext j
+      refine Fin.cases (by simp) (fun i ↦ ?_) j
+      have hi := congrFun hv i
+      simpa [Fin.succ_ne_zero] using hi.symm
+  have hι_map : ∀ a, ι13 (jordanBlock (ZMod 3) 1 a) = jordanBlock (ZMod 3) 3 (ι13 a) := by
+    intro a; ext j
+    fin_cases j <;> simp [ι13, jordanBlock, shift]
+  have hπ_map : ∀ x, π32 (jordanBlock (ZMod 3) 3 x) = jordanBlock (ZMod 3) 2 (π32 x) := by
+    intro x; ext i
+    fin_cases i <;> simp [π32, jordanBlock, shift]
+  have hfree3 : ∀ c, c ≠ 3 → blockCount (jordanBlock (ZMod 3) 3) c = 0 := fun c hc ↦ by
+    rw [blockCount_jordanBlock (ZMod 3) (by decide : 0 < 3) c]; simp [hc]
+  have _ := heller_shift_blockCount ι13 π32 hι_inj hπ_surj hexact hι_map hπ_map
+    (by rw [jordanBlock_sub_one]; exact shift_pow_self (ZMod 3) 3) hfree3
   have hhs := heller_shift_extMap_jordanBlock_sub_one (K := ZMod 3) 3 1 1 (by decide)
     (j := 1) le_rfl (by decide)
+  have _ := k1_lemma1 (K := ZMod 3) 3 (by decide) 2 (by decide) 1
+  have hP2 : ∀ c, c ≠ 1 → c ≠ 3 →
+      blockCount (jordanBlock (ZMod 3) 2 ^ (3 ^ (2 - 1))) c = 0 := by
+    intro c hc1 _
+    rw [show 3 ^ (2 - 1) = 3 by decide, jordanBlock_two_pow_three]
+    have hrk : ∀ k, 1 ≤ k →
+        rankSeq (1 : Module.End (ZMod 3) (Fin 2 → ZMod 3)) k = 0 := fun k hk ↦ by
+      rw [rankSeq, sub_self, zero_pow (by omega), LinearMap.range_zero, finrank_bot]
+    cases c with
+    | zero => simp [blockCount]
+    | succ c =>
+      cases c with
+      | zero => omega
+      | succ c' =>
+        simp only [blockCount, Nat.add_sub_cancel]
+        rw [hrk (c' + 1) (by omega), hrk (c' + 2) (by omega), hrk (c' + 3) (by omega)]
+  have _ := k1_lemma2 (K := ZMod 3) 3 (by decide) 2 (by decide) (jordanBlock (ZMod 3) 2)
+    (by rw [jordanBlock_sub_one]; exact shift_pow_ge_zero_aux 2 9 (by decide)) hP2
   have hk1 := kouwenhoven_K1 (K := ZMod 3) 3 (by decide) 2 (by decide) 1
   have ht1s := theorem1_sub_one (K := ZMod 3) 3 (by decide) 2 3
-  have ht1a := theorem1_add_one (K := ZMod 3) 3 (by decide) 2 (by decide) 3
+  have ht1a := theorem1_add_one (K := ZMod 3) 3 (by decide) 2 3
   rw [show ((3 + 1 : ℕ) : ZMod 2) = 0 by decide] at ht1s ht1a
   have hsep3 := (theorem1_sub_one_half_spin_sep (K := ZMod 3) 3 (by decide) 1).2.2
-  have hsep5 := (theorem1_add_one_half_spin_sep (K := ZMod 5) 5 (by decide) 1 le_rfl).2.2
-  exact ⟨hhs, hk1.2.1 2 (by decide) (by decide), ht1s, ht1a, hsep3, hsep5⟩
+  have hsep5 := (theorem1_add_one_half_spin_sep (K := ZMod 5) 5 (by decide) 1).2.2
+  have _ := nam_oh_lemma47 (K := ZMod 3) 3 (by decide) 2 (by decide) 1 (r := 1) (by decide)
+  have hb11_3 := (barrier_B11_cor32_all_odd_p (K := ZMod 3) 3 (by decide)).2.2.1
+  have hb11_5 := (barrier_B11_cor32_all_odd_p (K := ZMod 5) 5 (by decide)).2.2.1
+  have hp2 := (k1_p2_counterexample (K := ZMod 2)).1
+  exact ⟨hhs, hk1.2.1 2 (by decide) (by decide), ht1s, ht1a, hsep3, hsep5, hb11_3, hb11_5, hp2⟩
 
 /-- **Boolean rank fact and Theorem 2 (`Ten_{C_p}^{C_{p²}}(J_2)`) witnesses** over `𝔽_3`, `𝔽_5`,
 and `𝔽_7`. -/
@@ -104,15 +238,17 @@ theorem sanity_theorem2 :
     Function.Surjective (boolMulHomog (ZMod 5) 5 1 2) ∧
     SameModIp 3 (tenJ2Op (ZMod 3) 3) (jordanBlock (ZMod 3) 8) ∧
     SameModIp 5 (tenJ2Op (ZMod 5) 5) (jordanBlock (ZMod 5) 22) ∧
-    SameModIp 7 (tenJ2Op (ZMod 7) 7) (jordanBlock (ZMod 7) 44) :=
+    SameModIp 7 (tenJ2Op (ZMod 7) 7) (jordanBlock (ZMod 7) 44) ∧
+    blockCount (tenJ2Op (ZMod 3) 3) 8 = 1 :=
   ⟨boolean_rank_inj (K := ZMod 5) 5 (a := 1) (j := 2) (by decide) (by decide),
     boolean_rank_surj (K := ZMod 5) 5 (a := 1) (j := 2) (by decide) (by decide) (by decide),
     theorem2_ten_J2 (K := ZMod 3) 3 (by decide),
     theorem2_ten_J2 (K := ZMod 5) 5 (by decide),
-    theorem2_ten_J2 (K := ZMod 7) 7 (by decide)⟩
+    theorem2_ten_J2 (K := ZMod 7) 7 (by decide),
+    by simpa using theorem2_ten_J2_blockCount (K := ZMod 3) 3 (by decide) 8 (by decide)⟩
 
-/-- **Tensor induction, Ten–Heller Lemma, and Theorem T (Theorem 5) witnesses** over `𝔽_3` and
-`𝔽_5`. -/
+/-- **Cyclic induction, twisted cyclic operators, Tensor induction, Ten–Heller Lemma, and Theorem T
+(Theorem 5) witnesses** over `𝔽_3` and `𝔽_5`. -/
 theorem sanity_tenHeller_and_theoremT :
     SameModIp 3 (tenOp (ZMod 3) 3 (jordanBlock (ZMod 3) 2)) (jordanBlock (ZMod 3) 8) ∧
     SameModIp 5 (tenOp (ZMod 5) 5 (jordanBlock (ZMod 5) 4)) (jordanBlock (ZMod 5) 24) ∧
@@ -120,21 +256,73 @@ theorem sanity_tenHeller_and_theoremT :
       (LinearMap.prodMap (jordanBlock (ZMod 3) 26) (jordanBlock (ZMod 3) 8)) ∧
     SameModIp 5 (tenOp (ZMod 5) 5 (jordanBlock (ZMod 5) 6))
       (LinearMap.prodMap (jordanBlock (ZMod 5) 122) (jordanBlock (ZMod 5) 24)) ∧
-    blockCount (tenOp (ZMod 3) 3 (jordanBlock (ZMod 3) 4)) 5 = 0 := by
-  have hinf := tenOp_inflation (K := ZMod 3) 3 (k := 1) (h := jordanBlock (ZMod 3) 3)
+    blockCount (tenOp (ZMod 3) 3 (jordanBlock (ZMod 3) 4)) 5 = 0 ∧
+    blockCount (tenOp (ZMod 3) 3 (jordanBlock (ZMod 3) 2)) 8 = 1 := by
+  have _ := blockCount_cyclicIndOp (K := ZMod 3) 3 (isUnipotent_jordanBlock (ZMod 3) 2)
+  have _ := inIp_of_cyclic_pieces (K := ZMod 3) 3
+    (u := cyclicIndOp (ZMod 3) 3 (jordanBlock (ZMod 3) 2))
+    (isUnipotent_jordanBlock (ZMod 3) 2) (LinearEquiv.refl _ _) (fun _ ↦ rfl)
+  let A2 : Fin 3 → Module.End (ZMod 3) (Fin 2 → ZMod 3) := fun _ ↦ jordanBlock (ZMod 3) 2
+  let A2i : Fin 3 → Module.End (ZMod 3) (Fin 2 → ZMod 3) := fun _ ↦ jordanBlock (ZMod 3) 2 ^ 2
+  have hAI : ∀ i, A2 i * A2i i = 1 := fun _ ↦ by
+    change jordanBlock (ZMod 3) 2 * jordanBlock (ZMod 3) 2 ^ 2 = 1
+    rw [← pow_succ', jordanBlock_two_pow_three]
+  have hIA : ∀ i, A2i i * A2 i = 1 := fun _ ↦ by
+    change jordanBlock (ZMod 3) 2 ^ 2 * jordanBlock (ZMod 3) 2 = 1
+    rw [← pow_succ, jordanBlock_two_pow_three]
+  obtain ⟨eTw, heTw⟩ := twistedCyclicOp_conj_cyclicIndOp (K := ZMod 3) 3 A2 A2i hAI hIA
+  have htw_unip : IsUnipotent (twistedCyclicOp (ZMod 3) 3 A2) := by
+    have hmon_eq : A2 ⟨0, by decide⟩ * prefixProd A2 (3 - 1) (by decide) = 1 := by
+      change jordanBlock (ZMod 3) 2 * (jordanBlock (ZMod 3) 2 * (jordanBlock (ZMod 3) 2 * 1)) = 1
+      rw [mul_one, ← pow_two, ← pow_succ', jordanBlock_two_pow_three]
+    have hpow3 : cyclicIndOp (ZMod 3) 3
+        (A2 ⟨0, by decide⟩ * prefixProd A2 (3 - 1) (by decide)) ^ 3 = 1 := by
+      rw [hmon_eq]
+      apply LinearMap.ext; intro v; funext i
+      rw [pow_succ', pow_succ', pow_one, Module.End.mul_apply, Module.End.mul_apply,
+        Module.End.one_apply]
+      fin_cases i <;> simp [cyclicIndOp]
+    have hcyc3 : (cyclicIndOp (ZMod 3) 3
+        (A2 ⟨0, by decide⟩ * prefixProd A2 (3 - 1) (by decide)) - 1) ^ 3 = 0 := by
+      have h3 := sub_one_pow_prime_pow (K := ZMod 3) 3
+        (cyclicIndOp (ZMod 3) 3 (A2 ⟨0, by decide⟩ * prefixProd A2 (3 - 1) (by decide))) 1
+      rw [pow_one] at h3
+      rw [h3, hpow3, sub_self]
+    refine ⟨3, ?_⟩
+    have hstep : ∀ n (v : Fin 3 → Fin 2 → ZMod 3),
+        (((twistedCyclicOp (ZMod 3) 3 A2 - 1 : Module.End (ZMod 3) _) ^ n) :
+          Module.End (ZMod 3) _) v =
+        eTw.symm ((((cyclicIndOp (ZMod 3) 3
+          (A2 ⟨0, by decide⟩ * prefixProd A2 (3 - 1) (by decide)) - 1 :
+          Module.End (ZMod 3) _) ^ n) : Module.End (ZMod 3) _) (eTw v)) := by
+      intro n
+      induction n with
+      | zero => intro v; simp
+      | succ n ih =>
+        intro v
+        rw [pow_succ, Module.End.mul_apply, ih, pow_succ, Module.End.mul_apply]
+        congr 2
+        simp only [LinearMap.sub_apply, Module.End.one_apply, map_sub, heTw]
+    apply LinearMap.ext; intro v
+    rw [hstep 3 v, hcyc3]; simp
+  have _ := inIp_of_twistedCyclicOp (K := ZMod 3) 3 htw_unip A2 (LinearEquiv.refl _ _) (fun _ ↦ rfl)
+  have _ := tenOp_inflation (K := ZMod 3) 3 (k := 1) (h := jordanBlock (ZMod 3) 3)
     (by rw [pow_one, jordanBlock_sub_one]; exact shift_pow_self (ZMod 3) 3)
-  have _ := hinf
   have _ := tenOp_jordanBlock_prime_pow_free (K := ZMod 3) 3 (i := 1) le_rfl 1 (by decide)
+  have hth_bc := tenHeller_J_sub_one_blockCount (K := ZMod 3) 3 (by decide) (i := 1) le_rfl 8
+    (by decide)
   exact ⟨tenOp_jordanBlock_two_sameModIp (K := ZMod 3) 3 (by decide),
     tenHeller_J_sub_one (K := ZMod 5) 5 (by decide) (i := 1) le_rfl,
     theoremT (K := ZMod 3) 3 (by decide) (i := 1) le_rfl,
     theoremT (K := ZMod 5) 5 (by decide) (i := 1) le_rfl,
-    theoremT_even_parity (K := ZMod 3) 3 (by decide) (i := 1) le_rfl 5 (by decide) (by decide)⟩
+    theoremT_even_parity (K := ZMod 3) 3 (by decide) (i := 1) le_rfl 5 (by decide) (by decide),
+    by simpa using hth_bc⟩
 
-/-- **Lucas closure, `J_1`-quotient algebra, and graded `Ten`/`Λ` witnesses** over `𝔽_3` and
-`𝔽_5`. -/
+/-- **Lucas closure (non-vacuous at `d = 6, p = 3` and genuine parity sets), explicit wedge retract,
+`J_1`-quotient Poincaré duality algebra, and graded `Ten`/`Λ` witnesses** over `𝔽_3` and `𝔽_5`. -/
 theorem sanity_lucas_j1_and_tenExt :
     InIp 3 (TensorProduct.map (jordanBlock (ZMod 3) 2) (jordanBlock (ZMod 3) 3)) ∧
+    InIp 3 (TensorProduct.map (jordanBlock (ZMod 3) 3) (jordanBlock (ZMod 3) 2)) ∧
     blockCount (extMap 3 (jordanBlock (ZMod 5) 4)) 2 ≤
       blockCount (TensorProduct.map (extMap 1 (jordanBlock (ZMod 5) 4))
         (extMap 2 (jordanBlock (ZMod 5) 4))) 2 ∧
@@ -146,20 +334,183 @@ theorem sanity_lucas_j1_and_tenExt :
     InIp 3 (tenOp (ZMod 3) 3 (curryIndOp 3 (jordanBlock (ZMod 3) 2))) ∧
     InIp 3 (extMap 2 (jordanBlock (ZMod 3) 6)) ∧
     SameModIp 3 (extMap 3 (jordanBlock (ZMod 3) 6))
-      (tenOp (ZMod 3) 3 (extMapBasisOp 1 (jordanBlock (ZMod 3) 2))) := by
-  have hIp3 : InIp 3 (jordanBlock (ZMod 3) 3) := by
-    intro c hc
-    rw [blockCount_jordanBlock (ZMod 3) (by decide : 0 < 3) c]
-    have hne : c ≠ 3 := by rintro rfl; exact hc (dvd_refl 3)
-    simp [hne]
-  have _ := lucas_parity_closure_lt_two_mul 5 (d := 8) (by decide) Set.univ
-    (fun _ _ _ ↦ trivial) (fun _ _ _ ↦ trivial) (fun _ _ _ _ _ _ _ ↦ trivial)
+      (tenOp (ZMod 3) 3 (extMapBasisOp 1 (jordanBlock (ZMod 3) 2))) ∧
+    HasParity 3 (extMap 6 (jordanBlock (ZMod 3) 6)) ((6 + 1 : ℕ) : ZMod 2) := by
+  have hIp3 : InIp 3 (jordanBlock (ZMod 3) 3) := jordanBlock_three_inIp
+  have _ := wedge_retract_of_choose_ne_zero (jordanBlock (ZMod 5) 4) (a := 3) (b := 1)
+    (by decide) (by decide)
+  have hlaw3 := tensorParityLaw_unconditional (K := ZMod 3) 3 (by decide)
+  have hlaw5 := tensorParityLaw_unconditional (K := ZMod 5) 5 (by decide)
+  have _ := hasParity_tensor_of_tensorParityLaw (K := ZMod 3) 3 hlaw3
+    (isUnipotent_jordanBlock (ZMod 3) 2) (isUnipotent_jordanBlock (ZMod 3) 4)
+    hasParity_J2_char3 hasParity_J4_char3
+  have hlow6 : ∀ r, r < 3 → r ≤ finrank (ZMod 3) (Fin 6 → ZMod 3) →
+      HasParity 3 (extMap r (jordanBlock (ZMod 3) 6)) ((r + 1 : ℕ) : ZMod 2) :=
+    fun r hr _ ↦ by
+      have h := solve_prop64 (K := ZMod 3) 3 (by decide) (d := 6) (by decide) hr
+      have heq : ((r * (6 - 1) + 1 : ℕ) : ZMod 2) = ((r + 1 : ℕ) : ZMod 2) := by
+        change ((r * 5 + 1 : ℕ) : ZMod 2) = ((r + 1 : ℕ) : ZMod 2)
+        push_cast; rw [show (5 : ZMod 2) = 1 by decide]; ring
+      rwa [heq] at h
+  have hb6 : ∀ j, 1 ≤ j → 2 * 3 ^ j ≤ finrank (ZMod 3) (Fin 6 → ZMod 3) →
+      HasParity 3 (extMap (3 ^ j) (jordanBlock (ZMod 3) 6)) 0 := fun j hj hle ↦ by
+    rw [Module.finrank_fin_fun] at hle
+    have hj1 : j = 1 := by
+      by_contra hne
+      have h2 : 2 ≤ j := by omega
+      have : 3 ^ 2 ≤ 3 ^ j := Nat.pow_le_pow_right (by decide) h2
+      omega
+    subst hj1
+    have h3 := theorem3_prime_pow_mul (K := ZMod 3) 3 (by decide) (e := 2)
+      (by decide) (by decide) 1 3
+    have hpar0 : ((3 * (3 ^ 1 * 2 - 1) + 1 : ℕ) : ZMod 2) = 0 := by decide
+    rw [hpar0] at h3
+    exact h3
+  have hev6 : Even (finrank (ZMod 3) (Fin 6 → ZMod 3)) := by
+    rw [Module.finrank_fin_fun]; exact ⟨3, rfl⟩
+  have hge6 : 2 ≤ finrank (ZMod 3) (Fin 6 → ZMod 3) := by
+    rw [Module.finrank_fin_fun]; decide
+  have hbc6 := hasParity_extMap_of_bCore 3 (by decide) hlaw3
+    (isUnipotent_jordanBlock (ZMod 3) 6) hev6 hlow6 hb6 6 (by rw [Module.finrank_fin_fun])
+  have _ := half_spin_sep_of_bCore 3 (by decide) hlaw3
+    (isUnipotent_jordanBlock (ZMod 3) 6) hev6 hge6 hlow6 hb6
+  have _ := lucas_parity_closure 3 6
+    {a | HasParity 3 (extMap a (jordanBlock (ZMod 3) 6)) ((a + 1 : ℕ) : ZMod 2)}
+    (fun a ha hle ↦ hlow6 a ha (by simpa [Module.finrank_fin_fun] using hle))
+    (fun a hle ha c hc hne ↦ by
+      rw [blockCount_extMap_compl (isUnipotent_jordanBlock (ZMod 3) 6)
+        (r := 6 - a) (s := a) (by rw [Module.finrank_fin_fun]; omega)] at hne
+      have hpa := ha c hc hne
+      have heq : ((6 - a + 1 : ℕ) : ZMod 2) = ((a + 1 : ℕ) : ZMod 2) := by
+        have h6 : 6 - a + a = 6 := Nat.sub_add_cancel hle
+        have hmod : (6 - a + 1) % 2 = (a + 1) % 2 := by omega
+        exact (ZMod.natCast_eq_natCast_iff' _ _ 2).mpr hmod
+      rwa [heq])
+    (fun a b hba _ hb hab hndvd c hc hne ↦ by
+      have hnz : (a.choose b : ZMod 3) ≠ 0 := by
+        rwa [Ne, ZMod.natCast_eq_zero_iff]
+      have hle_bc := wedge_summand_of_choose_ne_zero (jordanBlock (ZMod 3) 6) hba hnz c
+      have hne_t : blockCount (TensorProduct.map (extMap b (jordanBlock (ZMod 3) 6))
+          (extMap (a - b) (jordanBlock (ZMod 3) 6))) c ≠ 0 := by omega
+      have ht := hasParity_tensor_of_tensorParityLaw (K := ZMod 3) 3 hlaw3
+        (OddPBarrier.isUnipotent_extMap 3 (isUnipotent_jordanBlock (ZMod 3) 6) b)
+        (OddPBarrier.isUnipotent_extMap 3 (isUnipotent_jordanBlock (ZMod 3) 6) (a - b)) hb hab c hc
+        hne_t
+      have heq : (((b + 1 : ℕ) : ZMod 2) + ((a - b + 1 : ℕ) : ZMod 2) + 1) =
+          ((a + 1 : ℕ) : ZMod 2) := by
+        have : b + (a - b) = a := Nat.add_sub_of_le hba
+        have hmod : (b + 1 + (a - b + 1) + 1) % 2 = (a + 1) % 2 := by omega
+        have hc2 := (ZMod.natCast_eq_natCast_iff' _ _ 2).mpr hmod
+        push_cast at hc2 ⊢
+        exact hc2
+      rwa [heq] at ht)
+    (fun j hj hle ↦ by
+      have h0 := hb6 j hj (by simpa [Module.finrank_fin_fun] using hle)
+      have hodd : ((3 ^ j + 1 : ℕ) : ZMod 2) = 0 := by
+        have : Odd (3 ^ j) := Odd.pow (by decide)
+        obtain ⟨t, ht⟩ := this
+        rw [ht]
+        have hmod : (2 * t + 1 + 1) % 2 = 0 % 2 := by omega
+        simpa using (ZMod.natCast_eq_natCast_iff' _ _ 2).mpr hmod
+      change HasParity 3 (extMap (3 ^ j) (jordanBlock (ZMod 3) 6)) ((3 ^ j + 1 : ℕ) : ZMod 2)
+      rwa [hodd])
+  have _ := lucas_parity_closure_lt_two_mul 5 (d := 8) (by decide)
+    {a | HasParity 5 (extMap a (jordanBlock (ZMod 5) 8)) ((a + 1 : ℕ) : ZMod 2)}
+    (fun a ha _ ↦ by
+      have h := solve_prop64 (K := ZMod 5) 5 (by decide) (d := 8) (by decide) ha
+      have heq : ((a * (8 - 1) + 1 : ℕ) : ZMod 2) = ((a + 1 : ℕ) : ZMod 2) := by
+        change ((a * 7 + 1 : ℕ) : ZMod 2) = ((a + 1 : ℕ) : ZMod 2)
+        push_cast; rw [show (7 : ZMod 2) = 1 by decide]; ring
+      rwa [heq] at h)
+    (fun a hle ha c hc hne ↦ by
+      rw [blockCount_extMap_compl (isUnipotent_jordanBlock (ZMod 5) 8)
+        (r := 8 - a) (s := a) (by rw [Module.finrank_fin_fun]; omega)] at hne
+      have hpa := ha c hc hne
+      have heq : ((8 - a + 1 : ℕ) : ZMod 2) = ((a + 1 : ℕ) : ZMod 2) := by
+        have hmod : (8 - a + 1) % 2 = (a + 1) % 2 := by omega
+        exact (ZMod.natCast_eq_natCast_iff' _ _ 2).mpr hmod
+      rwa [heq])
+    (fun a b hba _ hb hab hndvd c hc hne ↦ by
+      have hnz : (a.choose b : ZMod 5) ≠ 0 := by
+        rwa [Ne, ZMod.natCast_eq_zero_iff]
+      have hle_bc := wedge_summand_of_choose_ne_zero (jordanBlock (ZMod 5) 8) hba hnz c
+      have hne_t : blockCount (TensorProduct.map (extMap b (jordanBlock (ZMod 5) 8))
+          (extMap (a - b) (jordanBlock (ZMod 5) 8))) c ≠ 0 := by omega
+      have ht := hasParity_tensor_of_tensorParityLaw (K := ZMod 5) 5 hlaw5
+        (OddPBarrier.isUnipotent_extMap 5 (isUnipotent_jordanBlock (ZMod 5) 8) b)
+        (OddPBarrier.isUnipotent_extMap 5 (isUnipotent_jordanBlock (ZMod 5) 8) (a - b)) hb hab c hc
+        hne_t
+      have heq : (((b + 1 : ℕ) : ZMod 2) + ((a - b + 1 : ℕ) : ZMod 2) + 1) =
+          ((a + 1 : ℕ) : ZMod 2) := by
+        have hmod : (b + 1 + (a - b + 1) + 1) % 2 = (a + 1) % 2 := by omega
+        have hc2 := (ZMod.natCast_eq_natCast_iff' _ _ 2).mpr hmod
+        push_cast at hc2 ⊢
+        exact hc2
+      rwa [heq] at ht)
+  have hev4 : Even (finrank (ZMod 3) (Fin 4 → ZMod 3)) := by
+    rw [Module.finrank_fin_fun]; exact ⟨2, rfl⟩
+  have hge4 : 2 ≤ finrank (ZMod 3) (Fin 4 → ZMod 3) := by
+    rw [Module.finrank_fin_fun]; decide
+  have _ := n1_extEven_ge_two (isUnipotent_jordanBlock (ZMod 3) 4) hev4 hge4
+  have hn1_odd4 : n1 (extOdd (jordanBlock (ZMod 3) 4)) = 0 :=
+    n1_extOdd_eq_zero_of_parity 3 (jordanBlock (ZMod 3) 4) fun r hr ↦ by
+      have ht := theorem1_add_one (K := ZMod 3) 3 (by decide) 1 r.1
+      have hpar : ((r.1 + 1 : ℕ) : ZMod 2) = 0 := by
+        obtain ⟨t, ht'⟩ := hr
+        rw [ht']
+        have hmod : (2 * t + 1 + 1) % 2 = 0 % 2 := by omega
+        simpa using (ZMod.natCast_eq_natCast_iff' _ _ 2).mpr hmod
+      simpa [hpar] using ht
+  have _ := half_spin_sep_of_n1_extOdd_zero (isUnipotent_jordanBlock (ZMod 3) 4)
+    hev4 hge4 hn1_odd4
+  have _ := finrank_j1Quot_eq_n1 (jordanBlock (ZMod 3) 4)
+  let B2 : (Fin 2 → ZMod 3) →ₗ[ZMod 3]
+      Module.Dual (ZMod 3) (Fin 2 → ZMod 3) →ₗ[ZMod 3] ZMod 3 :=
+    (LinearMap.id : Module.Dual (ZMod 3) (Fin 2 → ZMod 3) →ₗ[ZMod 3] _).flip
+  have hB2_perf : B2.IsPerfPair :=
+    ⟨(Module.evalEquiv (ZMod 3) (Fin 2 → ZMod 3)).bijective, Function.bijective_id⟩
+  let g2 : Module.End (ZMod 3) (Module.Dual (ZMod 3) (Fin 2 → ZMod 3)) :=
+    Module.Dual.transpose (jordanBlock (ZMod 3) 2 ^ 2)
+  have hg2_unip : IsUnipotent g2 := by
+    refine ⟨3, ?_⟩
+    have hsub : (g2 - 1) ^ 3 = g2 ^ 3 - 1 := by
+      simpa [pow_one] using sub_one_pow_prime_pow (K := ZMod 3) 3 g2 1
+    have hpow : g2 ^ 3 = 1 := by
+      rw [pow_succ, pow_succ, pow_one]
+      apply LinearMap.ext; intro ψ; apply LinearMap.ext; intro w
+      simp only [g2, Module.End.mul_apply, Module.Dual.transpose_apply, LinearMap.comp_apply,
+        Module.End.one_apply]
+      rw [← Module.End.mul_apply, ← Module.End.mul_apply, ← pow_add, ← pow_add,
+        show 2 + 2 + 2 = 3 * 2 by decide, pow_mul, jordanBlock_two_pow_three, one_pow,
+        Module.End.one_apply]
+    rw [hsub, hpow, sub_self]
+  have hinv2 : ∀ x y, B2 (jordanBlock (ZMod 3) 2 x) (g2 y) = B2 x y := fun x y ↦ by
+    change y ((jordanBlock (ZMod 3) 2 ^ 2) (jordanBlock (ZMod 3) 2 x)) = y x
+    rw [← Module.End.mul_apply, ← pow_succ, jordanBlock_two_pow_three, Module.End.one_apply]
+  have hf2_surj : Function.Surjective (jordanBlock (ZMod 3) 2) := fun v ↦
+    ⟨(jordanBlock (ZMod 3) 2 ^ 2) v, by
+      rw [← Module.End.mul_apply, ← pow_succ', jordanBlock_two_pow_three, Module.End.one_apply]⟩
+  have hg2_surj : Function.Surjective g2 := fun φ ↦
+    ⟨(Module.Dual.transpose (jordanBlock (ZMod 3) 2)) φ, by
+      apply LinearMap.ext; intro v
+      change φ (jordanBlock (ZMod 3) 2 ((jordanBlock (ZMod 3) 2 ^ 2) v)) = φ v
+      rw [← Module.End.mul_apply, ← pow_succ', jordanBlock_two_pow_three, Module.End.one_apply]⟩
+  have _ := j1QuotPairing_isPerfPair (isUnipotent_jordanBlock (ZMod 3) 2) hg2_unip hB2_perf hinv2
+  have _ := j1QuotTensorMap_injective hf2_surj hg2_surj hf2_surj hg2_surj
+    hB2_perf hinv2 hB2_perf hinv2
   have _ := j1ExtMul_comm (jordanBlock (ZMod 3) 4) 1 1
+  have _ := tenOp_prodFunOp_conj (K := ZMod 3) 3 (jordanBlock (ZMod 3) 2) (jordanBlock (ZMod 3) 2) 0
   have _ := blockCount_tenOp_prodFunOp (K := ZMod 3) 3 (jordanBlock (ZMod 3) 2)
     (jordanBlock (ZMod 3) 2) 1
+  have _ := extMap_cyclicIndOp_inIp_of_not_dvd (K := ZMod 3) 3
+    (isUnipotent_jordanBlock (ZMod 3) 2) (a := 2) (by decide)
+  have _ := extMap_cyclicIndOp_sameModIp_tenOp (K := ZMod 3) 3 (by decide)
+    (isUnipotent_jordanBlock (ZMod 3) 2) 1
   have hpd := j1ExtQuot_poincare_duality (isUnipotent_jordanBlock (ZMod 3) 4)
   exact ⟨inIp_tensor_right (K := ZMod 3) 3 (isUnipotent_jordanBlock (ZMod 3) 2)
       (isUnipotent_jordanBlock (ZMod 3) 3) hIp3,
+    inIp_tensor_left (K := ZMod 3) 3 (isUnipotent_jordanBlock (ZMod 3) 3)
+      (isUnipotent_jordanBlock (ZMod 3) 2) hIp3,
     wedge_summand_of_choose_ne_zero (jordanBlock (ZMod 5) 4) (a := 3) (b := 1)
       (by decide) (by decide) 2,
     hpd.2.1,
@@ -169,11 +520,12 @@ theorem sanity_lucas_j1_and_tenExt :
       (isUnipotent_jordanBlock (ZMod 3) 2),
     tenOp_cyclicIndOp_inIp (K := ZMod 3) 3 (isUnipotent_jordanBlock (ZMod 3) 2),
     extMap_jordanBlock_mul_prime_inIp (K := ZMod 3) 3 (e := 2) (by decide) (a := 2) (by decide),
-    extMap_jordanBlock_mul_prime_sameModIp (K := ZMod 3) 3 (by decide) (e := 2) (by decide) 1⟩
+    extMap_jordanBlock_mul_prime_sameModIp (K := ZMod 3) 3 (by decide) (e := 2) (by decide) 1,
+    hbc6⟩
 
-/-- **Quiet-species digit rule and `λ`-superdimension `(WB_core)` equivalence witnesses** over
-`𝔽_3` and `𝔽_5`, including the unconditional half-spin separation of `J_4` over `𝔽_3` via
-`half_spin_sep_of_sdim_extMap`. -/
+/-- **Quiet-species digit rule, Benson-species `BottomLayer` recursion, `C2`/`C4` survival,
+Level-2 equivalence, and `λ`-superdimension `(WB_core)` equivalence witnesses** over `𝔽_3`, `𝔽_5`,
+`𝔽_7`, and `ℤ`. -/
 theorem sanity_quiet_and_lambda :
     Fintype.card {lv : Fin 2 → Fin 3 //
       Odd (lv 0).1 ∧ ∀ i : Fin 2, 0 < i.1 → (lv i).1 = 0 ∨ Odd (lv i).1} = 2 ∧
@@ -183,8 +535,12 @@ theorem sanity_quiet_and_lambda :
     ((1 + X : (ZMod 5)[X]) ^ 0 * (1 - X) ^ 4) = (1 + C ((-1 : ZMod 5) ^ 5) * X) ^ 4 ∧
     sdim 3 (extEven (jordanBlock (ZMod 3) 4)) - sdim 3 (extOdd (jordanBlock (ZMod 3) 4)) =
       (2 : ZMod 3) ^ 4 ∧
-    ¬ ∃ e : ExtEven (ZMod 3) (Fin 4 → ZMod 3) ≃ₗ[ZMod 3] ExtOdd (ZMod 3) (Fin 4 → ZMod 3),
-        ∀ x, e (extEven (jordanBlock (ZMod 3) 4) x) = extOdd (jordanBlock (ZMod 3) 4) (e x) := by
+    ¬ (∃ e : ExtEven (ZMod 3) (Fin 4 → ZMod 3) ≃ₗ[ZMod 3] ExtOdd (ZMod 3) (Fin 4 → ZMod 3),
+        ∀ x, e (extEven (jordanBlock (ZMod 3) 4) x) = extOdd (jordanBlock (ZMod 3) 4) (e x)) ∧
+    (∑ r ∈ Finset.range (finrank (ZMod 3) (Fin 4 → ZMod 3) + 1),
+        (-1 : ℤ) ^ r * ((-1 : ℤ) ^ r * ((4 : ℕ).choose r : ℤ))) ≠ 0 := by
+  have _ := sdimNat_sub_prime_pow 3 (by decide) (N := 1) le_rfl (b := 1) (by decide)
+  have _ := map_sLevel1_mod_p 3 (-1 : (ZMod 3)ˣ) (RingHom.id _) rfl 1 2
   have hq3 : Fintype.card {lv : Fin 2 → Fin 3 //
       Odd (lv 0).1 ∧ ∀ i : Fin 2, 0 < i.1 → (lv i).1 = 0 ∨ Odd (lv i).1} = 2 := by
     simpa using card_quiet_species 3 (by decide) 1
@@ -193,8 +549,22 @@ theorem sanity_quiet_and_lambda :
     simpa using card_quiet_species 5 (by decide) 1
   have hm3 : Fintype.card {lv : Fin 2 → Fin 3 // ∀ i : Fin 2, Even (lv i).1} = 4 := by
     simpa using card_mirror_species 3 (by decide) 1
+  let ζ7 : (ZMod 7)ˣ := Units.mkOfMulEqOne 2 4 (by decide)
+  have hs0_7 : sLevel1 ζ7 1 3 = 0 := by decide
+  have _ := bensonSpecies_eq_sum_bottomLayerMap (K := ZMod 3) 3 ζ7 0
+    (fun _ : Fin 2 ↦ ⟨1, by decide⟩) (by decide) hs0_7 (m := 4) (by decide) (by decide)
   have _ := quiet_species_digit_rule 3 (by decide) (-1 : (ZMod 3)ˣ) (RingHom.id _) rfl 1
   have _ := mirror_species_digit_rule 3 (by decide) (-1 : (ZMod 3)ˣ) (RingHom.id _) rfl 1
+  have _ := quiet_referee_C2_all_ones 3 (by decide) (-1 : (ZMod 3)ˣ) (RingHom.id _) rfl 1 4
+    (by decide) (by decide)
+  have _ := mirror_all_p_sub_one 3 (by decide) (-1 : (ZMod 3)ˣ) (RingHom.id _) rfl 1 4
+    (by decide) (by decide)
+  have _ := bensonSpecies_inflation 3 (by decide) (-1 : (ZMod 3)ˣ) 0 (fun _ ↦ 0) (m := 2)
+    (by decide)
+  let z4 : Fin 4 → ZMod 5 := ![1, -1, 1, -1]
+  have hz4 : ∀ i, z4 i = 1 ∨ z4 i = -1 := fun i ↦ by fin_cases i <;> decide
+  have _ := poly_mod_p_of_roots 5 (by decide) z4 hz4
+  have _ := even_nNeg_of_prod_eq_one 5 (by decide) z4 hz4 (by decide)
   have _ := poly_mod_p_factorization 5 (by decide) (n₁ := 2) (m₁ := 2) (n₂ := 2) (m₂ := 2) rfl
   have hcoeff1 : (((1 + X : (ZMod 5)[X]) ^ 0 * (1 - X) ^ 4).coeff 1) =
       (-1 : ZMod 5) ^ (4 + 1) * (4 : ZMod 5) := by
@@ -207,21 +577,577 @@ theorem sanity_quiet_and_lambda :
     decide
   have hlam := lambda_sdim_of_lt_two_mul 5 (by decide) (m := 4) (nPos := 0) (nNeg := 4)
     rfl (by decide) (by decide) hcoeff1
-  have _ := lambda_sdim_iff_wb_core 5 (by decide) (m := 4) (nPos := 0) (nNeg := 4)
-    rfl (by decide) hcoeff1
+  have hcoeff1_6 : (((1 + X : (ZMod 3)[X]) ^ 0 * (1 - X) ^ 6).coeff 1) =
+      (-1 : ZMod 3) ^ (6 + 1) * (6 : ZMod 3) := by
+    rw [pow_zero, one_mul]
+    have hsub : (1 - X : (ZMod 3)[X]) ^ 6 = 1 - 2 * X ^ 3 + X ^ 6 := by
+      have h3 : (3 : (ZMod 3)[X]) = 0 := by
+        rw [← C_ofNat]; simp [show (3 : ZMod 3) = 0 by decide]
+      have h1 : (1 - X : (ZMod 3)[X]) ^ 3 = 1 - X ^ 3 := by
+        have : (1 - X : (ZMod 3)[X]) ^ 3 = 1 - 3 * X + 3 * X ^ 2 - X ^ 3 := by ring
+        rw [this, h3]; simp
+      rw [show (6 : ℕ) = 3 * 2 by decide, pow_mul, h1]; ring
+    rw [hsub]
+    simp only [coeff_add, coeff_sub, coeff_ofNat_mul, coeff_X_pow, coeff_one,
+      OfNat.one_ne_ofNat, ↓reduceIte, mul_zero, sub_zero, add_zero]
+    decide
+  have _ := lambda_sdim_iff_wb_core 3 (by decide) (m := 6) (nPos := 0) (nNeg := 6)
+    rfl (by decide) hcoeff1_6
+  have _ := sdim_of_hasParity 3 (isUnipotent_jordanBlock (ZMod 3) 4) hasParity_J4_char3
+  have _ := sdim_extEven_sub_extOdd 3 (isUnipotent_jordanBlock (ZMod 3) 4)
+  have _ := sdim_eq_sub_two_mul_wrongParityMass 3 (isUnipotent_jordanBlock (ZMod 3) 4) 0
+  have _ := kgen_phi_dossier_sec2_ii (K := ZMod 3) 3 (by decide) 4 2
+  have _ := kgen_phi_dossier_sec2_iii_phi 3 (by decide) 9
+    (fun m ↦ (-1 : ℤ) ^ (m + 1) * (m : ℤ)) (by simp) (by simp)
+  have _ := kgen_phi_dossier_sec2_iii_sdim 3 (by decide) 9
+    (fun m ↦ (1 + C ((-1 : ZMod 3) ^ (m + 1)) * X) ^ m) (by simp) (by simp)
+  have _ := parity_note_sec7_level2_equiv 3 (by decide) (m := 6) (e₁ := 3) (e₂ := 3)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   have hsdim4 : ∀ r ≤ finrank (ZMod 3) (Fin 4 → ZMod 3),
       sdim 3 (extMap r (jordanBlock (ZMod 3) 4)) =
         (-1 : ZMod 3) ^ r * ((finrank (ZMod 3) (Fin 4 → ZMod 3)).choose r : ZMod 3) := by
     intro r _
     exact sdim_extMap_of_hasParity 3 (isUnipotent_jordanBlock (ZMod 3) 4) r
-      (theorem1_add_one (K := ZMod 3) 3 (by decide) 1 le_rfl r)
+      (theorem1_add_one (K := ZMod 3) 3 (by decide) 1 r)
   have _ := wb_core_of_hasParity 3 (by decide) (isUnipotent_jordanBlock (ZMod 3) 4) 1
-    (theorem1_add_one (K := ZMod 3) 3 (by decide) 1 le_rfl 3)
+    (theorem1_add_one (K := ZMod 3) 3 (by decide) 1 3)
   have hsep := half_spin_sep_of_sdim_extMap 3 (by decide)
     (isUnipotent_jordanBlock (ZMod 3) 4) hsdim4
   have hsep1 : sdim 3 (extEven (jordanBlock (ZMod 3) 4)) -
       sdim 3 (extOdd (jordanBlock (ZMod 3) 4)) = (2 : ZMod 3) ^ 4 :=
     hsep.1.trans (congrArg ((2 : ZMod 3) ^ ·) (Module.finrank_fin_fun (ZMod 3)))
-  exact ⟨hq3, hq5, hm3, hlam, hsep1, hsep.2⟩
+  have _ := half_spin_sep_of_sdim_ne 3 (f := jordanBlock (ZMod 3) 4) (by
+    intro heq
+    have h0 : sdim 3 (extEven (jordanBlock (ZMod 3) 4)) -
+        sdim 3 (extOdd (jordanBlock (ZMod 3) 4)) = 0 := sub_eq_zero.mpr heq
+    rw [hsep1] at h0
+    exact absurd h0 (by decide))
+  have hc4 := quiet_referee_C4_quiet_survival 3 (by decide) (Int.castRingHom (ZMod 3))
+    (isUnipotent_jordanBlock (ZMod 3) 4) hsdim4
+    (fun r ↦ (-1 : ℤ) ^ r * ((4 : ℕ).choose r : ℤ))
+    (fun r hr ↦ by rw [hsdim4 r hr, Module.finrank_fin_fun]; simp)
+  exact ⟨hq3, hq5, hm3, hlam, hsep1, hsep.2, hc4.2⟩
+
+/-- **Unconditional `Ver_p` monoidality, `sdim` multiplicativity, Green recurrence, Parity Note
+Thms. 3, 6, 7, Prop. 4, `adams-extend`, and unconditional `solve.md` Thms. 4.1, 6.8, 6.9, Prop. 6.4,
+Cor. 6.5, Prop. 7.4 witnesses** over `𝔽_3` and `𝔽_5`. -/
+theorem sanity_verP_and_theorems367 :
+    sdim 3 (TensorProduct.map (jordanBlock (ZMod 3) 2) (jordanBlock (ZMod 3) 4)) =
+      sdim 3 (jordanBlock (ZMod 3) 2) * sdim 3 (jordanBlock (ZMod 3) 4) ∧
+    HasParity 3 (tenOp (ZMod 3) 3 (jordanBlock (ZMod 3) 4)) 0 ∧
+    sdim 3 (tenOp (ZMod 3) 3 (jordanBlock (ZMod 3) 4)) = sdim 3 (jordanBlock (ZMod 3) 4) ∧
+    HasParity 5 (extMap 3 (jordanBlock (ZMod 5) 10)) ((3 * (10 - 1) + 1 : ℕ) : ZMod 2) ∧
+    HasParity 5 (extMap 2 (jordanBlock (ZMod 5) 4)) ((2 * (4 - 1) + 1 : ℕ) : ZMod 2) ∧
+    ¬ ∃ e : ExtEven (ZMod 5) (∀ i : Fin 2, Fin (![4, 8] i) → ZMod 5) ≃ₗ[ZMod 5]
+        ExtOdd (ZMod 5) (∀ i : Fin 2, Fin (![4, 8] i) → ZMod 5),
+      ∀ x, e (extEven (LinearMap.piMap fun i : Fin 2 ↦ jordanBlock (ZMod 5) (![4, 8] i)) x) =
+        extOdd (LinearMap.piMap fun i : Fin 2 ↦ jordanBlock (ZMod 5) (![4, 8] i)) (e x) := by
+  have hsdim := sdim_tensorMap (K := ZMod 3) 3 (by decide)
+    (isUnipotent_jordanBlock (ZMod 3) 2) (isUnipotent_jordanBlock (ZMod 3) 4)
+  have _ := green_recurrence_mod_Ip (K := ZMod 5) 5 (i := 1) (a := 1) (b := 2)
+    le_rfl le_rfl (by decide) (by decide) (by decide)
+  have ht6 := theorem6_conjectureC (K := ZMod 3) 3 (by decide)
+    (isUnipotent_jordanBlock (ZMod 3) 4) hasParity_J4_char3
+  have _ := theorem6_conjectureC_jordanBlock (K := ZMod 3) 3 (by decide) 4 (by decide)
+  have ht7 := theorem7_sdim_tenOp (K := ZMod 3) 3 (by decide)
+    (isUnipotent_jordanBlock (ZMod 3) 4)
+  have _ := theorem7_sdim_tenOp_jordanBlock (K := ZMod 3) 3 (by decide) 4 (by decide)
+  have ht3 := theorem3_prime_pow_mul (K := ZMod 5) 5 (by decide) (e := 2)
+    (by decide) (by decide) 1 3
+  have hP2 : ∀ b,
+      HasParity 3 (extMap b (jordanBlock (ZMod 3) 2)) ((b * (2 - 1) + 1 : ℕ) : ZMod 2) :=
+    fun b ↦ by
+      simpa using hasParity_extMap_jordanBlock_lt_two_mul (K := ZMod 3) 3 (by decide)
+        (d := 2) ⟨1, rfl⟩ (by decide) b
+  have _ := solve_prop74 (K := ZMod 3) 3 (by decide) (e := 2) (by decide) hP2 3
+  have _ := theorem6_mul_prime_pow (K := ZMod 3) 3 (by decide) (e := 2) (by decide) 2 hP2 3
+  have _ := sdimLambdaPoly_prodMap (K := ZMod 3) 3 (by decide)
+    (isUnipotent_jordanBlock (ZMod 3) 2) (isUnipotent_jordanBlock (ZMod 3) 4)
+  have _ := sdimLambdaPoly_piMap (K := ZMod 3) 3 (by decide)
+    (fun i : Fin 2 ↦ jordanBlock (ZMod 3) (![2, 4] i))
+    (fun i ↦ isUnipotent_jordanBlock (ZMod 3) (![2, 4] i))
+  have _ := theorem7_lambda_sdim_mul_prime_pow (K := ZMod 5) 5 (by decide) (e := 4) (by decide) 1
+    (lambda_sdim_unconditional_lt_two_mul (K := ZMod 5) 5 (by decide) (m := 4) (by decide))
+  have _ := half_spin_sep_of_per_block_lambda_sdim (K := ZMod 5) 5 (by decide) (d := ![4, 8])
+    (fun i ↦ by fin_cases i <;> decide)
+    (fun i ↦ by
+      fin_cases i
+      · exact lambda_sdim_unconditional_lt_two_mul (K := ZMod 5) 5 (by decide) (m := 4) (by decide)
+      · exact lambda_sdim_unconditional_lt_two_mul (K := ZMod 5) 5 (by decide) (m := 8) (by decide))
+  have _ := adams_extend_propE7_3 (K := ZMod 3) 3 (by decide) 2 3
+  have _ := adams_extend_r2_rem2 (K := ZMod 5) 5 (by decide)
+  have hp64 := solve_prop64 (K := ZMod 5) 5 (by decide) (d := 4) (a := 2) (by decide) (by decide)
+  have _ := solve_cor65 (K := ZMod 5) 5 (by decide) (d := 6) (a := 4) (by decide) (by decide)
+    (by decide)
+  have _ := hasParity_extMap_piMap_of_blocks (K := ZMod 5) 5 (by decide) (d := ![4, 8])
+    (fun i r ↦ by
+      fin_cases i
+      · exact hasParity_extMap_jordanBlock_lt_two_mul (K := ZMod 5) 5 (by decide)
+          (d := 4) ⟨2, rfl⟩ (by decide) r
+      · exact hasParity_extMap_jordanBlock_lt_two_mul (K := ZMod 5) 5 (by decide)
+          (d := 8) ⟨4, rfl⟩ (by decide) r) 3
+  have _ := proposition4_reduction (K := ZMod 3) 3 (by decide)
+  have h68 := solve_thm68 (K := ZMod 5) 5 (by decide) (d := ![4, 8])
+    (fun i ↦ by fin_cases i <;> decide) (fun i ↦ by fin_cases i <;> decide) (by decide)
+  have _ := solve_thm41 (K := ZMod 5) 5 (by decide) (d := ![2, 4])
+    (fun i ↦ by fin_cases i <;> decide) (fun i ↦ by fin_cases i <;> decide) (by decide)
+  have _ := solve_thm69 (K := ZMod 3) 3 (by decide) (d := ![4, 6])
+    (fun i ↦ by fin_cases i <;> decide) (by decide) (fun i j hj hle ↦ by
+      fin_cases i
+      · dsimp at hle
+        have : 3 ^ 1 ≤ 3 ^ j := Nat.pow_le_pow_right (by decide) hj
+        omega
+      · dsimp at hle
+        have hj1 : j = 1 := by
+          by_contra hne
+          have h2 : 2 ≤ j := by omega
+          have : 3 ^ 2 ≤ 3 ^ j := Nat.pow_le_pow_right (by decide) h2
+          omega
+        subst hj1
+        have h3 := theorem3_prime_pow_mul (K := ZMod 3) 3 (by decide) (e := 2)
+          (by decide) (by decide) 1 3
+        have hpar0 : ((3 * (3 ^ 1 * 2 - 1) + 1 : ℕ) : ZMod 2) = 0 := by decide
+        rw [hpar0] at h3
+        exact h3)
+  have _ := corollary_sec3_half_spin_sep (K := ZMod 5) 5 (by decide) (d := ![4, 6]) (by decide)
+    (fun i ↦ by
+      fin_cases i
+      · exact ⟨0, 4, by decide, by decide, Or.inl (by decide)⟩
+      · exact ⟨0, 6, by decide, by decide, Or.inr (Or.inr ⟨1, by decide⟩)⟩)
+  exact ⟨hsdim, ht6, ht7, by simpa using ht3, hp64, h68.2.2.2⟩
+
+/-- **Green-ring `Q12`, `n1-contra`, `kgen-phi` Thms. A–D (with non-zero `ρ`, non-identity `x`, and
+non-zero off-diagonal free-summand perturbation in Lemma M), and `(CC)` witnesses** over `𝔽_3` and
+`𝔽_5`. -/
+theorem sanity_kgen_normalForm_strand :
+    blockCount (TensorProduct.map (jordanBlock (ZMod 3) 2) (jordanBlock (ZMod 3) 2)) 1 = 1 ∧
+    Fintype.card (GrIdx 3 2) = 6 ∧
+    commutingCCPoly 3 (jordanBlock (ZMod 3) 2) 3 =
+      (sdimLambdaPoly 3 (jordanBlock (ZMod 3) 2)) ^ 3 ∧
+    HasLambdaSdim (K := ZMod 5) 5 (jordanBlock (ZMod 5) 8) ∧
+    HasLambdaSdim (K := ZMod 5) 5 (jordanBlock (ZMod 5) 12) ∧
+    shift (ZMod 3) 2 ≠ 0 := by
+  have hn1 : blockCount (TensorProduct.map (jordanBlock (ZMod 3) 2) (jordanBlock (ZMod 3) 2)) 1 =
+      1 := by
+    rw [n1_tensor_jordanBlock_iff 3 2 2]; decide
+  have hcard : Fintype.card (GrIdx 3 2) = 6 := by simpa using card_grIdx 3 2 (by decide)
+  have _ := n1_contra_prop62 (K := ZMod 3) 3 1
+  have _ := n1_contra_cor63 (K := ZMod 3) 3 1 (by decide) le_rfl
+  have hn1_24 : n1 (extOdd (LinearMap.prodMap (jordanBlock (ZMod 3) 2)
+      (jordanBlock (ZMod 3) 4))) = 0 := by
+    refine n1_extOdd_eq_zero_of_parity 3 _ fun r hr ↦ ?_
+    have hpar_prod : HasParity 3 (extMap r.1 (LinearMap.prodMap (jordanBlock (ZMod 3) 2)
+        (jordanBlock (ZMod 3) 4))) ((r.1 + 1 : ℕ) : ZMod 2) := by
+      have h2 := hasParity_extMap_jordanBlock_lt_two_mul (K := ZMod 3) 3 (by decide)
+        (d := 2) ⟨1, rfl⟩ (by decide)
+      have h4 := hasParity_extMap_jordanBlock_lt_two_mul (K := ZMod 3) 3 (by decide)
+        (d := 4) ⟨2, rfl⟩ (by decide)
+      have hpi := hasParity_extMap_piMap_of_blocks (K := ZMod 3) 3 (by decide) (d := ![2, 4])
+        (fun i s ↦ by fin_cases i <;> [exact h2 s; exact h4 s]) r.1
+      let eProd : ((Fin 2 → ZMod 3) × (Fin 4 → ZMod 3)) ≃ₗ[ZMod 3]
+          (∀ i : Fin 2, Fin (![2, 4] i) → ZMod 3) :=
+        { toFun := fun p i ↦ match i with | ⟨0, _⟩ => p.1 | ⟨1, _⟩ => p.2
+          map_add' := fun p q ↦ by ext i; fin_cases i <;> rfl
+          map_smul' := fun r p ↦ by ext i; fin_cases i <;> rfl
+          invFun := fun f ↦ (f 0, f 1)
+          left_inv := fun _ ↦ rfl
+          right_inv := fun f ↦ by ext i; fin_cases i <;> rfl }
+      have heq_bc : ∀ c, blockCount (extMap r.1 (LinearMap.prodMap (jordanBlock (ZMod 3) 2)
+            (jordanBlock (ZMod 3) 4))) c =
+          blockCount (extMap r.1 (LinearMap.piMap fun i : Fin 2 ↦
+            jordanBlock (ZMod 3) (![2, 4] i))) c := fun c ↦
+        blockCount_extMap_conj eProd (fun v ↦ by ext i; fin_cases i <;> rfl) r.1 c
+      intro c hc hne
+      exact hpi c hc (by rwa [← heq_bc c])
+    have h0 : ((r.1 + 1 : ℕ) : ZMod 2) = 0 := by
+      obtain ⟨t, ht⟩ := hr; rw [ht]
+      have hmod : (2 * t + 1 + 1) % 2 = 0 % 2 := by omega
+      simpa using (ZMod.natCast_eq_natCast_iff' _ _ 2).mpr hmod
+    rwa [h0] at hpar_prod
+  have _ := n1_contra_sec72_hereditary (isUnipotent_jordanBlock (ZMod 3) 2)
+    (isUnipotent_jordanBlock (ZMod 3) 4) hn1_24
+  have _ := n1_contra_sec72_mid_even (K := ZMod 3) 3 (by decide)
+    (isUnipotent_jordanBlock (ZMod 3) 6) (m := 3) (by rw [Module.finrank_fin_fun]) (by decide)
+  have _ := n1_contra_prop81_connecting_map (K := ZMod 3) (d := 4) (by decide) 1
+  have _ := n1_extend_r2_lemma32_exp_action (K := ZMod 3) 3 (k := 1) (b := 2)
+    (by decide) (by decide) (by decide) 1
+  have _ := kgen_phi_theoremA (K := ZMod 3) 3
+    (D := shift (ZMod 3) 2) (ρ := shift (ZMod 3) 2) shift_two_pow_three shift_two_inRad 1
+  have hcomm2 : Commute (shift (ZMod 3) 2) (jordanBlock (ZMod 3) 2) := by
+    rw [← jordanBlock_sub_one]; exact Commute.sub_left (Commute.refl _) (Commute.one_left _)
+  have hx2_unit : IsUnit (jordanBlock (ZMod 3) 2) :=
+    ⟨⟨jordanBlock (ZMod 3) 2, jordanBlock (ZMod 3) 2 ^ 2,
+      by rw [← pow_succ', jordanBlock_two_pow_three],
+      by rw [← pow_succ, jordanBlock_two_pow_three]⟩, rfl⟩
+  have _ := kgen_phi_corollaryB (K := ZMod 3) 3
+    (D := shift (ZMod 3) 2) (x := jordanBlock (ZMod 3) 2)
+    shift_two_pow_three hcomm2 hx2_unit 1 (c' := 2) (by decide) (by decide)
+  have _ := kgen_phi_lemma41 (K := ZMod 3) 3 (by decide)
+    shift_two_pow_three shift_two_pow_three hcomm2 hcomm2
+    (isUnipotent_jordanBlock (ZMod 3) 2) (isUnipotent_jordanBlock (ZMod 3) 2)
+  have _ := sdimSP_outerTensor (K := ZMod 3) 3 (by decide)
+    (isUnipotent_jordanBlock (ZMod 3) 2) shift_two_pow_three
+  have _ := sdimSPPoly_prodMap (K := ZMod 3) 3 (by decide)
+    shift_two_pow_three shift_two_pow_three hcomm2 hcomm2
+    (isUnipotent_jordanBlock (ZMod 3) 2) (isUnipotent_jordanBlock (ZMod 3) 2)
+  have _ := kgen_phi_corollaryC_general (K := ZMod 3) 3 (by decide) (i := 1) le_rfl
+    jordanBlock_four_sub_one_pow_nine
+  have _ := kgen_phi_corollaryC (K := ZMod 3) 3 (by decide) (i := 1) (k := 1) (r := 1)
+    le_rfl le_rfl (by decide) le_rfl (by decide)
+  have _ := kgen_phi_corollaryC_Q3a (K := ZMod 3) 3 (by decide) (i := 1) (r := 2)
+    le_rfl (by decide) (by decide)
+  have hcc := kgen_phi_factcheck_sec31_CC_c_eq_p (K := ZMod 3) 3 (by decide)
+    (isUnipotent_jordanBlock (ZMod 3) 2)
+  have _ := sdimLambdaPoly_palindromic (K := ZMod 3) 3
+    (isUnipotent_jordanBlock (ZMod 3) 4) (j := 1) (by rw [Module.finrank_fin_fun]; decide)
+  have _ := ar_referee_sec34_CC_low_high (K := ZMod 3) 3 (by decide)
+    (isUnipotent_jordanBlock (ZMod 3) 2) (c := 2) (by decide) (by decide) (j := 1)
+    (Or.inl (by decide))
+  have _ := ar_referee_sec34_CC_lt_two_mul (K := ZMod 3) 3 (by decide)
+    (isUnipotent_jordanBlock (ZMod 3) 2) (c := 2) (by decide) (by decide)
+    (by rw [Module.finrank_fin_fun]; decide)
+  have _ := kgen_phi_theoremD (K := ZMod 3) 3 (by decide) (i := 1) (r := 1)
+    le_rfl le_rfl (by decide)
+  have hlt := lambda_sdim_unconditional_lt_two_mul (K := ZMod 5) 5 (by decide) (m := 8) (by decide)
+  have _ := kgen_phi_factcheck_sec32_Q3a_r_eq_p (K := ZMod 3) 3 (by decide) (i := 1) le_rfl
+  have hthmE := ar_referee_sec34_surviving_thmE (K := ZMod 5) 5 (by decide) (a := 2) (b := 2)
+    (by decide) (by decide) (by decide) (by decide) (Or.inl (by decide)) (Or.inl (by decide))
+  have _ := kgen_phi_factcheck_sec31_p3_equiv (K := ZMod 3) 2
+  have _ := level72_check_top_chain (K := ZMod 3) 3 (by decide) (b := 1) le_rfl (by decide)
+  let T3 : Fin 3 → Type := fun a ↦ Fin (a.1 + 1) → ZMod 3
+  let M3 : Fin 3 → Type := fun _ ↦ ZMod 3
+  let DT3 : ∀ a : Fin 3, Module.End (ZMod 3) (T3 a) := fun a ↦ shift (ZMod 3) (a.1 + 1)
+  let xM3 : ∀ a : Fin 3, Module.End (ZMod 3) (M3 a) := fun _ ↦ 1
+  let idx3 : Fin 2 ↪ Fin 3 := Fin.castLEEmb (by decide)
+  let V3 := ∀ a : Fin 3, T3 a ⊗[ZMod 3] M3 a
+  let D3 : Module.End (ZMod 3) V3 :=
+    LinearMap.piMap fun a ↦ LinearMap.rTensor (M3 a) (DT3 a)
+  let emb02 : T3 0 →ₗ[ZMod 3] T3 2 :=
+    LinearMap.single (ZMod 3) (fun _ : Fin 3 ↦ ZMod 3) 0 ∘ₗ LinearMap.proj 0
+  let δ3 : Module.End (ZMod 3) V3 :=
+    (LinearMap.single (ZMod 3) (fun a : Fin 3 ↦ T3 a ⊗[ZMod 3] M3 a) 2).comp
+      ((LinearMap.rTensor (ZMod 3) emb02).comp
+        (LinearMap.proj (R := ZMod 3) (φ := fun a : Fin 3 ↦ T3 a ⊗[ZMod 3] M3 a) 0))
+  have hD3p : D3 ^ 3 = 0 := by
+    apply LinearMap.ext; intro v; funext a
+    have hpow : ∀ n (w : V3) b, (D3 ^ n) w b = LinearMap.rTensor (M3 b) (DT3 b ^ n) (w b) := by
+      intro n
+      induction n with
+      | zero =>
+        intro w b
+        rw [pow_zero, pow_zero, Module.End.one_apply, Module.End.one_eq_id, LinearMap.rTensor_id,
+          LinearMap.id_apply]
+      | succ n ih =>
+        intro w b
+        rw [pow_succ', Module.End.mul_apply]
+        change LinearMap.rTensor (M3 b) (DT3 b) ((D3 ^ n) w b) = _
+        rw [ih, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp, ← Module.End.mul_eq_comp,
+          ← pow_succ']
+    rw [hpow 3 v a, show DT3 a ^ 3 = 0 from shift_pow_ge_zero_aux (a.1 + 1) 3 (by omega)]
+    simp only [LinearMap.rTensor_zero, LinearMap.zero_apply]; rfl
+  have hD3δ : ∀ v, D3 (δ3 v) = 0 := fun v ↦ by
+    funext a
+    let z2 : T3 2 ⊗[ZMod 3] M3 2 := LinearMap.rTensor (ZMod 3) emb02 (v 0)
+    fin_cases a
+    · change LinearMap.rTensor (M3 0) (DT3 0)
+        (Pi.single (M := fun i : Fin 3 ↦ T3 i ⊗[ZMod 3] M3 i) 2 z2 0) = 0
+      simp
+    · change LinearMap.rTensor (M3 1) (DT3 1)
+        (Pi.single (M := fun i : Fin 3 ↦ T3 i ⊗[ZMod 3] M3 i) 2 z2 1) = 0
+      simp
+    · change LinearMap.rTensor (M3 2) (DT3 2)
+        (Pi.single (M := fun i : Fin 3 ↦ T3 i ⊗[ZMod 3] M3 i) 2 z2 2) = 0
+      rw [Pi.single_eq_same]
+      change LinearMap.rTensor (M3 2) (DT3 2) (LinearMap.rTensor (M3 2) emb02 (v 0)) = 0
+      rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp]
+      have h0 : DT3 2 ∘ₗ emb02 = 0 := by
+        apply LinearMap.ext; intro w; funext j
+        fin_cases j
+        · simp [DT3, emb02, shift]; rfl
+        · simp [DT3, emb02, shift]; rfl
+        · simp [DT3, emb02, shift]; rfl
+      rw [h0]; simp
+  have hδD3 : ∀ v, δ3 (D3 v) = 0 := fun v ↦ by
+    funext a
+    let z0 : T3 2 ⊗[ZMod 3] M3 2 :=
+      LinearMap.rTensor (ZMod 3) emb02 (LinearMap.rTensor (M3 0) (DT3 0) (v 0))
+    change Pi.single (M := fun i : Fin 3 ↦ T3 i ⊗[ZMod 3] M3 i) 2 z0 a = 0
+    have hz0 : z0 = 0 := by
+      have h0 : DT3 0 = 0 := by
+        apply LinearMap.ext; intro w; funext j; fin_cases j; rfl
+      simp [z0, h0]
+    simp [hz0]
+  have hD3x : Commute D3 (1 + δ3) := by
+    rw [Commute, SemiconjBy]; apply LinearMap.ext; intro v
+    simp only [Module.End.mul_apply, LinearMap.add_apply, Module.End.one_apply, map_add,
+      hD3δ, hδD3, add_zero]
+  have hT3_low : ∀ c : Fin 2, ∃ e : T3 (idx3 c) ≃ₗ[ZMod 3] (Fin (c.1 + 1) → ZMod 3),
+      ∀ v, e (DT3 (idx3 c) v) = shift (ZMod 3) (c.1 + 1) (e v) :=
+    fun c ↦ ⟨LinearEquiv.refl _ _, fun _ ↦ rfl⟩
+  have hT3_free : ∀ a : Fin 3, (∀ c : Fin 2, a ≠ idx3 c) →
+      ∀ c, 1 ≤ c → c ≤ 3 - 1 → Subsingleton (BottomLayer (DT3 a) c) := by
+    intro a ha c hc1 hcp
+    have ha2 : a = 2 := by
+      fin_cases a
+      · exact absurd rfl (ha 0)
+      · exact absurd rfl (ha 1)
+      · rfl
+    subst ha2
+    refine (Module.finrank_zero_iff (R := ZMod 3)).mp ?_
+    change finrank (ZMod 3) (BottomLayer (shift (ZMod 3) 3) c) = 0
+    have hfin : finrank (ZMod 3) (BottomLayer (jordanBlock (ZMod 3) 3 - 1) c) =
+        blockCount (jordanBlock (ZMod 3) 3) c :=
+      finrank_bottomLayer_eq_blockCount (jordanBlock (ZMod 3) 3) hc1
+    rw [jordanBlock_sub_one] at hfin
+    rw [hfin, blockCount_jordanBlock (ZMod 3) (by decide : 0 < 3) c]
+    have hne : c ≠ 3 := by omega
+    simp [hne]
+  have hdiag3 : ∀ (c : Fin 2) (z : T3 (idx3 c) ⊗[ZMod 3] M3 (idx3 c)),
+      ((LinearEquiv.refl (ZMod 3) V3).conj (1 + δ3)
+        (LinearMap.single (ZMod 3) (fun a : Fin 3 ↦ T3 a ⊗[ZMod 3] M3 a) (idx3 c) z)) (idx3 c) =
+        LinearMap.lTensor (T3 (idx3 c)) (xM3 (idx3 c)) z := by
+    intro c z
+    have hne2 : idx3 c ≠ 2 := by fin_cases c <;> decide
+    change (LinearMap.single (ZMod 3) (fun a : Fin 3 ↦ T3 a ⊗[ZMod 3] M3 a) (idx3 c) z +
+      δ3 (LinearMap.single (ZMod 3) (fun a : Fin 3 ↦ T3 a ⊗[ZMod 3] M3 a) (idx3 c) z)) (idx3 c) =
+      LinearMap.lTensor (T3 (idx3 c)) (1 : Module.End (ZMod 3) (M3 (idx3 c))) z
+    rw [Pi.add_apply, LinearMap.single_apply, Pi.single_eq_same,
+      Module.End.one_eq_id, LinearMap.lTensor_id, LinearMap.id_apply]
+    change z + Pi.single (M := fun a : Fin 3 ↦ T3 a ⊗[ZMod 3] M3 a) 2 _ (idx3 c) = z
+    rw [Pi.single_eq_of_ne hne2, add_zero]
+  have _ := ar_referee_lemmaM (K := ZMod 3) 3 hD3p hD3x T3 M3 DT3 xM3 idx3
+    hT3_low hT3_free (LinearEquiv.refl _ _) (fun _ ↦ rfl) hdiag3
+  exact ⟨hn1, hcard, hcc, hlt, by simpa using hthmE, shift_two_ne_zero⟩
+
+private lemma sanity_esymm_isHomogeneous (a k : ℕ) :
+    (MvPolynomial.esymm (Fin a) (ZMod 3) k).IsHomogeneous k := by
+  rw [MvPolynomial.esymm]
+  refine MvPolynomial.IsHomogeneous.sum _ _ _ fun s hs ↦ ?_
+  have hcard : s.card = k := (Finset.mem_powersetCard.mp hs).2
+  have hprod : (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial (Fin a) (ZMod 3))).IsHomogeneous
+      (∑ _i ∈ s, 1) :=
+    MvPolynomial.IsHomogeneous.prod _ _ _ fun i _ ↦ MvPolynomial.isHomogeneous_X (ZMod 3) i
+  simpa [hcard] using hprod
+
+private lemma sanity_cIdem_idem :
+    permAlgOp (ZMod 3) 2 4 (fun σ ↦ (2 : ZMod 3)⁻¹ * (Equiv.Perm.sign σ : ZMod 3)) ∘ₗ
+      permAlgOp (ZMod 3) 2 4 (fun σ ↦ (2 : ZMod 3)⁻¹ * (Equiv.Perm.sign σ : ZMod 3)) =
+      permAlgOp (ZMod 3) 2 4 (fun σ ↦ (2 : ZMod 3)⁻¹ * (Equiv.Perm.sign σ : ZMod 3)) := by
+  let s : Equiv.Perm (Fin 2) := Equiv.swap 0 1
+  have huniv : (Finset.univ : Finset (Equiv.Perm (Fin 2))) = {1, s} := by decide
+  have hne : (1 : Equiv.Perm (Fin 2)) ≠ s := by decide
+  have hS : permAlgOp (ZMod 3) 2 4 (fun σ ↦ (2 : ZMod 3)⁻¹ * (Equiv.Perm.sign σ : ZMod 3)) =
+      (2 : ZMod 3) • (LinearMap.id : Module.End (ZMod 3) (TruncPoly (ZMod 3) 2 4)) +
+        (1 : ZMod 3) • (permTrunc (ZMod 3) 2 4 s).toLinearMap := by
+    rw [permAlgOp, huniv, Finset.sum_pair hne]
+    have hinv2 : (2 : ZMod 3)⁻¹ = 2 := inv_eq_of_mul_eq_one_right (by decide)
+    have h1 : (2 : ZMod 3)⁻¹ * ((Equiv.Perm.sign (1 : Equiv.Perm (Fin 2)) : ℤ) : ZMod 3) = 2 := by
+      simp only [hinv2, map_one, Units.val_one, Int.cast_one, mul_one]
+    have hs : (2 : ZMod 3)⁻¹ * ((Equiv.Perm.sign s : ℤ) : ZMod 3) = 1 := by
+      simp only [hinv2, s, Equiv.Perm.sign_swap (by decide : (0 : Fin 2) ≠ 1), Units.val_neg,
+        Units.val_one, Int.cast_neg, Int.cast_one]
+      decide
+    have hp1 : (permTrunc (ZMod 3) 2 4 (1 : Equiv.Perm (Fin 2))).toLinearMap = LinearMap.id := by
+      apply LinearMap.ext; intro x
+      obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
+      change truncMk (ZMod 3) 2 4 (MvPolynomial.rename (1 : Equiv.Perm (Fin 2)) f) =
+        truncMk (ZMod 3) 2 4 f
+      simp
+    rw [h1, hs, hp1]
+  have hss : (permTrunc (ZMod 3) 2 4 s).toLinearMap ∘ₗ (permTrunc (ZMod 3) 2 4 s).toLinearMap =
+      LinearMap.id := by
+    apply LinearMap.ext; intro x
+    obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
+    change truncMk (ZMod 3) 2 4 (MvPolynomial.rename s (MvPolynomial.rename s f)) =
+      truncMk (ZMod 3) 2 4 f
+    rw [MvPolynomial.rename_rename]
+    have hs2 : (s : Fin 2 → Fin 2) ∘ (s : Fin 2 → Fin 2) = id := by funext i; fin_cases i <;> rfl
+    rw [hs2, MvPolynomial.rename_id]
+    rfl
+  rw [hS]
+  apply LinearMap.ext; intro x
+  have hssx : (permTrunc (ZMod 3) 2 4 s) ((permTrunc (ZMod 3) 2 4 s) x) = x :=
+    LinearMap.congr_fun hss x
+  simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.id_apply,
+    AlgEquiv.toLinearMap_apply, map_add, map_smul, hssx, one_smul]
+  rw [smul_add, smul_smul]
+  have h4 : (2 : ZMod 3) * 2 = 1 := by decide
+  have h22 : (2 : ZMod 3) + 2 = 1 := by decide
+  have h11 : (1 : ZMod 3) + 1 = 2 := by decide
+  rw [h4, one_smul]
+  calc (x + (2 : ZMod 3) • (permTrunc (ZMod 3) 2 4 s) x) +
+        ((2 : ZMod 3) • (permTrunc (ZMod 3) 2 4 s) x + x)
+      = ((1 : ZMod 3) • x + (1 : ZMod 3) • x) +
+        ((2 : ZMod 3) • (permTrunc (ZMod 3) 2 4 s) x +
+          (2 : ZMod 3) • (permTrunc (ZMod 3) 2 4 s) x) := by simp only [one_smul]; abel
+    _ = ((1 : ZMod 3) + 1) • x + ((2 : ZMod 3) + 2) • (permTrunc (ZMod 3) 2 4 s) x := by
+        rw [← add_smul, ← add_smul]
+    _ = (2 : ZMod 3) • x + (permTrunc (ZMod 3) 2 4 s) x := by rw [h11, h22, one_smul]
+
+/-- **Normal-form reduction, Lefschetz/Pieri & McNinch–Schur (with non-empty `unchanged` and
+non-empty `progressions` witnesses for `lefschetz_sec5_AB_implies_parity`), Degree-`p` Strand,
+Cartier cohomology, Pairing & Hook (`A = J_3`) checks, and Char-0 Theorem 3.1 witnesses** over
+`𝔽_3`, `𝔽_5`, and `ℚ`. -/
+theorem sanity_normalForm_lefschetz_strand :
+    powerSumIdeal (ZMod 3) 3 = nonPrimeEsymmIdeal (ZMod 3) 3 3 ∧
+    blockCount (extMap 3 (jordanBlock (ZMod 3) 6)) 2 =
+      blockCount (1 + altMulOp (ZMod 3) 3 6
+        ((MvPolynomial.esymm_isSymmetric (Fin 3) (ZMod 3) 1).add
+          (MvPolynomial.esymm_isSymmetric (Fin 3) (ZMod 3) 3))) 2 ∧
+    HasParity 3 (extMap 3 (jordanBlock (ZMod 3) 7)) ((3 * (7 - 1) + 1 : ℕ) : ZMod 2) ∧
+    HasParity 3 (extMap 3 (jordanBlock (ZMod 3) 8)) ((3 * (8 - 1) + 1 : ℕ) : ZMod 2) ∧
+    moveSdimChange 5 3 1 ≠ 0 ∧
+    ¬ ∃ e : ExtEven ℚ (∀ i : Fin 2, Fin (![2, 4] i) → ℚ) ≃ₗ[ℚ]
+        ExtOdd ℚ (∀ i : Fin 2, Fin (![2, 4] i) → ℚ),
+      ∀ x, e (extEven (LinearMap.piMap fun i : Fin 2 ↦ jordanBlock ℚ (![2, 4] i)) x) =
+        extOdd (LinearMap.piMap fun i : Fin 2 ↦ jordanBlock ℚ (![2, 4] i)) (e x) := by
+  have _ := lefschetz_sec1_pieri_dictionary (K := ZMod 3) 2 4
+  have hl1 := normal_form_lemma1_unit_and_subst (K := ZMod 3) (a := 2)
+  have hsymC1 : (MvPolynomial.C (1 : ZMod 3) : MvPolynomial (Fin 2) (ZMod 3)).IsSymmetric :=
+    fun σ ↦ MvPolynomial.rename_C σ 1
+  have hu0 : (MvPolynomial.C (1 : ZMod 3) + MvPolynomial.esymm (Fin 2) (ZMod 3) 1).coeff 0 ≠ 0 := by
+    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_zero_C]
+    have he0 : (MvPolynomial.esymm (Fin 2) (ZMod 3) 1).coeff 0 = 0 :=
+      (sanity_esymm_isHomogeneous 2 1).coeff_eq_zero (by simp)
+    rw [he0, add_zero]
+    exact one_ne_zero
+  have _ := hl1.1 (hsymC1.add (MvPolynomial.esymm_isSymmetric (Fin 2) (ZMod 3) 1))
+    (MvPolynomial.esymm_isSymmetric (Fin 2) (ZMod 3) 1) hu0 4
+  have _ := hl1.2 (fun i : Fin 2 ↦ (1 : MvPolynomial (Fin 2) (ZMod 3)) + MvPolynomial.X i)
+    1 one_ne_zero (fun i ↦ by simp [MvPolynomial.coeff_X])
+    (fun σ i ↦ by simp) (MvPolynomial.esymm_isSymmetric (Fin 2) (ZMod 3) 1) 4
+  have hnf2 := (normal_form_lemma2_powerSumIdeal (K := ZMod 3) 3 3).1
+  have hord_hom : ∀ {a N : ℕ} {f : MvPolynomial (Fin a) (ZMod 3)},
+      f.IsHomogeneous N → HasOrderGe f N := fun {a N f} hf m hm ↦ by
+    have hw : Finsupp.weight 1 m = N := hf (MvPolynomial.mem_support_iff.mp hm)
+    have hsum : Finsupp.weight 1 m = ∑ i : Fin a, m i := by
+      rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]; simp
+    omega
+  have hsym13_4 : (MvPolynomial.esymm (Fin 3) (ZMod 3) 1 + MvPolynomial.esymm (Fin 3) (ZMod 3) 3 +
+      MvPolynomial.esymm (Fin 3) (ZMod 3) 1 * MvPolynomial.esymm (Fin 3) (ZMod 3) 3).IsSymmetric :=
+    ((MvPolynomial.esymm_isSymmetric (Fin 3) (ZMod 3) 1).add
+      (MvPolynomial.esymm_isSymmetric (Fin 3) (ZMod 3) 3)).add
+      ((MvPolynomial.esymm_isSymmetric (Fin 3) (ZMod 3) 1).mul
+        (MvPolynomial.esymm_isSymmetric (Fin 3) (ZMod 3) 3))
+  have _ := normal_form_lemma3_order_reduction (K := ZMod 3) 3 3 1 hsym13_4 (N := 4) (by decide)
+    (by
+      have hsub : MvPolynomial.esymm (Fin 3) (ZMod 3) 1 + MvPolynomial.esymm (Fin 3) (ZMod 3) 3 +
+          MvPolynomial.esymm (Fin 3) (ZMod 3) 1 * MvPolynomial.esymm (Fin 3) (ZMod 3) 3 -
+          (MvPolynomial.esymm (Fin 3) (ZMod 3) 1 +
+            MvPolynomial.C (1 : ZMod 3) * MvPolynomial.esymm (Fin 3) (ZMod 3) 3) =
+          MvPolynomial.esymm (Fin 3) (ZMod 3) 1 * MvPolynomial.esymm (Fin 3) (ZMod 3) 3 := by
+        simp only [map_one, one_mul]; ring
+      rw [hsub]
+      exact hord_hom ((sanity_esymm_isHomogeneous 3 1).mul (sanity_esymm_isHomogeneous 3 3)))
+  have _ := normal_form_theorem4_a_lt_p (K := ZMod 3) 3 (a := 2) (by decide)
+    ((MvPolynomial.esymm_isSymmetric (Fin 2) (ZMod 3) 1).add
+      (MvPolynomial.esymm_isSymmetric (Fin 2) (ZMod 3) 2))
+    (by
+      rw [add_sub_cancel_left]
+      exact hord_hom (sanity_esymm_isHomogeneous 2 2)) 4
+  have _ := normal_form_theorem4_p_le_a_lt_2p (K := ZMod 3) 3 (a := 3) le_rfl (by decide)
+    ((MvPolynomial.esymm_isSymmetric (Fin 3) (ZMod 3) 1).add
+      (MvPolynomial.esymm_isSymmetric (Fin 3) (ZMod 3) 3))
+    (by
+      rw [add_sub_cancel_left]
+      intro m hm
+      have h3 := hord_hom (sanity_esymm_isHomogeneous 3 3) m hm
+      omega)
+  have _ := normal_form_proposition5_group_lambda_one (K := ZMod 3) 3 (a := 3) le_rfl (by decide)
+  have _ := normal_form_corollary6_a_lt_p (K := ZMod 3) 3 (a := 2) (by decide) 4 5
+  have hnf6 := normal_form_corollary6_group_eq_e1_add_ep (K := ZMod 3) 3 (a := 3)
+    le_rfl (by decide) 6 2
+  have _ := lefschetz_sec3_mcninch_schur (K := ZMod 3) 2 4
+    (fun σ ↦ (2 : ZMod 3)⁻¹ * (Equiv.Perm.sign σ : ZMod 3)) sanity_cIdem_idem
+  have _ := lefschetz_sec3_cor2_lambda_p_diff_additive (K := ZMod 3) 3
+    (isUnipotent_jordanBlock (ZMod 3) 2) (isUnipotent_jordanBlock (ZMod 3) 4) 1
+  have hlef7 := lefschetz_sec5_AB_implies_parity (K := ZMod 3) 3 (by decide) 3 7 (by decide)
+    (((9, 1) : ℤ × ℕ) ::ₘ ((6, 7) : ℤ × ℕ) ::ₘ 0) 0
+    (fun u hu ↦ by
+      simp only [Multiset.mem_cons, Multiset.notMem_zero, or_false] at hu
+      rcases hu with rfl | rfl <;> decide)
+    (fun _ hq ↦ absurd hq (Multiset.notMem_zero _))
+    (fun m hm1 hndvd ↦ by
+      rw [blockCount_extMap_3_J7_char3]
+      have hne9 : m ≠ 9 := fun h ↦ hndvd (by omega)
+      simp only [hne9, ↓reduceIte, add_zero, Multiset.map_zero, Multiset.sum_zero]
+      by_cases h1 : m = 1
+      · subst h1; decide
+      · by_cases h7 : m = 7
+        · subst h7; decide
+        · simp [h1, h7, Ne.symm, Multiset.filter_singleton])
+  have hlef8 := lefschetz_sec5_AB_implies_parity (K := ZMod 3) 3 (by decide) 3 8 (by decide)
+    0 ({(9, 1, 2)} : Multiset (ℤ × ℕ × ℕ))
+    (fun _ hu ↦ absurd hu (Multiset.notMem_zero _))
+    (fun q hq ↦ by
+      simp only [Multiset.mem_singleton] at hq
+      subst hq; refine ⟨by decide, by decide, by decide⟩)
+    (fun m hm1 hndvd ↦ by
+      have hk1 := kouwenhoven_K1 (K := ZMod 3) 3 (by decide) 2 (by decide) 1
+      have hten12 : blockCount (TensorProduct.map (jordanBlock (ZMod 3) 1)
+          (jordanBlock (ZMod 3) 2)) m = if m = 2 then 1 else 0 := by
+        have h12 : blockCount (TensorProduct.map (jordanBlock (ZMod 3) 1)
+            (jordanBlock (ZMod 3) 2)) m = blockCount (jordanBlock (ZMod 3) 2) m := by
+          let e12 : ((Fin 1 → ZMod 3) ⊗[ZMod 3] (Fin 2 → ZMod 3)) ≃ₗ[ZMod 3] (Fin 2 → ZMod 3) :=
+            (TensorProduct.congr (LinearEquiv.funUnique (Fin 1) (ZMod 3) (ZMod 3))
+              (LinearEquiv.refl _ _)).trans (TensorProduct.lid (ZMod 3) (Fin 2 → ZMod 3))
+          refine blockCount_conj' _ _ e12 (fun x ↦ ?_) m
+          have hlin : e12.toLinearMap.comp
+              (TensorProduct.map (jordanBlock (ZMod 3) 1) (jordanBlock (ZMod 3) 2)) =
+              (jordanBlock (ZMod 3) 2).comp e12.toLinearMap := by
+            apply TensorProduct.ext'; intro u v
+            have hu1 : jordanBlock (ZMod 3) 1 u = u := by
+              ext i; fin_cases i; simp [jordanBlock, shift]
+            simp [e12, hu1]
+          exact LinearMap.congr_fun hlin x
+        rw [h12, blockCount_jordanBlock (ZMod 3) (by decide : 0 < 2) m]
+      simp only [Multiset.filter_zero, Multiset.card_zero, zero_add, Multiset.map_singleton,
+        Multiset.sum_singleton, hten12]
+      by_cases hm3 : m ≤ 3
+      · have hbc := hk1.2.1 m hm1 hm3
+        have h1 : blockCount (extMap 1 (jordanBlock (ZMod 3) 2)) m =
+            blockCount (jordanBlock (ZMod 3) 2) m :=
+          blockCount_extMap_one (jordanBlock (ZMod 3) 2) m
+        rw [show 3 ^ 2 - 1 = 8 by decide, show 1 * 3 = 3 by decide,
+          show 3 ^ (2 - 1) - 1 = 2 by decide] at hbc
+        rw [hbc, h1, blockCount_jordanBlock (ZMod 3) (by decide : 0 < 2) m]
+      · have hgt3 : 3 < m := by omega
+        have hne9 : m ≠ 9 := fun h ↦ hndvd (by omega)
+        have hne2 : m ≠ 2 := by omega
+        have hbc := hk1.1 m hgt3 hne9
+        rw [show 3 ^ 2 - 1 = 8 by decide, show 1 * 3 = 3 by decide] at hbc
+        simp [hbc, hne2])
+  have _ := sdim_eq_rankSeq_sum (K := ZMod 3) 3 (isUnipotent_jordanBlock (ZMod 3) 4)
+  have _ := elementary_move_sdim_change 5 (a := 3) (e := 1) le_rfl (by decide)
+  have hmove := no_neutral_elementary_move_Cp 5 Nat.prime_five (by decide)
+    (a := 3) (e := 1) le_rfl (by decide) (by decide)
+  have _ := degPStrand_koszul_and_cartier (K := ZMod 3) 3 4 (jordanBlock (ZMod 3) 4)
+  have _ := degPStrand_cartier_H1_finrank (K := ZMod 3) 3 4
+  have _ := degPStrand_H_equiv_im_T (K := ZMod 3) 3 (by decide) 4 (jordanBlock (ZMod 3) 4)
+  have _ := degPStrand_defect_telescoping 3 (by decide) le_rfl
+    (fun b ↦ if b = 0 then 1 else if b = 1 then 2 else if b = 2 then 1 else 0)
+    (fun b ↦ if b = 1 then 1 else 0) 1 1 rfl rfl rfl rfl
+  have _ := degPStrand_E_module_structure (K := ZMod 3) 3 4
+  have _ := degPStrand_canonical_filtration_pairing (K := ZMod 3) 3 4 (jordanBlock (ZMod 3) 4)
+  have _ := pairing_check_c_lt_p_reduction 3 (by decide) (c := 2) (by decide) (by decide)
+    (fun r ↦ ((-1 : ZMod 3) ^ (2 - 1)) ^ r * (Nat.choose (2 + r - 1) r : ZMod 3))
+    (fun r ↦ if r = 3 then 0 else ((-1 : ZMod 3) ^ (2 - 1)) ^ r * (Nat.choose 2 r : ZMod 3))
+    (by decide) rfl (fun _ _ _ ↦ rfl) (fun r _ hr ↦ by simp [show r ≠ 3 by omega])
+  have _ := pairing_check_symP_norm_splitting (K := ZMod 3) 3 (c := 2) (by decide) (by decide)
+  have _ := degPStrand_cartier_degree0_additivity (K := ZMod 3) 3 2 4
+    (jordanBlock (ZMod 3) 2) (jordanBlock (ZMod 3) 4)
+    (isUnipotent_jordanBlock (ZMod 3) 2) (isUnipotent_jordanBlock (ZMod 3) 4)
+  have _ := hook_check_claim1 (K := ZMod 3) 3 (by decide) (isUnipotent_jordanBlock (ZMod 3) 3)
+  have _ := solve_thm31_charZero_block_parity (K := ℚ) (d := ![2, 4])
+    (fun i ↦ by fin_cases i <;> decide) 1 4 (by
+      rw [blockCount_extMap_one, blockCount_piMap (fun i : Fin 2 ↦ jordanBlock ℚ (![2, 4] i)) 4,
+        Fin.sum_univ_two]
+      change blockCount (jordanBlock ℚ 2) 4 + blockCount (jordanBlock ℚ 4) 4 ≠ 0
+      rw [blockCount_jordanBlock ℚ (by decide : 0 < 2) 4,
+        blockCount_jordanBlock ℚ (by decide : 0 < 4) 4]
+      decide)
+  have hchar0 := solve_thm31_charZero_half_spin_sep (K := ℚ) (d := ![2, 4])
+    (fun i ↦ by fin_cases i <;> decide) ⟨0, by decide⟩
+  exact ⟨hnf2, hnf6, hlef7, hlef8, hmove, hchar0.2.2⟩
 
 end OddPJordan.Sanity

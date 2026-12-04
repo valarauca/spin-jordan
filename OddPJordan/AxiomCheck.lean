@@ -17,6 +17,7 @@ library target.
 #print axioms OddPJordan.blockCount_bottomLayerMap_eq_sum
 #print axioms OddPJordan.blockCount_bottomLayerMap_lt
 #print axioms OddPJordan.sameModIp_of_bottomLayer_sameModIp
+#print axioms OddPJordan.barrier_layers_lt_p_not_determining
 #print axioms OddPJordan.layer_parity_criterion
 #print axioms OddPJordan.sdim_eq_sum_bottomLayer
 #print axioms OddPJordan.square_zero_layer_readoff
@@ -27,7 +28,7 @@ library target.
 -- 2. Kouwenhoven (K2) module decomposition
 #print axioms OddPJordan.kouwenhoven_K2
 
--- 3. Heller shift, Kouwenhoven (K1), and unconditional Theorem 1
+-- 3. Heller shift, Kouwenhoven (K1), Nam-Oh Lemma 4.7, Theorem 1, and B11 Cor. 3.2
 #print axioms OddPJordan.heller_shift_blockCount
 #print axioms OddPJordan.heller_shift_extMap_jordanBlock_sub_one
 #print axioms OddPJordan.k1_lemma1
@@ -37,6 +38,9 @@ library target.
 #print axioms OddPJordan.theorem1_add_one
 #print axioms OddPJordan.theorem1_sub_one_half_spin_sep
 #print axioms OddPJordan.theorem1_add_one_half_spin_sep
+#print axioms OddPJordan.k1_p2_counterexample
+#print axioms OddPJordan.nam_oh_lemma47
+#print axioms OddPJordan.barrier_B11_cor32_all_odd_p
 
 -- 4. Boolean rank fact and Theorem 2 (Ten(J_2))
 #print axioms OddPJordan.boolean_rank_inj
@@ -60,9 +64,14 @@ library target.
 #print axioms OddPJordan.inIp_of_twistedCyclicOp
 #print axioms OddPJordan.inIp_tensor_right
 #print axioms OddPJordan.inIp_tensor_left
+#print axioms OddPJordan.wedge_retract_of_choose_ne_zero
 #print axioms OddPJordan.wedge_summand_of_choose_ne_zero
 #print axioms OddPJordan.lucas_parity_closure
 #print axioms OddPJordan.lucas_parity_closure_lt_two_mul
+#print axioms OddPJordan.n1_extEven_ge_two
+#print axioms OddPJordan.half_spin_sep_of_n1_extOdd_zero
+#print axioms OddPJordan.n1_extOdd_eq_zero_of_parity
+#print axioms OddPJordan.hasParity_tensor_of_tensorParityLaw
 #print axioms OddPJordan.hasParity_extMap_of_bCore
 #print axioms OddPJordan.half_spin_sep_of_bCore
 #print axioms OddPJordan.finrank_j1Quot_eq_n1
@@ -80,14 +89,20 @@ library target.
 #print axioms OddPJordan.extMap_jordanBlock_mul_prime_inIp
 #print axioms OddPJordan.extMap_jordanBlock_mul_prime_sameModIp
 
--- 7. Quiet-species digit rule and λ-superdimension (WB_core) equivalence
+-- 7. Quiet-species digit rule, λ-superdimension (WB_core), Level-2 equiv, wrong-parity mass
 #print axioms OddPJordan.sdimNat_sub_prime_pow
 #print axioms OddPJordan.map_sLevel1_mod_p
 #print axioms OddPJordan.bensonSpecies_inflation
+#print axioms OddPJordan.bensonSpecies_eq_sum_bottomLayerMap
 #print axioms OddPJordan.quiet_species_digit_rule
 #print axioms OddPJordan.card_quiet_species
 #print axioms OddPJordan.mirror_species_digit_rule
 #print axioms OddPJordan.card_mirror_species
+#print axioms OddPJordan.quiet_referee_C2_all_ones
+#print axioms OddPJordan.mirror_all_p_sub_one
+#print axioms OddPJordan.quiet_referee_C4_quiet_survival
+#print axioms OddPJordan.poly_mod_p_of_roots
+#print axioms OddPJordan.even_nNeg_of_prod_eq_one
 #print axioms OddPJordan.poly_mod_p_factorization
 #print axioms OddPJordan.lambda_sdim_iff_wb_core
 #print axioms OddPJordan.lambda_sdim_of_lt_two_mul
@@ -97,8 +112,115 @@ library target.
 #print axioms OddPJordan.sdim_extEven_sub_extOdd
 #print axioms OddPJordan.half_spin_sep_of_sdim_ne
 #print axioms OddPJordan.half_spin_sep_of_sdim_extMap
+#print axioms OddPJordan.parity_note_sec7_level2_equiv
+#print axioms OddPJordan.sdim_eq_sub_two_mul_wrongParityMass
+#print axioms OddPJordan.kgen_phi_dossier_sec2_ii
+#print axioms OddPJordan.kgen_phi_dossier_sec2_iii_phi
+#print axioms OddPJordan.kgen_phi_dossier_sec2_iii_sdim
 
--- 8. Non-vacuity / sanity witnesses
+-- 8. Unconditional Ver_p monoidality, tensor parity law (A), sdim multiplicativity, Green rec.
+#print axioms OddPJordan.isNegligible_tensor_right
+#print axioms OddPJordan.isNegligible_tensor_left
+#print axioms OddPJordan.isNegligible_iff_bottomLayerHom_zero
+#print axioms OddPJordan.exists_pSplit_equiv
+#print axioms OddPJordan.blockCount_bottomLayerMap_tensor
+#print axioms OddPJordan.hasParity_tensor_unconditional
+#print axioms OddPJordan.sdim_tensorMap
+#print axioms OddPJordan.blockCount_tensor_jordanBlock_prime_pow
+#print axioms OddPJordan.blockCount_tensor_jordanBlock_sub_one
+#print axioms OddPJordan.blockCount_tensor_jordanBlock_add_one_le
+#print axioms OddPJordan.green_recurrence_mod_Ip
+#print axioms OddPJordan.bottomLayer_chain_ambiguity
+#print axioms OddPJordan.blockCount_h0LayerMap_jordanBlock
+
+-- 9. Parity Note Thms. 3, 6, 7, Prop. 4, and unconditional solve.md Thms. 4.1, 6.8, 6.9
+#print axioms OddPJordan.tensorParityLaw_unconditional
+#print axioms OddPJordan.theorem6_conjectureC_jordanBlock
+#print axioms OddPJordan.theorem6_conjectureC
+#print axioms OddPJordan.solve_prop74
+#print axioms OddPJordan.theorem6_mul_prime_pow
+#print axioms OddPJordan.theorem7_sdim_tenOp_jordanBlock
+#print axioms OddPJordan.theorem7_sdim_tenOp
+#print axioms OddPJordan.sdimLambdaPoly_prodMap
+#print axioms OddPJordan.sdimLambdaPoly_piMap
+#print axioms OddPJordan.theorem7_lambda_sdim_mul_prime_pow
+#print axioms OddPJordan.half_spin_sep_of_per_block_lambda_sdim
+#print axioms OddPJordan.solve_prop64
+#print axioms OddPJordan.solve_cor65
+#print axioms OddPJordan.theorem3_prime_pow_mul
+#print axioms OddPJordan.adams_extend_propE7_3
+#print axioms OddPJordan.adams_extend_r2_rem2
+#print axioms OddPJordan.proposition4_reduction
+#print axioms OddPJordan.hasParity_extMap_piMap_of_blocks
+#print axioms OddPJordan.hasParity_extMap_jordanBlock_lt_two_mul
+#print axioms OddPJordan.solve_thm68
+#print axioms OddPJordan.solve_thm41
+#print axioms OddPJordan.solve_thm69
+#print axioms OddPJordan.corollary_sec3_half_spin_sep
+
+-- 10. Green-ring Q12 and n_1 structure
+#print axioms OddPJordan.n1_tensor_jordanBlock_iff
+#print axioms OddPJordan.card_grIdx
+#print axioms OddPJordan.n1_contra_prop62
+#print axioms OddPJordan.n1_contra_cor63
+#print axioms OddPJordan.n1_contra_sec72_hereditary
+#print axioms OddPJordan.n1_contra_sec72_mid_even
+
+-- 11. kgen-phi Theorems A-D, (CC) identities, surviving Thm. E cases, and Lemma M
+#print axioms OddPJordan.kgen_phi_theoremA
+#print axioms OddPJordan.kgen_phi_corollaryB
+#print axioms OddPJordan.kgen_phi_lemma41
+#print axioms OddPJordan.sdimSP_outerTensor
+#print axioms OddPJordan.sdimSPPoly_prodMap
+#print axioms OddPJordan.kgen_phi_corollaryC_general
+#print axioms OddPJordan.kgen_phi_corollaryC
+#print axioms OddPJordan.kgen_phi_corollaryC_Q3a
+#print axioms OddPJordan.kgen_phi_factcheck_sec31_CC_c_eq_p
+#print axioms OddPJordan.sdimLambdaPoly_palindromic
+#print axioms OddPJordan.ar_referee_sec34_CC_low_high
+#print axioms OddPJordan.ar_referee_sec34_CC_lt_two_mul
+#print axioms OddPJordan.kgen_phi_theoremD
+#print axioms OddPJordan.lambda_sdim_unconditional_lt_two_mul
+#print axioms OddPJordan.kgen_phi_factcheck_sec32_Q3a_r_eq_p
+#print axioms OddPJordan.ar_referee_sec34_surviving_thmE
+#print axioms OddPJordan.kgen_phi_factcheck_sec31_p3_equiv
+#print axioms OddPJordan.level72_check_top_chain
+#print axioms OddPJordan.ar_referee_lemmaM
+
+-- 12. Normal-form reduction and Lefschetz / Pieri notes
+#print axioms OddPJordan.lefschetz_sec1_pieri_dictionary
+#print axioms OddPJordan.normal_form_lemma1_unit_and_subst
+#print axioms OddPJordan.normal_form_lemma2_powerSumIdeal
+#print axioms OddPJordan.normal_form_lemma3_order_reduction
+#print axioms OddPJordan.normal_form_theorem4_a_lt_p
+#print axioms OddPJordan.normal_form_theorem4_p_le_a_lt_2p
+#print axioms OddPJordan.normal_form_proposition5_group_lambda_one
+#print axioms OddPJordan.normal_form_corollary6_a_lt_p
+#print axioms OddPJordan.normal_form_corollary6_group_eq_e1_add_ep
+#print axioms OddPJordan.lefschetz_sec3_mcninch_schur
+#print axioms OddPJordan.lefschetz_sec3_cor2_lambda_p_diff_additive
+#print axioms OddPJordan.lefschetz_sec5_AB_implies_parity
+
+-- 13. Degree-p strand, Cartier cohomology, pairing & hook checks, char-0 Thm. 3.1
+#print axioms OddPJordan.sdim_eq_rankSeq_sum
+#print axioms OddPJordan.elementary_move_sdim_change
+#print axioms OddPJordan.no_neutral_elementary_move_Cp
+#print axioms OddPJordan.degPStrand_koszul_and_cartier
+#print axioms OddPJordan.degPStrand_cartier_H1_finrank
+#print axioms OddPJordan.degPStrand_H_equiv_im_T
+#print axioms OddPJordan.degPStrand_defect_telescoping
+#print axioms OddPJordan.degPStrand_E_module_structure
+#print axioms OddPJordan.degPStrand_canonical_filtration_pairing
+#print axioms OddPJordan.pairing_check_c_lt_p_reduction
+#print axioms OddPJordan.pairing_check_symP_norm_splitting
+#print axioms OddPJordan.degPStrand_cartier_degree0_additivity
+#print axioms OddPJordan.hook_check_claim1
+#print axioms OddPJordan.solve_thm31_charZero_block_parity
+#print axioms OddPJordan.solve_thm31_charZero_half_spin_sep
+#print axioms OddPJordan.n1_contra_prop81_connecting_map
+#print axioms OddPJordan.n1_extend_r2_lemma32_exp_action
+
+-- 14. Non-vacuity / sanity witnesses
 #print axioms OddPJordan.Sanity.sanity_layerFunctors
 #print axioms OddPJordan.Sanity.sanity_K2
 #print axioms OddPJordan.Sanity.sanity_K1_and_theorem1
@@ -106,3 +228,6 @@ library target.
 #print axioms OddPJordan.Sanity.sanity_tenHeller_and_theoremT
 #print axioms OddPJordan.Sanity.sanity_lucas_j1_and_tenExt
 #print axioms OddPJordan.Sanity.sanity_quiet_and_lambda
+#print axioms OddPJordan.Sanity.sanity_verP_and_theorems367
+#print axioms OddPJordan.Sanity.sanity_kgen_normalForm_strand
+#print axioms OddPJordan.Sanity.sanity_normalForm_lefschetz_strand

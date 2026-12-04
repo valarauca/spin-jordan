@@ -6,10 +6,13 @@ public import Mathlib.LinearAlgebra.Trace
 set_option linter.style.header false
 
 /-!
-# Barrier B-O1 / Q2: Equivalence of `(S)` (`n_1(Λ^odd L) = 0`) and the Parity Law `P(d)`
+# Barrier B-O1 / Q2: Wrong-Parity Blocks Force `n_1(Λ^odd L) ≥ 1` (`¬ P(d) → ¬ (S)`)
 
-Formalizes **Barrier B-O1 / Q2** (`results/half-spin-oddp-n1-contra.md` §2, `632c10a`, verified in
-`results/half-spin-oddp-n1-factcheck-contra.md` row 1, `632c10a`):
+Formalizes the obstruction direction `¬ P(d) → ¬ (S)` of **Barrier B-O1 / Q2**
+(`results/half-spin-oddp-n1-contra.md` §2, `632c10a`, verified in
+`results/half-spin-oddp-n1-factcheck-contra.md` row 1, `632c10a`); the converse direction
+`P(d) → (S)` is formalized in `OddPJordan/LucasClosureAndJ1Algebra.lean`
+(`OddPJordan.n1_extOdd_eq_zero_of_parity`).
 
 Attempting to prove `n_1(Λ^odd L) = 0` for all all-even unipotent `L` cannot bypass the full
 block-parity law `P(d)` for every single even block `J_d`. Any failure of `P(d)` — i.e., any

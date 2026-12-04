@@ -853,7 +853,6 @@ noncomputable def gradedStringDecompStep (p : ℕ) [Fact p.Prime] [CharP K p] (n
            (D'.lo β = D.lo α + 1 ∧ D'.len β = p))) := by
   have hp : p.Prime := Fact.out
   have hp2 : 2 ≤ p := hp.two_le
-  -- Index type for the children of each string `α`: `Fin 1` if `len α = 1`, `Fin 2` if `len α ≥ 2`.
   let Child (α : D.ι) : Type := Fin (if D.len α = 1 then 1 else 2)
   let lo' : (Σ α : D.ι, Child α) → ℕ := fun ⟨α, c⟩ ↦
     if D.len α = 1 then D.lo α else if c.1 = 0 then D.lo α else D.lo α + 1
@@ -871,7 +870,6 @@ noncomputable def gradedStringDecompStep (p : ℕ) [Fact p.Prime] [CharP K p] (n
       · by_cases hc0 : c.1 = 0
         · simp only [len', h1, hpL, hc0, ↓reduceIte]; omega
         · simp only [len', h1, hpL, hc0, ↓reduceIte]; omega
-  -- Per-string equivalence `(∀ c : Child α, Fin (len' ⟨α, c⟩) → K) ≃ₗ (Fin (D.len α) → K)²`.
   have hstr : ∀ α : D.ι,
       Σ' (eα : (∀ c : Child α, Fin (len' ⟨α, c⟩) → K) ≃ₗ[K]
           ((Fin (D.len α) → K) × (Fin (D.len α) → K))),
@@ -884,8 +882,7 @@ noncomputable def gradedStringDecompStep (p : ℕ) [Fact p.Prime] [CharP K p] (n
           (stringShift K (D.len α) (eα v).1,
             stringShift K (D.len α) (eα v).2 + (eα v).1)) := fun α ↦ by
     by_cases h1 : D.len α = 1
-    · -- `L = 1`: `Child α = Fin 1`, `len' = 2`.
-      let c0 : Child α := ⟨0, by simp [h1]⟩
+    · let c0 : Child α := ⟨0, by simp [h1]⟩
       have hc_eq : ∀ c : Child α, c = c0 := fun c ↦ Fin.ext (by
         have hlt := c.2; simp only [h1, ↓reduceIte] at hlt; dsimp [c0]; omega)
       have hlen0 : len' ⟨α, c0⟩ = 2 := by simp [len', h1]
@@ -950,8 +947,7 @@ noncomputable def gradedStringDecompStep (p : ℕ) [Fact p.Prime] [CharP K p] (n
           have h0 : (finCongr h1 s) = 0 := Fin.ext (by dsimp; omega)
           simp [eCod, eα, stringShift, hnot, h0]
     · by_cases hpL : D.len α = p
-      · -- `L = p`: `Child α = Fin 2`, both children have `len' = p`.
-        let c0 : Child α := ⟨0, by simp [h1]⟩
+      · let c0 : Child α := ⟨0, by simp [h1]⟩
         let c1 : Child α := ⟨1, by simp [h1]⟩
         have hp1_ne : p ≠ 1 := by omega
         have hlen0 : len' ⟨α, c0⟩ = p := by simp [len', hpL, hp1_ne]
@@ -1064,8 +1060,7 @@ noncomputable def gradedStringDecompStep (p : ℕ) [Fact p.Prime] [CharP K p] (n
             · simp only [hval, hs0, ↓reduceDIte]
               rfl
             · simp only [hval, hs0, ↓reduceDIte]
-      · -- `2 ≤ L < p`: `Child α = Fin 2`, lengths `L + 1` and `L - 1`.
-        have hL2 : 2 ≤ D.len α := by have := D.len_pos α; omega
+      · have hL2 : 2 ≤ D.len α := by have := D.len_pos α; omega
         have hLlt : D.len α < p := by have := hL_le α; omega
         have hLK : ((D.len α : ℕ) : K) ≠ 0 := by
           intro h0
@@ -1172,7 +1167,6 @@ noncomputable def gradedStringDecompStep (p : ℕ) [Fact p.Prime] [CharP K p] (n
           change stringSplitNonzero K (D.len α) hL2 hLK (eDom (LinearMap.piMap _ v)) = _
           rw [hdom]
           exact stringSplitNonzero_intertwine (D.len α) hL2 hLK (eDom v)
-  -- Assemble across all `α : D.ι`.
   let eCurry : (∀ β : (Σ α : D.ι, Child α), Fin (len' β) → K) ≃ₗ[K]
       (∀ α : D.ι, ∀ c : Child α, Fin (len' ⟨α, c⟩) → K) :=
     { toFun := fun v α c ↦ v ⟨α, c⟩
@@ -3842,8 +3836,12 @@ theorem theorem2_ten_J2_blockCount (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd 
       have hne : p * a + s ≠ p ^ 2 - p + 2 := by rw [htarget]; omega
       simp [hne]
 
-/-- **Theorem 2 (`SameModIp` form)**: for every odd prime `p` and field `K` of characteristic `p`,
-`Ten_{C_p}^{C_{p²}}(J_2) ≡ J_{p² - p + 2} (mod I_p)`. -/
+/-- **Theorem 2 (`SameModIp` form)** (`papers/oddp-parity-note/oddp-parity-note.md` Thm. 2,
+`a392de0`; `results/half-spin-oddp-adams-extend-r2.md` Thm. R2.2, `3bb4c16`):
+for every odd prime `p` and field `K` of characteristic `p`,
+`Ten_{C_p}^{C_{p²}}(J_2) ≡ J_{p² - p + 2} (mod I_p)`.
+(In `tenOp` notation, `tenOp_jordanBlock_two_sameModIp` gives the same result for any cyclic
+`p`-group containing `H = C_p` via inflation `tenOp_inflation`.) -/
 theorem theorem2_ten_J2 (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p) :
     SameModIp p (tenJ2Op K p) (jordanBlock K (p ^ 2 - p + 2)) := by
   intro c hc

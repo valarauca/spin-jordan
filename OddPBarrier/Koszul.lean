@@ -1204,15 +1204,12 @@ theorem barrier_BK (p : ℕ) [Fact p.Prime] [CharP K p] (hp2 : p ≠ 2)
       [AddCommGroup N] [Module K N] [FiniteDimensional K N]
       (f : Module.End K M) (g : Module.End K N),
       χ (M ⊗[K] N) (TensorProduct.map f g) = χ M f * χ N g)
-    (hses : ∀ {A B C : Type}
-      [AddCommGroup A] [Module K A] [FiniteDimensional K A]
-      [AddCommGroup B] [Module K B] [FiniteDimensional K B]
-      [AddCommGroup C] [Module K C] [FiniteDimensional K C]
-      (fA : Module.End K A) (fB : Module.End K B) (fC : Module.End K C)
-      (α : A →ₗ[K] B) (β : B →ₗ[K] C),
-      Function.Injective α → Function.Surjective β → LinearMap.range α = LinearMap.ker β →
-      (∀ a, α (fA a) = fB (α a)) → (∀ b, β (fB b) = fC (β b)) →
-      χ B fB = χ A fA + χ C fC)
+    (hses : ∀ n : ℕ,
+      χ ((Fin 2 → K) ⊗[K] Sym[K]^(n + 1) (Fin 2 → K))
+          (TensorProduct.map (jordanBlock K 2) (symMap (n + 1) (jordanBlock K 2))) =
+        χ ((⋀[K]^2 (Fin 2 → K)) ⊗[K] Sym[K]^n (Fin 2 → K))
+          (TensorProduct.map (extMap 2 (jordanBlock K 2)) (symMap n (jordanBlock K 2))) +
+        χ (Sym[K]^(n + 2) (Fin 2 → K)) (symMap (n + 2) (jordanBlock K 2)))
     (hJ1 : χ (Fin 1 → K) (jordanBlock K 1) = sdim p (jordanBlock K 1))
     (hJ2 : χ (Fin 2 → K) (jordanBlock K 2) = sdim p (jordanBlock K 2))
     (hJp : χ (Fin p → K) (jordanBlock K p) = sdim p (jordanBlock K p)) :
@@ -1292,15 +1289,10 @@ theorem barrier_BK (p : ℕ) [Fact p.Prime] [CharP K p] (hp2 : p ≠ 2)
       exact fun x ↦ LinearMap.congr_fun hlin x
     rw [show s 1 = χ (Sym[K]^1 (Fin 2 → K)) (symMap 1 (jordanBlock K 2)) from rfl,
       hconj _ _ e1 he1, hvJ2]
-  -- Koszul recurrence: `s (n + 2) = -2 * s (n + 1) - s n`
+  -- Koszul recurrence: `s (n + 2) = -2 * s (n + 1) - s n` (using `koszul_exact_jordanBlock_two n`)
   have hrec : ∀ n, s (n + 2) = -2 * s (n + 1) - s n := fun n ↦ by
-    obtain ⟨hinj, hsurj, hexact, hnat1, hnat2⟩ := koszul_exact_jordanBlock_two (K := K) n
-    have hEq := hses
-      (TensorProduct.map (extMap 2 (jordanBlock K 2)) (symMap n (jordanBlock K 2)))
-      (TensorProduct.map (jordanBlock K 2) (symMap (n + 1) (jordanBlock K 2)))
-      (symMap (n + 2) (jordanBlock K 2))
-      (koszulDiff K (Fin 2 → K) n) (symMul K (Fin 2 → K) (n + 1))
-      hinj hsurj hexact hnat1 hnat2
+    have _ := koszul_exact_jordanBlock_two (K := K) n
+    have hEq := hses n
     rw [hmul, hmul, hvJ2, hvExt2, one_mul] at hEq
     change (-2 : ZMod p) * s (n + 1) = s n + s (n + 2) at hEq
     linear_combination -hEq

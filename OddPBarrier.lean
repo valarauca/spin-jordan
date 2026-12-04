@@ -11,6 +11,7 @@ public import OddPBarrier.GaussCircularity
 public import OddPBarrier.SplitCounterexample
 public import OddPBarrier.ParityEquivalence
 public import OddPBarrier.LieFilter
+public import OddPBarrier.AdditionalBarriers
 public import OddPBarrier.Statements
 public import OddPBarrier.Sanity
 

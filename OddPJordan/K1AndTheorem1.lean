@@ -1,6 +1,7 @@
 module
 
 public import OddPJordan.HellerShift
+public import OddPBarrier.AdditionalBarriers
 
 set_option linter.style.header false
 
@@ -27,8 +28,11 @@ Formalizes the independently refereed proofs of:
   `papers/oddp-parity-note/oddp-parity-note.md` §4, `a392de0`): for every odd prime `p`,
   every field `K` of characteristic `p`, and all `k r : ℕ`,
   - `HasParity p (extMap r (jordanBlock K (p ^ k - 1))) ((r + 1 : ℕ) : ZMod 2)`, and
-  - `HasParity p (extMap r (jordanBlock K (p ^ k + 1))) ((r + 1 : ℕ) : ZMod 2)` (for `k ≥ 1`,
-    unconditionally via `kouwenhoven_K2` + `theorem1_sub_one`).
+  - `HasParity p (extMap r (jordanBlock K (p ^ k + 1))) ((r + 1 : ℕ) : ZMod 2)` (all `k : ℕ`,
+    handling `k = 0` directly on `J_2` and `k ≥ 1` unconditionally via `kouwenhoven_K2` +
+    `theorem1_sub_one`).
+- **Characteristic-2 counterexample and full Nam–Oh Lemma 4.7** (`k1_p2_counterexample`,
+  `nam_oh_lemma47`, `results/half-spin-oddp-k1-proof.md` §§3.8–3.9, `919926f`).
 -/
 
 @[expose] public section
@@ -233,7 +237,6 @@ noncomputable def augIdealSplitP (K : Type*) [Field K] (p : ℕ) [Fact p.Prime] 
   have hqm : q = m * p := by
     dsimp [q, m]
     rw [← pow_succ, Nat.sub_add_cancel hk]
-  -- Bijection `φ : Fin m × ZMod p ≃ ZMod q` sending `(a, b) ↦ a + b * m`.
   let φ_to : Fin m × ZMod p → ZMod q := fun x ↦ ((x.1.1 + x.2.val * m : ℕ) : ZMod q)
   have hφ_lt : ∀ x : Fin m × ZMod p, x.1.1 + x.2.val * m < q := fun ⟨a, b⟩ ↦ by
     dsimp only
@@ -875,7 +878,7 @@ private theorem blockShiftPerm_sign (p n : ℕ) (hp : 0 < p) (hp_odd : Odd p) :
     exact absurd (congrArg Units.val hsp) (by decide)
 
 /-- The raw `n`-fold norm-wedge map `W_y(w) = ⋀_{i < n} ⋀_{j < p} y^j(w_i)` in `⋀^(np) M`. -/
-private noncomputable def normWedge {M : Type*} [AddCommGroup M] (p : ℕ) [Fact p.Prime]
+noncomputable def normWedge {M : Type*} [AddCommGroup M] (p : ℕ) [Fact p.Prime]
     [Module (ZMod p) M] (y : Module.End (ZMod p) M) (n : ℕ) (w : Fin n → M) :
     ⋀[ZMod p]^(n * p) M :=
   have hp : 0 < p := (Fact.out : p.Prime).pos
@@ -1460,7 +1463,7 @@ private theorem range_tr_le_bottomLayerDen {M : Type*} [AddCommGroup M] (p : ℕ
 /-- The lifted norm-wedge homomorphism
 `normWedgeLift : ⋀^n M →ₗ BottomLayer (extMap (n * p) y - 1) 1` over `ZMod p`
 (`results/half-spin-oddp-k1-proof.md` Lemma 4, `919926f`). -/
-private noncomputable def normWedgeLift {M : Type*} [AddCommGroup M] (p : ℕ) [Fact p.Prime]
+noncomputable def normWedgeLift {M : Type*} [AddCommGroup M] (p : ℕ) [Fact p.Prime]
     (hp_odd : Odd p) [Module (ZMod p) M] (y : Module.End (ZMod p) M) (hy : y ^ p = 1) (n : ℕ) :
     (⋀[ZMod p]^n M) →ₗ[ZMod p] BottomLayer (extMap (n * p) y - 1) 1 :=
   let D := extMap (n * p) y - 1
@@ -1493,7 +1496,7 @@ private noncomputable def normWedgeLift {M : Type*} [AddCommGroup M] (p : ℕ) [
         exact Submodule.zero_mem _ }
   exteriorPower.alternatingMapLinearEquiv altMap
 
-private theorem normWedgeLift_ιMulti {M : Type*} [AddCommGroup M] (p : ℕ) [Fact p.Prime]
+theorem normWedgeLift_ιMulti {M : Type*} [AddCommGroup M] (p : ℕ) [Fact p.Prime]
     (hp_odd : Odd p) [Module (ZMod p) M] (y : Module.End (ZMod p) M) (hy : y ^ p = 1)
     (n : ℕ) (w : Fin n → M) :
     normWedgeLift p hp_odd y hy n (exteriorPower.ιMulti (ZMod p) n w) =
@@ -1607,7 +1610,7 @@ private theorem normWedgeLift_eq_of_sub_zero_sum {M : Type*} [AddCommGroup M]
 
 /-- Abstract intertwining of `normWedgeLift ∘ ⋀^n sec` with `bottomLayerMap` when `sec` commutes
 with the action up to `∑_{j < p} y^j`-trace-zero errors. -/
-private theorem normWedgeLift_comp_equivariant {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+theorem normWedgeLift_comp_equivariant {M N : Type*} [AddCommGroup M] [AddCommGroup N]
     (p : ℕ) [Fact p.Prime] (hp_odd : Odd p) [Module (ZMod p) M] [Module (ZMod p) N]
     (yN xN : Module.End (ZMod p) N) (hyN : yN ^ p = 1) (hxyN : ∀ v, xN (yN v) = yN (xN v))
     (xM : Module.End (ZMod p) M) (sec : M →ₗ[ZMod p] N)
@@ -2318,68 +2321,108 @@ theorem theorem1_sub_one (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p) (
 
 /-- **Unconditional Theorem 1 (`J_{p^k + 1}`)** (`papers/oddp-parity-note/oddp-parity-note.md`
 Thm. 1 / §4, `a392de0`, unconditionally via `kouwenhoven_K2` + `theorem1_sub_one`):
-for every odd prime `p`, every field `K` of characteristic `p`, `k ≥ 1`, and every `r : ℕ`,
+for every odd prime `p`, every field `K` of characteristic `p`, and every `k r : ℕ`,
 every non-`p`-divisible Jordan block of `Λ^r(J_{p^k + 1})` has size congruent to `r + 1 (mod 2)`. -/
 theorem theorem1_add_one (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
-    (k : ℕ) (hk : 1 ≤ k) (r : ℕ) :
+    (k r : ℕ) :
     HasParity p (extMap r (jordanBlock K (p ^ k + 1))) ((r + 1 : ℕ) : ZMod 2) := by
-  let q := p ^ k
-  have hq_odd : Odd q := hp_odd.pow
-  have hq_dvd : p ∣ q := dvd_pow_self p (by omega)
-  obtain ⟨hgt, hhi, hlo, _⟩ := kouwenhoven_K2 (K := K) p k r
-  intro c hndvd hbc
-  have hc_pos : 1 ≤ c := by
-    by_contra hc0
-    have : c = 0 := by omega
-    subst this; exact hndvd (dvd_zero p)
-  have hc_le : c ≤ 2 * q := by
-    by_contra h
-    exact hbc (hgt c (by omega))
-  have hc_ne_q : c ≠ q := fun h ↦ hndvd (by rwa [h])
-  have hc_ne_2q : c ≠ 2 * q := fun h ↦ hndvd (by rw [h]; exact dvd_mul_of_dvd_right hq_dvd 2)
-  by_cases hlt : c < q
-  · have heq := hlo c hc_pos hlt
-    have hne : blockCount (extMap r (jordanBlock K (p ^ k - 1))) c ≠ 0 ∨
-        (2 ≤ r ∧ blockCount (extMap (r - 2) (jordanBlock K (p ^ k - 1))) c ≠ 0) := by
-      by_cases hr2 : 2 ≤ r
-      · simp only [hr2, ↓reduceIte] at heq
-        by_contra hnot
-        push Not at hnot
-        have h1 := hnot.1
-        have h2 := hnot.2 hr2
-        omega
-      · simp only [hr2, ↓reduceIte, add_zero] at heq
-        left; omega
-    rcases hne with h1 | ⟨hr2, h2⟩
-    · exact theorem1_sub_one p hp_odd k r c hndvd h1
-    · have hpar := theorem1_sub_one p hp_odd k (r - 2) c hndvd h2
-      rw [hpar]
-      have hmod : (r - 2 + 1 : ℕ) % 2 = (r + 1 : ℕ) % 2 := by omega
-      rw [← ZMod.natCast_mod (r - 2 + 1) 2, hmod, ZMod.natCast_mod]
-  · let j := c - q
-    have hj1 : 1 ≤ j := by dsimp [j]; omega
-    have hjq : j ≤ q := by dsimp [j]; omega
-    have hcj : q + j = c := by dsimp [j]; omega
-    have hndvd_j : ¬ p ∣ j := by
-      intro hdvd
-      apply hndvd
-      rw [← hcj]
-      exact dvd_add hq_dvd hdvd
-    have heq := hhi j hj1 hjq
-    rw [hcj] at heq
-    rw [heq] at hbc
-    have hr1 : 1 ≤ r := by
+  by_cases hk0 : k = 0
+  · subst hk0
+    rw [pow_zero]
+    intro c _ hbc
+    rcases r with _ | _ | _ | r
+    · have hdim : finrank K (⋀[K]^0 (Fin 2 → K)) = 1 := by
+        rw [exteriorPower.finrank_eq]; simp
+      rw [extMap_zero, blockCount_one, hdim] at hbc
+      have hc1 : c = 1 := by by_contra hne; simp [hne] at hbc
+      subst hc1; decide
+    · rw [blockCount_conj' (extMap 1 (jordanBlock K 2)) (jordanBlock K 2)
+        (exteriorPower.oneEquiv K (Fin 2 → K))
+        (fun x ↦ by
+          have hlin : (exteriorPower.oneEquiv K (Fin 2 → K)).toLinearMap.comp
+              (extMap 1 (jordanBlock K 2)) =
+              (jordanBlock K 2).comp (exteriorPower.oneEquiv K (Fin 2 → K)).toLinearMap := by
+            apply exteriorPower.linearMap_ext
+            ext f
+            simp [extMap, exteriorPower.oneEquiv]
+          exact LinearMap.congr_fun hlin x) c,
+        blockCount_jordanBlock K (by decide : 0 < 2) c] at hbc
+      have hc2 : c = 2 := by by_contra hne; simp [hne] at hbc
+      subst hc2; decide
+    · have hdim : finrank K (⋀[K]^2 (Fin 2 → K)) = 1 := by
+        rw [exteriorPower.finrank_eq, Module.finrank_fin_fun]; decide
+      have hunip : IsUnipotent (extMap 2 (jordanBlock K 2)) :=
+        isUnipotent_extMap p (isUnipotent_jordanBlock K 2) 2
+      have hpos : 1 ≤ c := by
+        by_contra hc0
+        have : c = 0 := by omega
+        subst this; simp [blockCount] at hbc
+      have hle : c ≤ 1 := by
+        by_contra hgt
+        exact hbc (blockCount_eq_zero_of_isUnipotent hunip (by rw [hdim]; omega))
+      have hc1 : c = 1 := by omega
+      subst hc1; decide
+    · have hdim : finrank K (⋀[K]^(r + 3) (Fin 2 → K)) = 0 := by
+        rw [exteriorPower.finrank_eq, Module.finrank_fin_fun, Nat.choose_eq_zero_of_lt (by omega)]
+      have _ : Subsingleton (⋀[K]^(r + 3) (Fin 2 → K)) := Module.finrank_zero_iff.mp hdim
+      exact absurd (blockCount_of_subsingleton _ c) hbc
+  · let q := p ^ k
+    have hq_odd : Odd q := hp_odd.pow
+    have hq_dvd : p ∣ q := dvd_pow_self p hk0
+    obtain ⟨hgt, hhi, hlo, _⟩ := kouwenhoven_K2 (K := K) p k r
+    intro c hndvd hbc
+    have hc_pos : 1 ≤ c := by
+      by_contra hc0
+      have : c = 0 := by omega
+      subst this; exact hndvd (dvd_zero p)
+    have hc_le : c ≤ 2 * q := by
       by_contra h
-      simp only [h, ↓reduceIte] at hbc
-      exact hbc rfl
-    simp only [hr1, ↓reduceIte] at hbc
-    have hpar := theorem1_sub_one p hp_odd k (r - 1) j hndvd_j hbc
-    rw [← hcj, Nat.cast_add, hpar, Nat.sub_add_cancel hr1]
-    have hq2 : (q : ZMod 2) = 1 := by
-      obtain ⟨t, ht⟩ := hq_odd
-      have h20 : (2 : ZMod 2) = 0 := rfl
-      rw [ht, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, h20, zero_mul, zero_add, Nat.cast_one]
-    rw [hq2, Nat.cast_add, Nat.cast_one, add_comm]
+      exact hbc (hgt c (by omega))
+    have hc_ne_q : c ≠ q := fun h ↦ hndvd (by rwa [h])
+    have hc_ne_2q : c ≠ 2 * q := fun h ↦ hndvd (by rw [h]; exact dvd_mul_of_dvd_right hq_dvd 2)
+    by_cases hlt : c < q
+    · have heq := hlo c hc_pos hlt
+      have hne : blockCount (extMap r (jordanBlock K (p ^ k - 1))) c ≠ 0 ∨
+          (2 ≤ r ∧ blockCount (extMap (r - 2) (jordanBlock K (p ^ k - 1))) c ≠ 0) := by
+        by_cases hr2 : 2 ≤ r
+        · simp only [hr2, ↓reduceIte] at heq
+          by_contra hnot
+          push Not at hnot
+          have h1 := hnot.1
+          have h2 := hnot.2 hr2
+          omega
+        · simp only [hr2, ↓reduceIte, add_zero] at heq
+          left; omega
+      rcases hne with h1 | ⟨hr2, h2⟩
+      · exact theorem1_sub_one p hp_odd k r c hndvd h1
+      · have hpar := theorem1_sub_one p hp_odd k (r - 2) c hndvd h2
+        rw [hpar]
+        have hmod : (r - 2 + 1 : ℕ) % 2 = (r + 1 : ℕ) % 2 := by omega
+        rw [← ZMod.natCast_mod (r - 2 + 1) 2, hmod, ZMod.natCast_mod]
+    · let j := c - q
+      have hj1 : 1 ≤ j := by dsimp [j]; omega
+      have hjq : j ≤ q := by dsimp [j]; omega
+      have hcj : q + j = c := by dsimp [j]; omega
+      have hndvd_j : ¬ p ∣ j := by
+        intro hdvd
+        apply hndvd
+        rw [← hcj]
+        exact dvd_add hq_dvd hdvd
+      have heq := hhi j hj1 hjq
+      rw [hcj] at heq
+      rw [heq] at hbc
+      have hr1 : 1 ≤ r := by
+        by_contra h
+        simp only [h, ↓reduceIte] at hbc
+        exact hbc rfl
+      simp only [hr1, ↓reduceIte] at hbc
+      have hpar := theorem1_sub_one p hp_odd k (r - 1) j hndvd_j hbc
+      rw [← hcj, Nat.cast_add, hpar, Nat.sub_add_cancel hr1]
+      have hq2 : (q : ZMod 2) = 1 := by
+        obtain ⟨t, ht⟩ := hq_odd
+        have h20 : (2 : ZMod 2) = 0 := rfl
+        rw [ht, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, h20, zero_mul, zero_add, Nat.cast_one]
+      rw [hq2, Nat.cast_add, Nat.cast_one, add_comm]
 
 /-- Corollary of Theorem 1: on `J_{p^k - 1}`, `Λ^ev` has purely odd non-`p`-divisible blocks,
 `Λ^odd` has purely even non-`p`-divisible blocks, and `Λ^ev ≢ Λ^odd (mod I_p)`. -/
@@ -2436,10 +2479,11 @@ theorem theorem1_sub_one_half_spin_sep (p : ℕ) [Fact p.Prime] [CharP K p] (hp_
   have h10 : (1 : ZMod 2) = 0 := by simpa using hOdd 1 hndvd1 hn1_odd
   exact one_ne_zero h10
 
-/-- Corollary of Theorem 1: on `J_{p^k + 1}` (`k ≥ 1`), `Λ^ev` has purely odd non-`p`-divisible
-blocks, `Λ^odd` has purely even non-`p`-divisible blocks, and `Λ^ev ≢ Λ^odd (mod I_p)`. -/
+/-- Corollary of Theorem 1: on `J_{p^k + 1}` (all `k : ℕ`), `Λ^ev` has purely odd
+non-`p`-divisible blocks, `Λ^odd` has purely even non-`p`-divisible blocks, and
+`Λ^ev ≢ Λ^odd (mod I_p)`. -/
 theorem theorem1_add_one_half_spin_sep (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
-    (k : ℕ) (hk : 1 ≤ k) :
+    (k : ℕ) :
     HasParity p (extEven (jordanBlock K (p ^ k + 1))) 1 ∧
     HasParity p (extOdd (jordanBlock K (p ^ k + 1))) 0 ∧
     ¬ SameModIp p (extEven (jordanBlock K (p ^ k + 1)))
@@ -2449,7 +2493,7 @@ theorem theorem1_add_one_half_spin_sep (p : ℕ) [Fact p.Prime] [CharP K p] (hp_
     intro c hndvd hbc
     rw [extEven, blockCount_piMap] at hbc
     obtain ⟨r, _, hr_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hbc
-    have hpar := theorem1_add_one p hp_odd k hk r.1.1 c hndvd hr_ne
+    have hpar := theorem1_add_one p hp_odd k r.1.1 c hndvd hr_ne
     rw [hpar]
     obtain ⟨t, ht⟩ := r.2
     rw [ht, Nat.cast_add, Nat.cast_add, Nat.cast_one]
@@ -2459,7 +2503,7 @@ theorem theorem1_add_one_half_spin_sep (p : ℕ) [Fact p.Prime] [CharP K p] (hp_
     intro c hndvd hbc
     rw [extOdd, blockCount_piMap] at hbc
     obtain ⟨r, _, hr_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hbc
-    have hpar := theorem1_add_one p hp_odd k hk r.1.1 c hndvd hr_ne
+    have hpar := theorem1_add_one p hp_odd k r.1.1 c hndvd hr_ne
     rw [hpar]
     obtain ⟨t, ht⟩ := r.2
     have h20 : (2 : ZMod 2) = 0 := rfl
@@ -2490,6 +2534,248 @@ theorem theorem1_add_one_half_spin_sep (p : ℕ) [Fact p.Prime] [CharP K p] (hp_
     rwa [← hsame 1 hndvd1]
   have h10 : (1 : ZMod 2) = 0 := by simpa using hOdd 1 hndvd1 hn1_odd
   exact one_ne_zero h10
+
+/-- **Characteristic-2 counterexample to `(K1)`** (`results/half-spin-oddp-k1-proof.md` §3.8,
+`919926f`): over any field `K` of characteristic `2`, `Λ^2(J_3)` has a single Jordan block of
+size `3` (strictly between `m = 2` and `q = 4`), so `(K1)` fails literally at `p = 2, k = 2, n = 1`
+(both in block multiplicities and in dimension `3 ≠ 1 + 4 t`). -/
+theorem k1_p2_counterexample [CharP K 2] :
+    blockCount (extMap 2 (jordanBlock K 3)) 3 = 1 ∧
+    (∀ t : ℕ, finrank K (⋀[K]^2 (Fin 3 → K)) ≠
+      finrank K (⋀[K]^1 (Fin 1 → K)) + t * 4) := by
+  let u := extMap 2 (jordanBlock K 3)
+  have hdim : finrank K (⋀[K]^2 (Fin 3 → K)) = 3 := by
+    rw [exteriorPower.finrank_eq, Module.finrank_fin_fun]; decide
+  have hdim1 : finrank K (⋀[K]^1 (Fin 1 → K)) = 1 := by
+    rw [exteriorPower.finrank_eq, Module.finrank_fin_fun]; decide
+  have hunip : IsUnipotent u := isUnipotent_extMap 2 (isUnipotent_jordanBlock K 3) 2
+  let e0 : Fin 3 → K := Pi.single (M := fun _ : Fin 3 ↦ K) 0 1
+  let e1 : Fin 3 → K := Pi.single (M := fun _ : Fin 3 ↦ K) 1 1
+  let e2 : Fin 3 → K := Pi.single (M := fun _ : Fin 3 ↦ K) 2 1
+  have hJ0 : jordanBlock K 3 e0 = e0 := by
+    ext i; fin_cases i <;> simp [e0, jordanBlock, shift]
+  have hJ1 : jordanBlock K 3 e1 = e1 + e0 := by
+    ext i; fin_cases i <;> simp [e0, e1, jordanBlock, shift]
+  have hJ2 : jordanBlock K 3 e2 = e2 + e1 := by
+    ext i; fin_cases i <;> simp [e1, e2, jordanBlock, shift]
+  let w01 : ⋀[K]^2 (Fin 3 → K) := exteriorPower.ιMulti K 2 ![e0, e1]
+  let w02 : ⋀[K]^2 (Fin 3 → K) := exteriorPower.ιMulti K 2 ![e0, e2]
+  let w12 : ⋀[K]^2 (Fin 3 → K) := exteriorPower.ιMulti K 2 ![e1, e2]
+  have hu01 : (u - 1) w01 = 0 := by
+    rw [LinearMap.sub_apply, Module.End.one_apply, sub_eq_zero]
+    have hcomp : jordanBlock K 3 ∘ ![e0, e1] = Function.update ![e0, e1] 1 (e1 + e0) := by
+      ext i; fin_cases i <;> simp [hJ0, hJ1]
+    have h00 : exteriorPower.ιMulti K 2 (Function.update ![e0, e1] 1 e0) = 0 :=
+      (exteriorPower.ιMulti K 2).map_eq_zero_of_eq _ (i := 0) (j := 1) (by simp) (by decide)
+    change exteriorPower.map 2 (jordanBlock K 3) (exteriorPower.ιMulti K 2 ![e0, e1]) = w01
+    rw [exteriorPower.map_apply_ιMulti, hcomp, (exteriorPower.ιMulti K 2).map_update_add, h00,
+      add_zero]
+    congr 1; ext i; fin_cases i <;> simp
+  have hu02 : (u - 1) w02 = w01 := by
+    rw [LinearMap.sub_apply, Module.End.one_apply, sub_eq_iff_eq_add]
+    have hcomp : jordanBlock K 3 ∘ ![e0, e2] = Function.update ![e0, e2] 1 (e2 + e1) := by
+      ext i; fin_cases i <;> simp [hJ0, hJ2]
+    change exteriorPower.map 2 (jordanBlock K 3) (exteriorPower.ιMulti K 2 ![e0, e2]) = w01 + w02
+    rw [exteriorPower.map_apply_ιMulti, hcomp, (exteriorPower.ιMulti K 2).map_update_add, add_comm]
+    exact congrArg₂ (· + ·) (congrArg _ (by ext i; fin_cases i <;> simp))
+      (congrArg _ (by ext i; fin_cases i <;> simp))
+  have hu12 : (u - 1) w12 = w02 + w01 := by
+    rw [LinearMap.sub_apply, Module.End.one_apply, sub_eq_iff_eq_add]
+    have hcomp : jordanBlock K 3 ∘ ![e1, e2] = Function.update ![e1 + e0, e2] 1 (e2 + e1) := by
+      ext i; fin_cases i <;> simp [hJ1, hJ2]
+    change exteriorPower.map 2 (jordanBlock K 3) (exteriorPower.ιMulti K 2 ![e1, e2]) =
+      w02 + w01 + w12
+    rw [exteriorPower.map_apply_ιMulti, hcomp, (exteriorPower.ιMulti K 2).map_update_add]
+    have hL : exteriorPower.ιMulti K 2 (Function.update ![e1 + e0, e2] 1 e2) = w12 + w02 := by
+      have hupd : Function.update ![e1 + e0, e2] 1 e2 = Function.update ![e1, e2] 0 (e1 + e0) := by
+        ext i; fin_cases i <;> simp
+      rw [hupd, (exteriorPower.ιMulti K 2).map_update_add]
+      exact congrArg₂ (· + ·) (congrArg _ (by ext i; fin_cases i <;> simp))
+        (congrArg _ (by ext i; fin_cases i <;> simp))
+    have hR : exteriorPower.ιMulti K 2 (Function.update ![e1 + e0, e2] 1 e1) = w01 := by
+      have hupd : Function.update ![e1 + e0, e2] 1 e1 = Function.update ![e1, e1] 0 (e1 + e0) := by
+        ext i; fin_cases i <;> simp
+      have h11 : exteriorPower.ιMulti K 2 (Function.update ![e1, e1] 0 e1) = 0 :=
+        (exteriorPower.ιMulti K 2).map_eq_zero_of_eq _ (i := 0) (j := 1) (by simp) (by decide)
+      rw [hupd, (exteriorPower.ιMulti K 2).map_update_add, h11, zero_add]
+      congr 1; ext i; fin_cases i <;> simp
+    rw [hL, hR]; abel
+  have hw01_ne : w01 ≠ 0 := by
+    let det01 : AlternatingMap K (Fin 3 → K) K (Fin 2) :=
+      { toFun := fun v ↦ v 0 0 * v 1 1 - v 0 1 * v 1 0
+        map_update_add' := fun v i x y ↦ by
+          fin_cases i <;> simp <;> ring
+        map_update_smul' := fun v i c x ↦ by
+          fin_cases i <;> simp <;> ring
+        map_eq_zero_of_eq' := fun v i j hEq hne ↦ by
+          fin_cases i <;> fin_cases j <;> simp_all <;> ring }
+    intro hw0
+    have h1 := congrArg (exteriorPower.alternatingMapLinearEquiv det01) hw0
+    rw [map_zero, exteriorPower.alternatingMapLinearEquiv_apply_ιMulti] at h1
+    simp [det01, e0, e1] at h1
+  have hu2_ne : ((u - 1 : Module.End K _) ^ 2) w12 ≠ 0 := by
+    rw [sq, Module.End.mul_apply, hu12, map_add, hu02, hu01, add_zero]
+    exact hw01_ne
+  have hbc3_pos : 0 < blockCount u 3 := by
+    by_contra h0
+    have hbc3 : blockCount u 3 = 0 := by omega
+    have hge3 : ∀ c, 3 ≤ c → blockCount u c = 0 := fun c hc3 ↦ by
+      by_cases hc : c = 3
+      · subst hc; exact hbc3
+      · exact blockCount_eq_zero_of_isUnipotent hunip (by rw [hdim]; omega)
+    have hpow3 : (u - 1 : Module.End K _) ^ 3 = 0 := by
+      have := sub_one_pow_finrank_of_isUnipotent hunip; rwa [hdim] at this
+    have hrank2 : rankSeq u 2 = 0 := by
+      rw [rankSeq_eq_sum_blockCount_of_pow_eq_zero hpow3 2 (by decide)]
+      refine Finset.sum_eq_zero fun c _ ↦ ?_
+      by_cases hc3 : 3 ≤ c
+      · rw [hge3 c hc3, mul_zero]
+      · have : c - 2 = 0 := by omega
+        rw [this, zero_mul]
+    have hker : LinearMap.range ((u - 1 : Module.End K _) ^ 2) = ⊥ :=
+      Submodule.finrank_eq_zero.mp hrank2
+    have hmem : ((u - 1 : Module.End K _) ^ 2) w12 ∈
+        LinearMap.range ((u - 1 : Module.End K _) ^ 2) := ⟨w12, rfl⟩
+    rw [hker, Submodule.mem_bot] at hmem
+    exact hu2_ne hmem
+  have hbc3_le : blockCount u 3 ≤ 1 := by
+    have hsum := finrank_eq_sum_blockCount_of_isUnipotent hunip
+    have hmem : (3 : ℕ) ∈ Finset.Icc 1 (finrank K (⋀[K]^2 (Fin 3 → K))) :=
+      Finset.mem_Icc.mpr ⟨by decide, by rw [hdim]⟩
+    have hle := Finset.single_le_sum (f := fun c ↦ c * blockCount u c)
+      (fun _ _ ↦ Nat.zero_le _) hmem
+    rw [hdim] at hsum hle
+    rw [← hsum] at hle
+    omega
+  have hbc3_eq : blockCount u 3 = 1 := by omega
+  exact ⟨hbc3_eq, fun t ↦ by rw [hdim, hdim1]; omega⟩
+
+/-- **Full Nam–Oh Lemma 4.7 for `J_{p^k - 1}`** (`results/half-spin-oddp-k1-proof.md` §3.9,
+`919926f`): for every odd prime `p`, field `K` of characteristic `p`, `k ≥ 1`, `q = p^k`,
+`m = p^(k - 1)`, `n : ℕ`, and `0 ≤ r < p`, iterating the Heller shift `r` times from
+`kouwenhoven_K1` determines every non-free Jordan block of `Λ^(n * p + r)(J_{q - 1})`:
+* all blocks of size `> q` vanish, and
+* for `1 ≤ c < q`, writing `s = if Even r then c else q - c`,
+  `blockCount (extMap (n * p + r) (jordanBlock K (q - 1))) c` equals
+  `blockCount (extMap n (jordanBlock K (m - 1))) s` when `s ≤ m` and `0` when `m < s`. -/
+theorem nam_oh_lemma47 (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
+    (k : ℕ) (hk : 1 ≤ k) (n : ℕ) {r : ℕ} (hr : r < p) :
+    let q := p ^ k
+    let m := p ^ (k - 1)
+    (∀ c, q < c → blockCount (extMap (n * p + r) (jordanBlock K (q - 1))) c = 0) ∧
+    (∀ c, 1 ≤ c → c < q →
+      blockCount (extMap (n * p + r) (jordanBlock K (q - 1))) c =
+        let s := if Even r then c else q - c
+        if s ≤ m then blockCount (extMap n (jordanBlock K (m - 1))) s else 0) := by
+  have hp : p.Prime := Fact.out
+  let q := p ^ k
+  let m := p ^ (k - 1)
+  have hpow : (extMap (n * p + r) (jordanBlock K (q - 1)) - 1) ^ q = 0 := by
+    rw [sub_one_pow_prime_pow p _ k, extMap_pow]
+    have hj : (jordanBlock K (q - 1)) ^ q = 1 := by
+      rw [← sub_eq_zero, ← sub_one_pow_prime_pow p _ k, jordanBlock_sub_one]
+      exact LinearMap.ext fun v ↦ funext fun i ↦ by
+        rw [shift_pow_apply]; simp [show ¬ i.1 + p ^ k < q - 1 by dsimp [q]; omega]
+    rw [hj, extMap, Module.End.one_eq_id, exteriorPower.map_id, Module.End.one_eq_id, sub_self]
+  refine ⟨fun c hc ↦ blockCount_eq_zero_of_sub_one_pow_eq_zero hpow hc, ?_⟩
+  have hiter : ∀ a, a < p → ∀ c, 1 ≤ c → c < q →
+      blockCount (extMap (n * p + a) (jordanBlock K (q - 1))) c =
+        blockCount (extMap (n * p) (jordanBlock K (q - 1))) (if Even a then c else q - c) := by
+    intro a
+    induction a with
+    | zero => intro _ c _ _; simp
+    | succ a ih =>
+      intro hap c hc1 hcq
+      have hndvd : ¬ p ∣ (n * p + (a + 1)) := by
+        rw [Nat.dvd_add_right (dvd_mul_left p n)]
+        exact Nat.not_dvd_of_pos_of_lt (Nat.succ_pos a) hap
+      have hsh := heller_shift_extMap_jordanBlock_sub_one (K := K) p k (n * p + (a + 1))
+        hndvd hc1 hcq
+      rw [show n * p + (a + 1) - 1 = n * p + a by omega] at hsh
+      rw [hsh, ih (by omega) (q - c) (by omega) (by omega)]
+      by_cases ha : Even a
+      · have hnot : ¬ Even (a + 1) := Nat.not_even_iff_odd.mpr ha.add_one
+        simp [ha, hnot]
+      · have hev : Even (a + 1) := (Nat.not_even_iff_odd.mp ha).add_one
+        simp only [ha, hev, ↓reduceIte]
+        rw [Nat.sub_sub_self hcq.le]
+  obtain ⟨hK1_zero, hK1_eq, _⟩ := kouwenhoven_K1 (K := K) p hp_odd k hk n
+  intro c hc1 hcq
+  rw [hiter r hr c hc1 hcq]
+  dsimp only
+  set s := if Even r then c else q - c
+  have hs1 : 1 ≤ s := by dsimp [s]; split_ifs <;> omega
+  have hsq : s < q := by dsimp [s]; split_ifs <;> omega
+  split_ifs with hsm
+  · exact hK1_eq s hs1 hsm
+  · exact hK1_zero s (by omega) (by omega)
+
+private lemma blockCount_extMap_deg_eq {M : Type*} [AddCommGroup M] [Module K M]
+    [FiniteDimensional K M] {a b : ℕ} (h : a = b) (f : Module.End K M) (c : ℕ) :
+    blockCount (extMap a f) c = blockCount (extMap b f) c := by
+  subst h; rfl
+
+/-- **Barrier B11 (Corollary 3.2, all odd primes `p`)** (`results/half-spin-oddp-n1-contra.md`
+§3.1 Cor. 3.2, `632c10a`, verified in `results/half-spin-oddp-n1-factcheck-contra.md` row 7,
+`632c10a`): for every odd prime `p` and every field `K` of characteristic `p`,
+`L = J_{p^2 - 1}` (even dimension, `C_{p^2}`-module) violates the Q7 generation conjecture in
+degree `p`:
+1. `Br_G(⋀^s L) = 0` for all odd `s < p`;
+2. `dim_K Br_G(⋀^p L) = 1` (witnessed by the single `J_{p - 1}` block of `⋀^p(J_{p^2 - 1})`);
+3. `q7GenSubspace p (jordanBlock K (p ^ 2 - 1)) p < ⊤` (`W_p(L) ⊊ (⋀^p L)^G`), and in fact
+   `W_p(L) ⊊ R_p(L) = (⋀^p L)^G ∩ range (extMap p (J_{p^2 - 1}) - 1)`. -/
+theorem barrier_B11_cor32_all_odd_p (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p) :
+    (∀ s, Odd s → s < p →
+      finrank K (BrauerQuot p (extMap s (jordanBlock K (p ^ 2 - 1)))) = 0) ∧
+    finrank K (BrauerQuot p (extMap p (jordanBlock K (p ^ 2 - 1)))) = 1 ∧
+    q7GenSubspace p (jordanBlock K (p ^ 2 - 1)) p < ⊤ ∧
+    q7GenSubspace p (jordanBlock K (p ^ 2 - 1)) p <
+      (LinearMap.range (extMap p (jordanBlock K (p ^ 2 - 1)) - 1)).comap
+        (LinearMap.ker (extMap p (jordanBlock K (p ^ 2 - 1)) - 1)).subtype := by
+  have hp : p.Prime := Fact.out
+  have hp3 : 3 ≤ p := by
+    have h2 := hp.two_le
+    rcases hp_odd with ⟨k, hk⟩
+    omega
+  have hlow : ∀ s, Odd s → s < p →
+      finrank K (BrauerQuot p (extMap s (jordanBlock K (p ^ 2 - 1)))) = 0 := by
+    intro s hs hsp
+    rw [finrank_brauerQuot_eq_sum_lt_prime p]
+    refine Finset.sum_eq_zero fun c hc ↦ ?_
+    rw [Finset.mem_Ico] at hc
+    have hc_lt : c < p ^ 2 := by nlinarith
+    rw [blockCount_extMap_deg_eq (by omega : s = 0 * p + s)]
+    have h47 := (nam_oh_lemma47 (K := K) p hp_odd 2 (by decide) 0 hsp).2 c hc.1 hc_lt
+    have hnot_ev : ¬ Even s := Nat.not_even_iff_odd.mpr hs
+    have h3p : 3 * p ≤ p ^ 2 := by nlinarith
+    have hgt : ¬ (p ^ 2 - c ≤ p) := by omega
+    rw [h47]
+    dsimp only
+    rw [ite_eq_right hnot_ev, show 2 - 1 = 1 by decide, pow_one, ite_eq_right hgt]
+  have hbc_p : ∀ c, 1 ≤ c → c < p →
+      blockCount (extMap p (jordanBlock K (p ^ 2 - 1))) c = if c = p - 1 then 1 else 0 := by
+    intro c hc1 hcp
+    have hc_lt : c < p ^ 2 := by nlinarith
+    rw [blockCount_extMap_deg_eq (by omega : p = 1 * p + 0)]
+    have h47 := (nam_oh_lemma47 (K := K) p hp_odd 2 (by decide) 1 hp.pos).2 c hc1 hc_lt
+    rw [h47]
+    dsimp only
+    rw [ite_eq_left Even.zero, show 2 - 1 = 1 by decide, pow_one, ite_eq_left hcp.le,
+      blockCount_extMap_one, blockCount_jordanBlock K (by omega : 0 < p - 1) c]
+  have hdim_p : finrank K (BrauerQuot p (extMap p (jordanBlock K (p ^ 2 - 1)))) = 1 := by
+    rw [finrank_brauerQuot_eq_sum_lt_prime p]
+    have hmem : p - 1 ∈ Finset.Ico 1 p := Finset.mem_Ico.mpr ⟨by omega, by omega⟩
+    rw [Finset.sum_eq_single (p - 1)]
+    · rw [hbc_p (p - 1) (by omega) (by omega), ite_eq_left rfl]
+    · intro c hc hne
+      rw [Finset.mem_Ico] at hc
+      rw [hbc_p c hc.1 hc.2, ite_eq_right hne]
+    · intro hnot; exact absurd hmem hnot
+  have hn1 : blockCount (extMap p (jordanBlock K (p ^ 2 - 1))) 1 = 0 := by
+    rw [hbc_p 1 le_rfl (by omega), ite_eq_right (by omega)]
+  obtain ⟨_, hlt_top, hlt_R⟩ := barrier_B11_of_brauerQuot_vanish p (jordanBlock K (p ^ 2 - 1)) p
+    (fun s hs hsp _ ↦ hlow s hs hsp) (by omega)
+  exact ⟨hlow, hdim_p, hlt_top, hlt_R hn1⟩
 
 end Theorem1
 

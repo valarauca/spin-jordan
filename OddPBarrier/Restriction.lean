@@ -8,9 +8,9 @@ set_option linter.style.header false
 # Barrier B4 (Restriction Blindness / Q10) and Proposition 6.1
 
 Formalizes **Barrier B4 / Q10** (`results/half-spin-oddp-n1-contra.md` §7.1, `632c10a`, verified in
-`results/half-spin-oddp-n1-factcheck-contra.md` row 14, `632c10a`) and its complement
+`results/half-spin-oddp-n1-factcheck-contra.md` row 13, `632c10a`) and its complement
 **Proposition 6.1** (`results/half-spin-oddp-n1-contra.md` §6.1, `632c10a`, verified in
-`results/half-spin-oddp-n1-factcheck-contra.md` row 13, `632c10a`):
+`results/half-spin-oddp-n1-factcheck-contra.md` row 14, `632c10a`):
 
 In characteristic `p` (prime), restricting a `K[C_{p^N}]`-module to the index-`p` subgroup
 `H = ⟨u^p⟩` replaces the unipotent generator `f` by `f ^ p`:
@@ -272,7 +272,7 @@ end RestrictionFormulas
 section Barriers
 
 /-- **Barrier B4 (Restriction Blindness / Q10)** (`results/half-spin-oddp-n1-contra.md` §7.1,
-`632c10a`, verified in `results/half-spin-oddp-n1-factcheck-contra.md` row 14, `632c10a`):
+`632c10a`, verified in `results/half-spin-oddp-n1-factcheck-contra.md` row 13, `632c10a`):
 if a unipotent operator `f` over a field of prime characteristic `p` has at least one Jordan block
 of size prime to `p` (`¬ InIp p f`), then restricting to the index-`p` subgroup (`f ↦ f ^ p`)
 makes `Λ^ev` and `Λ^odd` have the exact same Jordan block counts:
@@ -353,7 +353,7 @@ private lemma blockCount_pow_prime_split (p : ℕ) [Fact p.Prime] [CharP K p]
 
 /-- **Proposition 6.1 (Restriction is injective on `I_p`)**
 (`results/half-spin-oddp-n1-contra.md` §6.1, `632c10a`, verified in
-`results/half-spin-oddp-n1-factcheck-contra.md` row 13, `632c10a`):
+`results/half-spin-oddp-n1-factcheck-contra.md` row 14, `632c10a`):
 if two unipotent operators `f` and `g` in characteristic `p` have the same non-`p`-divisible blocks
 (`SameModIp p f g`) and identical `p`-th power Jordan types
 (`blockCount (f ^ p) = blockCount (g ^ p)`),

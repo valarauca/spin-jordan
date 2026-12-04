@@ -877,8 +877,106 @@ theorem sameModIp_of_bottomLayer_sameModIp (p : ℕ) [Fact p.Prime] [CharP K p]
     rw [ha_eq, ← hm_eq] at hres
     exact hres
 
+/-- **Non-determination from layers `F_1, …, F_{p - 1}` alone**
+(`results/half-spin-oddp-kgen-phi-factcheck-extend.md` §1 row 14 & §3.3, `25a6757`):
+over any field `K` of characteristic `3`, the `C_9`-modules `J_4` and `J_8 ⊕ J_2` have
+identical non-free layers `F_1 ≅ J_2` and `F_2 ≅ J_1` (matching on every layer `1 ≤ c < 3`),
+yet differ on the free layer `F_3` (`0` vs `J_2`) and are not congruent modulo `I_3`
+(`¬ SameModIp 3 J_4 (J_8 ⊕ J_2)`). Thus `F_1, …, F_{p - 1}` determine parity
+(`layer_parity_criterion`) but do NOT determine a module modulo `I_p` without `F_p`. -/
+theorem barrier_layers_lt_p_not_determining {K : Type*} [Field K] [CharP K 3] :
+    let u₁ : Module.End K (Fin 4 → K) := jordanBlock K 4
+    let u₂ : Module.End K ((Fin 8 → K) × (Fin 2 → K)) :=
+      LinearMap.prodMap (jordanBlock K 8) (jordanBlock K 2)
+    (∀ c, 1 ≤ c → c < 3 → ∀ d,
+      blockCount (bottomLayerMap (u₁ ^ 3 - 1) u₁ (commute_pow_sub_one u₁ 3) c) d =
+        blockCount (bottomLayerMap (u₂ ^ 3 - 1) u₂ (commute_pow_sub_one u₂ 3) c) d) ∧
+      (∀ d, blockCount (bottomLayerMap (u₁ ^ 3 - 1) u₁ (commute_pow_sub_one u₁ 3) 3) d = 0) ∧
+      blockCount (bottomLayerMap (u₂ ^ 3 - 1) u₂ (commute_pow_sub_one u₂ 3) 3) 2 = 1 ∧
+      ¬ SameModIp 3 u₁ u₂ := by
+  have : Fact (Nat.Prime 3) := ⟨by decide⟩
+  dsimp only
+  set u₁ : Module.End K (Fin 4 → K) := jordanBlock K 4
+  set u₂ : Module.End K ((Fin 8 → K) × (Fin 2 → K)) :=
+    LinearMap.prodMap (jordanBlock K 8) (jordanBlock K 2)
+  have hu₂_unip : IsUnipotent u₂ := by
+    refine ⟨8, ?_⟩
+    have hsub : u₂ - 1 = LinearMap.prodMap (shift K 8) (shift K 2) := by
+      ext ⟨x, y⟩ <;> simp [u₂, jordanBlock]
+    have hpow : ∀ n, (LinearMap.prodMap (shift K 8) (shift K 2)) ^ n =
+        LinearMap.prodMap (shift K 8 ^ n) (shift K 2 ^ n) := by
+      intro n; induction n with
+      | zero => exact LinearMap.ext fun ⟨_, _⟩ ↦ rfl
+      | succ n ih =>
+        rw [pow_succ, ih, pow_succ, pow_succ]
+        exact LinearMap.ext fun ⟨_, _⟩ ↦ rfl
+    rw [hsub, hpow 8, shift_pow_self, show (8 : ℕ) = 2 + 6 by decide, pow_add, shift_pow_self,
+      zero_mul]
+    exact LinearMap.ext fun ⟨_, _⟩ ↦ rfl
+  have hdim2 : finrank K ((Fin 8 → K) × (Fin 2 → K)) ≤ 10 := by
+    rw [Module.finrank_prod, Module.finrank_fin_fun, Module.finrank_fin_fun]
+  have hbc2 : ∀ m, blockCount u₂ m =
+      (if m = 8 then 1 else 0) + (if m = 2 then 1 else 0) := fun m ↦ by
+    simp only [u₂, blockCount_prodMap, blockCount_jordanBlock K (by decide : 0 < 8),
+      blockCount_jordanBlock K (by decide : 0 < 2)]
+  have hlayer2 : ∀ c d,
+      blockCount (bottomLayerMap (u₂ ^ 3 - 1) u₂ (commute_pow_sub_one u₂ 3) c) d =
+        blockCount (jordanBlock K (min 3 (8 - (c - 1) * 3) - min 3 (8 - c * 3))) d +
+        blockCount (jordanBlock K (min 3 (2 - (c - 1) * 3) - min 3 (2 - c * 3))) d := by
+    intro c d
+    have hsum : blockCount (bottomLayerMap (u₂ ^ 3 - 1) u₂ (commute_pow_sub_one u₂ 3) c) d =
+        ∑ m ∈ Finset.Icc 1 10, blockCount u₂ m *
+          blockCount (jordanBlock K (min 3 (m - (c - 1) * 3) - min 3 (m - c * 3))) d := by
+      simpa [pow_one] using blockCount_bottomLayerMap_eq_sum (K := K) 3 hu₂_unip 1 c d hdim2
+    rw [hsum, show Finset.Icc 1 10 = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10} by decide]
+    rw [Finset.sum_insert (by decide : (1 : ℕ) ∉ _),
+      Finset.sum_insert (by decide : (2 : ℕ) ∉ _),
+      Finset.sum_insert (by decide : (3 : ℕ) ∉ _),
+      Finset.sum_insert (by decide : (4 : ℕ) ∉ _),
+      Finset.sum_insert (by decide : (5 : ℕ) ∉ _),
+      Finset.sum_insert (by decide : (6 : ℕ) ∉ _),
+      Finset.sum_insert (by decide : (7 : ℕ) ∉ _),
+      Finset.sum_insert (by decide : (8 : ℕ) ∉ _),
+      Finset.sum_insert (by decide : (9 : ℕ) ∉ _),
+      Finset.sum_singleton]
+    simp only [hbc2, Nat.reduceEqDiff, ↓reduceIte, zero_add, add_zero, zero_mul, one_mul]
+    omega
+  have hlayer1 : ∀ c d,
+      blockCount (bottomLayerMap (u₁ ^ 3 - 1) u₁ (commute_pow_sub_one u₁ 3) c) d =
+        blockCount (jordanBlock K (min 3 (4 - (c - 1) * 3) - min 3 (4 - c * 3))) d := by
+    intro c d
+    simpa [pow_one] using blockCount_bottomLayerMap_jordanBlock (K := K) 3 1 4 c d
+      (by simp [pow_one])
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro c hc1 hc3 d
+    rw [hlayer1 c d, hlayer2 c d]
+    interval_cases c
+    · rw [show min 3 (4 - (1 - 1) * 3) - min 3 (4 - 1 * 3) = 2 by decide,
+          show min 3 (8 - (1 - 1) * 3) - min 3 (8 - 1 * 3) = 0 by decide,
+          show min 3 (2 - (1 - 1) * 3) - min 3 (2 - 1 * 3) = 2 by decide,
+          blockCount_of_subsingleton (jordanBlock K 0) d, zero_add]
+    · rw [show min 3 (4 - (2 - 1) * 3) - min 3 (4 - 2 * 3) = 1 by decide,
+          show min 3 (8 - (2 - 1) * 3) - min 3 (8 - 2 * 3) = 1 by decide,
+          show min 3 (2 - (2 - 1) * 3) - min 3 (2 - 2 * 3) = 0 by decide,
+          blockCount_of_subsingleton (jordanBlock K 0) d, add_zero]
+  · intro d
+    rw [hlayer1 3 d, show min 3 (4 - (3 - 1) * 3) - min 3 (4 - 3 * 3) = 0 by decide]
+    exact blockCount_of_subsingleton (jordanBlock K 0) d
+  · rw [hlayer2 3 2,
+      show min 3 (8 - (3 - 1) * 3) - min 3 (8 - 3 * 3) = 2 by decide,
+      show min 3 (2 - (3 - 1) * 3) - min 3 (2 - 3 * 3) = 0 by decide,
+      blockCount_jordanBlock K (by decide : 0 < 2) 2,
+      blockCount_of_subsingleton (jordanBlock K 0) 2]
+    decide
+  · intro hsame
+    have h4 := hsame 4 (by decide)
+    rw [hbc2 4] at h4
+    simp only [u₁, blockCount_jordanBlock K (by decide : 0 < 4)] at h4
+    norm_num at h4
+
 /-- **Theorem 2.3 (Layer Parity Criterion)** (`results/half-spin-oddp-n1-contra-r2.md` §2,
-`632c10a`, verified in `results/half-spin-oddp-n1-factcheck-contra-r2.md` row 3, `632c10a`):
+`632c10a`, verified in `results/half-spin-oddp-n1-factcheck-contra-r2.md` row 3, `632c10a`;
+see also `results/half-spin-oddp-n1-extend-r2.md` Prop. 3.1, `632c10a`):
 for an odd prime `p`, `s = p^i` (`i ≥ 1`), and unipotent `u` with `(u - 1)^(p * s) = 0`,
 `HasParity p u ε` holds if and only if for every non-free layer `1 ≤ c ≤ p - 1`,
 `HasParity p (F_c u) (ε + c + 1)` holds. (The free layer `F_p` is never needed.) -/
@@ -1048,8 +1146,10 @@ theorem sdim_piMap (p : ℕ) {α : Type*} [Fintype α] {Q : α → Type*}
   rw [Finset.mem_Icc] at hc hnot
   rw [blockCount_eq_zero_of_isUnipotent (hf j) (by omega), Nat.cast_zero, zero_mul]
 
-/-- **Layer `sdim` Formula (N3)** (`results/half-spin-oddp-kgen-phi-extend.md` §1, `25a6757`,
-verified in `results/half-spin-oddp-kgen-phi-factcheck-extend.md` row 1, `25a6757`):
+/-- **Layer `sdim` Formula (N3 / `Q7` / Lemma A)**
+(`results/half-spin-oddp-kgen-phi-extend.md` §1, `results/half-spin-oddp-kgen-phi-dossier.md`
+§3 N3, verified in `results/half-spin-oddp-kgen-phi-factcheck-extend.md` row 1, `25a6757`;
+`results/half-spin-oddp-level72-check.md` §2 Lemma A, `88c314b` / `a392de0`):
 for an odd prime `p`, `s = p^i` (`i ≥ 1`), and unipotent `u` with `(u - 1)^(p * s) = 0`:
 `sdim p u = ∑ c ∈ Finset.Icc 1 (p - 1), (-1)^(c + 1) * c * sdim p (F_c u)`. -/
 theorem sdim_eq_sum_bottomLayer (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : p ≠ 2)

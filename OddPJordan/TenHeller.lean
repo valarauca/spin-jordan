@@ -1586,7 +1586,9 @@ section TenHeller
 variable {K : Type*} [Field K]
 
 /-- For `q = p ^ i` (`i ≥ 1`), `tenOp K p (jordanBlock K q)` is free over `K[C_{pq}]`
-(every Jordan block has size `p * q`). -/
+(every Jordan block has size `p * q`). Generalizes the exact `p = 3` data `Ten(J_3) ≡ 0`,
+`Ten(J_9) ≡ 0 (mod I_3)` of `results/half-spin-oddp-solve.md` §7 (`f21407e`) to all primes `p`
+and all `i ≥ 1` (see also `tenOp_cyclicIndOp_inIp`, `solve.md` Lemma 7.2(c)). -/
 theorem tenOp_jordanBlock_prime_pow_free (p : ℕ) [Fact p.Prime] [CharP K p] {i : ℕ}
     (hi : 1 ≤ i) (c : ℕ) (hc : c ≠ p * p ^ i) :
     blockCount (tenOp K p (jordanBlock K (p ^ i))) c = 0 := by

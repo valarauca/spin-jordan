@@ -14,25 +14,36 @@ set_option linter.style.header false
 
 Formalizes the reviewed and independently refereed theorems from:
 * `results/half-spin-oddp-quiet-referee.md` (§§1–4, `4134ee2`):
-  1. `sdimNat`, `sLevel1`, `bensonSpecies`, `map_sLevel1_mod_p` (Step S2),
-     `sdimNat_sub_prime_pow` (Step S3), `bensonSpecies_inflation`.
+  1. `sdimNat`, `sLevel1`, `sLevel1_prime_eq_zero`, `bensonSpecies`, `map_sLevel1_mod_p` (Step S2),
+     `sdimNat_sub_prime_pow` (Step S3), `bensonSpecies_eq_sum_bottomLayerMap` (Step S4 bridge to
+     `LayerFunctors.bottomLayerMap`), `bensonSpecies_inflation`.
   2. `quiet_species_digit_rule` (Steps S1–S9): a level-`N` Benson species with base-`p` digit
      vector `lv : Fin N → Fin p` agrees mod `p` with `sdim` on all `J_m` (`1 ≤ m ≤ p^N`) iff
-     `lv 0` is odd and every `lv i` (`i ≥ 1`) is either `0` or odd.
+     `lv 0` is odd and every `lv i` (`i ≥ 1`) is either `0` or odd. Includes
+     `quiet_referee_C2_all_ones` (C2: all-`1` digits are quiet).
   3. `card_quiet_species` (Step S10): there are exactly `((p - 1) / 2) * ((p + 1) / 2)^(N - 1)`
      quiet species at level `N`.
-  4. `mirror_species_digit_rule` & `card_mirror_species` (§4): a level-`N` Benson species agrees
-     mod `p` with `dim` on all `J_m` (`1 ≤ m ≤ p^N`) iff every `lv i` is even, giving exactly
-     `((p + 1) / 2)^N` mirror species.
+  4. `mirror_species_digit_rule`, `mirror_all_p_sub_one` (`σ` all-`p-1` digits are mirror), &
+     `card_mirror_species` (§4): a level-`N` Benson species agrees mod `p` with `dim` on all
+     `J_m` (`1 ≤ m ≤ p^N`) iff every `lv i` is even, giving `((p + 1) / 2)^N` mirror species.
 * `results/half-spin-oddp-gauss-reduction.md` (§4, `57de803`):
-  5. `poly_mod_p_factorization` (Theorem 4.1): unique factorization of `(1 + X)^n₊ * (1 - X)^n₋`
-     in `(ZMod p)[X]` for odd prime `p`.
+  5. `poly_mod_p_of_roots`, `even_nNeg_of_prod_eq_one`, and `poly_mod_p_factorization` (Thm. 4.1):
+     reduction of any `±1`-root polynomial to `(1 + X)^n₊ * (1 - X)^n₋` and unique factorization
+     in `(ZMod p)[X]` for odd prime `p`. (Note: Bryant–Johnson 2011 Theorem 4.8, which produces the
+     root hypothesis `(H)` from species evaluations, is an external published theorem recorded in
+     `Statements.lean`'s Excluded list.)
   6. `lambda_sdim_iff_wb_core` (Theorem 4.3): equivalence between `(n₊ - n₋ = (-1)^(m+1) * m)`,
      `P = (1 + ε * X)^m`, `P(ε) ≠ 0`, and the prime-power coefficient check `(WB_core)`
      `P.coeff (p^j) = ε * (m / p^j % p)` for all `1 ≤ j` with `2 * p^j ≤ m`.
-  7. `lambda_sdim_of_lt_two_mul` (Cor. 4.4(a)), `sdim_extMap_of_hasParity` &
-     `wb_core_of_hasParity` (Cor. 4.4(b)), and `sdim_extEven_sub_extOdd` &
-     `half_spin_sep_of_sdim_ne` / `half_spin_sep_of_sdim_extMap` (Cor. 4.4(d)).
+  7. `lambda_sdim_of_lt_two_mul` (Cor. 4.4(a)), `sdim_extMap_of_hasParity`,
+     `sdim_extMap_of_hasParity_odd`, & `wb_core_of_hasParity` (Cor. 4.4(b)), and
+     `sdim_extEven_sub_extOdd` & `half_spin_sep_of_sdim_ne` / `half_spin_sep_of_sdim_extMap`
+     (Cor. 4.4(d)).
+* `results/half-spin-oddp-kgen-phi-dossier.md` (§2(ii)–(iii), `25a6757`):
+  8. `wrongParityMass`, `sdim_eq_sub_two_mul_wrongParityMass`, and `kgen_phi_dossier_sec2_ii`:
+     `(Λ-sdim)` at `m` (and its odd-`m` companion) holds iff `p ∣ W_r(m)` for every `r`.
+  9. `kgen_phi_dossier_sec2_iii_phi` & `kgen_phi_dossier_sec2_iii_sdim`: equivalence of `(K_gen^Φ)`
+     and the H-free polynomial recursion `(K_gen^sdim)` with `(Λ-sdim)` plus its odd-`m` companion.
 -/
 
 @[expose] public section
@@ -637,6 +648,216 @@ theorem card_mirror_species (p : ℕ) [Fact p.Prime] (hp_odd : Odd p) (n : ℕ) 
   rw [Fintype.card_congr eFun, Fintype.card_fun, Fintype.card_fin, ← Fintype.card_congr eEven,
     Fintype.card_fin, hq2]
 
+/-- Vanishing of the level-1 Benson species on `J_p` (`s_ℓ(J_p) = 0`) when `(ζ : R)^p = -1` and
+`(ζ : R)^(2 * ℓ) - 1` is non-zero-divisor in `R` (`quiet-referee.md` §2 Step S4, `4134ee2`). -/
+theorem sLevel1_prime_eq_zero {R : Type*} [CommRing R] (ζ : Rˣ) (p ℓ : ℕ)
+    (hζp : (ζ : R) ^ p = -1)
+    (hreg : ∀ x : R, ((ζ : R) ^ (2 * ℓ) - 1) * x = 0 → x = 0) :
+    sLevel1 ζ ℓ p = 0 := by
+  apply hreg
+  rw [sLevel1, Finset.mul_sum]
+  have hterm : ∀ j : ℕ, ((ζ : R) ^ (2 * ℓ) - 1) *
+      ((ζ ^ ((ℓ : ℤ) * ((p : ℤ) - 1 - 2 * (j : ℤ))) : Rˣ) : R) =
+      ((ζ ^ ((ℓ : ℤ) * ((p : ℤ) + 1 - 2 * (j : ℤ))) : Rˣ) : R) -
+      ((ζ ^ ((ℓ : ℤ) * ((p : ℤ) - 1 - 2 * (j : ℤ))) : Rˣ) : R) := fun j ↦ by
+    rw [sub_mul, one_mul]
+    congr 1
+    rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, ← zpow_add]
+    congr 2; push_cast; ring
+  have hsum : ∑ j ∈ Finset.range p, ((ζ : R) ^ (2 * ℓ) - 1) *
+      ((ζ ^ ((ℓ : ℤ) * ((p : ℤ) - 1 - 2 * (j : ℤ))) : Rˣ) : R) =
+      ∑ j ∈ Finset.range p,
+        (((ζ ^ ((ℓ : ℤ) * ((p : ℤ) + 1 - 2 * (j : ℤ))) : Rˣ) : R) -
+          ((ζ ^ ((ℓ : ℤ) * ((p : ℤ) + 1 - 2 * ((j + 1 : ℕ) : ℤ))) : Rˣ) : R)) := by
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [hterm j]
+    congr 3; push_cast; ring
+  rw [hsum, Finset.sum_range_sub'
+    (fun j ↦ ((ζ ^ ((ℓ : ℤ) * ((p : ℤ) + 1 - 2 * (j : ℤ))) : Rˣ) : R))]
+  rw [Nat.cast_zero, mul_zero, sub_zero, sub_eq_zero]
+  have hmul : (ζ ^ ((ℓ : ℤ) * ((p : ℤ) + 1)) : Rˣ) =
+      ζ ^ ((ℓ : ℤ) * ((p : ℤ) + 1 - 2 * (p : ℤ))) * (ζ ^ (p : ℤ)) ^ (2 * (ℓ : ℤ)) := by
+    rw [← zpow_mul, ← zpow_add]; congr 1; ring
+  have hζ2p : (((ζ ^ (p : ℤ)) ^ (2 * (ℓ : ℤ)) : Rˣ) : R) = 1 := by
+    have h1 : ((ζ ^ (p : ℤ) : Rˣ) : R) = -1 := by rw [zpow_natCast, Units.val_pow_eq_pow_val, hζp]
+    have h2 : (ζ ^ (p : ℤ) : Rˣ) = -1 := Units.ext (by simpa using h1)
+    rw [h2, zpow_mul]
+    have hsq : ((-1 : Rˣ) ^ (2 : ℤ)) = 1 := Units.ext (by change ((-1 : R) ^ (2 : ℕ)) = 1; norm_num)
+    rw [hsq, one_zpow]
+    rfl
+  rw [hmul, Units.val_mul, hζ2p, mul_one]
+
+/-- **Step S4 bridge** (`results/half-spin-oddp-quiet-referee.md` §2 Step S4, `4134ee2`):
+for every prime `p`, field `K` of characteristic `p`, level `n + 1`, nonzero top digit `ℓ ≠ 0`
+with `sLevel1 ζ ℓ p = 0`, and `1 ≤ m ≤ p ^ (n + 2)`, the recursive formula `bensonSpecies`
+matches Benson's layer sum over the `P`-layers `F_c(J_m)` (`1 ≤ c ≤ p - 1`) formalized in
+`OddPJordan.LayerFunctors`. -/
+theorem bensonSpecies_eq_sum_bottomLayerMap {K : Type*} [Field K] (p : ℕ) [Fact p.Prime]
+    [CharP K p] {R : Type*} [CommRing R] (ζ : Rˣ) (n : ℕ) (lv : Fin (n + 2) → Fin p)
+    (hℓ : (lv (Fin.last (n + 1))).1 ≠ 0) (hs0 : sLevel1 ζ (lv (Fin.last (n + 1))).1 p = 0)
+    {m : ℕ} (hm1 : 1 ≤ m) (hmle : m ≤ p ^ (n + 2)) :
+    bensonSpecies p ζ (n + 1) lv m =
+      ∑ c ∈ Finset.Icc 1 (p - 1), sLevel1 ζ (lv (Fin.last (n + 1))).1 c *
+        ∑ β ∈ Finset.Icc 1 (p ^ (n + 1)),
+          (blockCount (bottomLayerMap ((jordanBlock K m) ^ (p ^ (n + 1)) - 1)
+            (jordanBlock K m) (commute_pow_sub_one _ _) c) β : R) *
+            bensonSpecies p ζ n (Fin.init lv) β := by
+  have hp : p.Prime := Fact.out
+  set q := p ^ (n + 1) with hq_def
+  have hq_pos : 0 < q := pow_pos hp.pos _
+  have hinner : ∀ c : ℕ,
+      (∑ β ∈ Finset.Icc 1 q,
+        (blockCount (bottomLayerMap ((jordanBlock K m) ^ q - 1) (jordanBlock K m)
+          (commute_pow_sub_one _ _) c) β : R) * bensonSpecies p ζ n (Fin.init lv) β) =
+      bensonSpecies p ζ n (Fin.init lv) (min q (m - (c - 1) * q) - min q (m - c * q)) := by
+    intro c
+    set L := min q (m - (c - 1) * q) - min q (m - c * q)
+    have hL_le : L ≤ q := le_trans (Nat.sub_le _ _) (min_le_left _ _)
+    have hbc : ∀ β, blockCount (bottomLayerMap ((jordanBlock K m) ^ q - 1) (jordanBlock K m)
+        (commute_pow_sub_one _ _) c) β = blockCount (jordanBlock K L) β := fun β ↦
+      blockCount_bottomLayerMap_jordanBlock (K := K) p (n + 1) m c β _
+    simp_rw [hbc]
+    by_cases hL0 : L = 0
+    · rw [hL0, bensonSpecies_zero]
+      refine Finset.sum_eq_zero fun β _ ↦ ?_
+      rw [blockCount_of_subsingleton (jordanBlock K 0) β, Nat.cast_zero, zero_mul]
+    · have hL_mem : L ∈ Finset.Icc 1 q := Finset.mem_Icc.mpr ⟨by omega, hL_le⟩
+      rw [Finset.sum_eq_single L]
+      · rw [blockCount_jordanBlock K (by omega) L]; simp
+      · intro β _ hne
+        rw [blockCount_jordanBlock K (by omega) β,
+          ite_eq_right_iff.mpr (fun h ↦ absurd h hne), Nat.cast_zero, zero_mul]
+      · intro hnot; exact absurd hL_mem hnot
+  simp_rw [hinner]
+  have hm0 : m ≠ 0 := by omega
+  by_cases hmpq : m = p * q
+  · rw [bensonSpecies_succ, ← hq_def]
+    have hpq0 : p * q ≠ 0 := by omega
+    simp only [hmpq, hpq0, hℓ, ↓reduceIte]
+    symm
+    refine Finset.sum_eq_zero fun c hc ↦ ?_
+    rw [Finset.mem_Icc] at hc
+    have h1 : q ≤ p * q - (c - 1) * q := by
+      have : c * q ≤ p * q := Nat.mul_le_mul_right q (by omega)
+      have : (c - 1) * q + q = c * q := by
+        conv_rhs => rw [← Nat.sub_add_cancel hc.1]
+        rw [add_mul, one_mul]
+      omega
+    have h2 : q ≤ p * q - c * q := by
+      have : (c + 1) * q ≤ p * q := Nat.mul_le_mul_right q (by omega)
+      rw [add_mul, one_mul] at this; omega
+    rw [min_eq_left h1, min_eq_left h2, Nat.sub_self, bensonSpecies_zero, mul_zero]
+  · rw [bensonSpecies_succ, ← hq_def]
+    simp only [hm0, hmpq, hℓ, ↓reduceIte]
+    set a := m / q
+    set b := m % q
+    have hdecomp : a * q + b = m := by rw [mul_comm]; exact Nat.div_add_mod m q
+    have hb_lt : b < q := Nat.mod_lt m hq_pos
+    have ha_lt : a < p := by
+      have hlt : m < p * q := by
+        have hpq : p ^ (n + 2) = p * q := by rw [pow_succ', hq_def]
+        omega
+      exact (Nat.div_lt_iff_lt_mul hq_pos).mpr hlt
+    have hL_val : ∀ c, 1 ≤ c → c ≤ p - 1 →
+        min q (m - (c - 1) * q) - min q (m - c * q) =
+          if c = a then q - b else if c = a + 1 then b else 0 := fun c hc1 hcp ↦ by
+      by_cases hca : c = a
+      · subst hca
+        simp only [↓reduceIte]
+        have h1 : m - (a - 1) * q = q + b := by
+          have : (a - 1) * q + q = a * q := by
+            conv_rhs => rw [← Nat.sub_add_cancel hc1]
+            rw [add_mul, one_mul]
+          omega
+        have h2 : m - a * q = b := by omega
+        rw [h1, h2, min_eq_left (by omega : q ≤ q + b), min_eq_right hb_lt.le]
+      · simp only [hca, ↓reduceIte]
+        by_cases hca1 : c = a + 1
+        · subst hca1
+          simp only [↓reduceIte, Nat.add_sub_cancel]
+          have h1 : m - a * q = b := by omega
+          have h2 : m - (a + 1) * q = 0 := by rw [add_mul, one_mul]; omega
+          rw [h1, h2, min_eq_right hb_lt.le, Nat.min_zero, Nat.sub_zero]
+        · simp only [hca1, ↓reduceIte]
+          by_cases hlt : c < a
+          · have h1 : q ≤ m - (c - 1) * q := by
+              have : c * q ≤ a * q := Nat.mul_le_mul_right q hlt.le
+              have : (c - 1) * q + q = c * q := by
+                conv_rhs => rw [← Nat.sub_add_cancel hc1]
+                rw [add_mul, one_mul]
+              omega
+            have h2 : q ≤ m - c * q := by
+              have : (c + 1) * q ≤ a * q := Nat.mul_le_mul_right q (by omega)
+              rw [add_mul, one_mul] at this; omega
+            rw [min_eq_left h1, min_eq_left h2, Nat.sub_self]
+          · have hge : a + 2 ≤ c := by omega
+            have h1 : m - (c - 1) * q = 0 := by
+              have : (a + 1) * q ≤ (c - 1) * q := Nat.mul_le_mul_right q (by omega)
+              rw [add_mul, one_mul] at this; omega
+            have h2 : m - c * q = 0 := by
+              have : (a + 1) * q ≤ c * q := Nat.mul_le_mul_right q (by omega)
+              rw [add_mul, one_mul] at this; omega
+            rw [h1, h2, Nat.min_zero, Nat.sub_self]
+    have hsum_eq : ∑ c ∈ Finset.Icc 1 (p - 1), sLevel1 ζ (lv (Fin.last (n + 1))).1 c *
+        bensonSpecies p ζ n (Fin.init lv) (min q (m - (c - 1) * q) - min q (m - c * q)) =
+        ∑ c ∈ Finset.Icc 1 (p - 1),
+          ((if c = a then sLevel1 ζ (lv (Fin.last (n + 1))).1 a *
+              bensonSpecies p ζ n (Fin.init lv) (q - b) else 0) +
+           (if c = a + 1 then sLevel1 ζ (lv (Fin.last (n + 1))).1 (a + 1) *
+              bensonSpecies p ζ n (Fin.init lv) b else 0)) := by
+      refine Finset.sum_congr rfl fun c hc ↦ ?_
+      rw [Finset.mem_Icc] at hc
+      rw [hL_val c hc.1 hc.2]
+      by_cases hca : c = a
+      · simp [hca]
+      · by_cases hca1 : c = a + 1
+        · simp [hca1]
+        · simp [hca, hca1]
+    rw [hsum_eq, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq']
+    have hp2 : 2 ≤ p := hp.two_le
+    have hA : (if a ∈ Finset.Icc 1 (p - 1) then sLevel1 ζ (lv (Fin.last (n + 1))).1 a *
+        bensonSpecies p ζ n (Fin.init lv) (q - b) else 0) =
+        sLevel1 ζ (lv (Fin.last (n + 1))).1 a * bensonSpecies p ζ n (Fin.init lv) (q - b) := by
+      by_cases ha0 : a = 0
+      · have hnot : a ∉ Finset.Icc 1 (p - 1) := fun h ↦ by
+          have := (Finset.mem_Icc.mp h).1; omega
+        rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hnot), ha0, sLevel1_zero, zero_mul]
+      · have hmem : a ∈ Finset.Icc 1 (p - 1) :=
+          Finset.mem_Icc.mpr ⟨Nat.pos_of_ne_zero ha0, Nat.le_sub_one_of_lt ha_lt⟩
+        rw [ite_eq_left_iff.mpr (fun h ↦ absurd hmem h)]
+    have hA1 : (if a + 1 ∈ Finset.Icc 1 (p - 1) then sLevel1 ζ (lv (Fin.last (n + 1))).1 (a + 1) *
+        bensonSpecies p ζ n (Fin.init lv) b else 0) =
+        sLevel1 ζ (lv (Fin.last (n + 1))).1 (a + 1) * bensonSpecies p ζ n (Fin.init lv) b := by
+      by_cases ha1 : a + 1 ≤ p - 1
+      · have hmem : a + 1 ∈ Finset.Icc 1 (p - 1) := Finset.mem_Icc.mpr ⟨Nat.succ_pos a, ha1⟩
+        rw [ite_eq_left_iff.mpr (fun h ↦ absurd hmem h)]
+      · have hnot : a + 1 ∉ Finset.Icc 1 (p - 1) := fun h ↦ ha1 (Finset.mem_Icc.mp h).2
+        have hap : a + 1 = p := by omega
+        rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hnot), hap, hs0, zero_mul]
+    rw [hA, hA1, add_comm]
+
+/-- **Consequence C2** (`results/half-spin-oddp-quiet-referee.md` §3 C2, `4134ee2`):
+the all-`1` digit vector `(1, …, 1)` (representing `FPdim`) is quiet at every level `N = n + 1`. -/
+theorem quiet_referee_C2_all_ones (p : ℕ) [Fact p.Prime] (hp_odd : Odd p)
+    {R : Type*} [CommRing R] (ζ : Rˣ) (π : R →+* ZMod p) (hπ : π (ζ : R) = -1) (n : ℕ) :
+    ∀ m, 1 ≤ m → m ≤ p ^ (n + 1) →
+      π (bensonSpecies p ζ n (fun _ : Fin (n + 1) ↦ ⟨1, (Fact.out : p.Prime).one_lt⟩) m) =
+        sdimNat p m :=
+  (quiet_species_digit_rule p hp_odd ζ π hπ n _).mpr
+    ⟨odd_one, fun _ _ ↦ Or.inr odd_one⟩
+
+/-- **Mirror-species witness `σ = (p - 1, …, p - 1)`**
+(`results/half-spin-oddp-quiet-referee.md` §3.3 & §4, `4134ee2`):
+for every odd prime `p`, the all-`(p - 1)` digit vector agrees mod `p` with `dim` at every level. -/
+theorem mirror_all_p_sub_one (p : ℕ) [Fact p.Prime] (hp_odd : Odd p)
+    {R : Type*} [CommRing R] (ζ : Rˣ) (π : R →+* ZMod p) (hπ : π (ζ : R) = -1) (n : ℕ) :
+    ∀ m, 1 ≤ m → m ≤ p ^ (n + 1) →
+      π (bensonSpecies p ζ n
+        (fun _ : Fin (n + 1) ↦ ⟨p - 1, Nat.sub_lt (Fact.out : p.Prime).pos zero_lt_one⟩) m) =
+        (m : ZMod p) := by
+  have hev : Even (p - 1) := by rcases hp_odd with ⟨q, hq⟩; exact ⟨q, by omega⟩
+  exact (mirror_species_digit_rule p hp_odd ζ π hπ n _).mpr fun _ ↦ hev
+
 end QuietSpecies
 
 /-! ### 2. `λ`-superdimension polynomial and equivalence with `(WB_core)` -/
@@ -660,6 +881,78 @@ lemma choose_prime_pow_zmod (p : ℕ) [Fact p.Prime] (m j : ℕ) :
     have hz : ((m.choose (p ^ (j + 1)) : ℕ) : ZMod p) = (((m / p).choose (p ^ j) : ℕ) : ZMod p) :=
       (ZMod.natCast_eq_natCast_iff _ _ _).mpr hluc
     rw [hz, ih (m / p), Nat.div_div_eq_div_mul, ← pow_succ']
+
+/-- **Root-multiset factorization mod `p`** (`results/half-spin-oddp-gauss-reduction.md` §4
+Thm. 4.1, `57de803`): for an odd prime `p` and any finite family of roots `z : ι → ZMod p` with
+`∀ i, z i = 1 ∨ z i = -1`, the product `∏ i, (1 + C (z i) * X)` factors as
+`(1 + X) ^ nPos * (1 - X) ^ nNeg` where `nPos + nNeg = Fintype.card ι`. -/
+theorem poly_mod_p_of_roots (p : ℕ) [Fact p.Prime] (hp_odd : Odd p)
+    {ι : Type*} [Fintype ι] (z : ι → ZMod p) (hz : ∀ i, z i = 1 ∨ z i = -1) :
+    let nPos := (Finset.univ.filter (fun i ↦ z i = 1)).card
+    let nNeg := (Finset.univ.filter (fun i ↦ z i = -1)).card
+    nPos + nNeg = Fintype.card ι ∧
+    (∏ i : ι, (1 + C (z i) * X : (ZMod p)[X])) = (1 + X) ^ nPos * (1 - X) ^ nNeg := by
+  classical
+  have h1ne : (1 : ZMod p) ≠ -1 := fun hEq ↦ by
+    apply two_ne_zero_zmod p hp_odd
+    calc (2 : ZMod p) = 1 - (-1) := by ring
+      _ = 0 := sub_eq_zero.mpr hEq
+  let sPos := Finset.univ.filter (fun i ↦ z i = 1)
+  let sNeg := Finset.univ.filter (fun i ↦ z i = -1)
+  have hdisj : Disjoint sPos sNeg := Finset.disjoint_filter.mpr fun i _ h1 h2 ↦
+    h1ne (h1.symm.trans h2)
+  have hunion : sPos ∪ sNeg = Finset.univ := by
+    ext i; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true,
+      sPos, sNeg]
+    exact hz i
+  refine ⟨?_, ?_⟩
+  · rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_univ]
+  · conv_lhs => rw [← hunion]
+    rw [Finset.prod_union hdisj]
+    congr 1
+    · calc ∏ i ∈ sPos, (1 + C (z i) * X : (ZMod p)[X])
+          = ∏ _i ∈ sPos, (1 + X : (ZMod p)[X]) :=
+            Finset.prod_congr rfl fun i hi ↦ by
+              rw [(Finset.mem_filter.mp hi).2, map_one, one_mul]
+        _ = (1 + X) ^ sPos.card := Finset.prod_const _
+    · calc ∏ i ∈ sNeg, (1 + C (z i) * X : (ZMod p)[X])
+          = ∏ _i ∈ sNeg, (1 - X : (ZMod p)[X]) :=
+            Finset.prod_congr rfl fun i hi ↦ by
+              rw [(Finset.mem_filter.mp hi).2, map_neg, map_one, neg_one_mul, ← sub_eq_add_neg]
+        _ = (1 - X) ^ sNeg.card := Finset.prod_const _
+
+/-- For an odd prime `p` and `±1` roots `z : ι → ZMod p` with `∏ i, z i = 1` (e.g. from `det = 1`),
+the negative-root multiplicity `nNeg` is even. -/
+theorem even_nNeg_of_prod_eq_one (p : ℕ) [Fact p.Prime] (hp_odd : Odd p)
+    {ι : Type*} [Fintype ι] (z : ι → ZMod p) (hz : ∀ i, z i = 1 ∨ z i = -1)
+    (hprod : ∏ i : ι, z i = 1) :
+    Even (Finset.univ.filter (fun i ↦ z i = -1)).card := by
+  classical
+  have h1ne : (1 : ZMod p) ≠ -1 := fun hEq ↦ by
+    apply two_ne_zero_zmod p hp_odd
+    calc (2 : ZMod p) = 1 - (-1) := by ring
+      _ = 0 := sub_eq_zero.mpr hEq
+  let sPos := Finset.univ.filter (fun i ↦ z i = 1)
+  let sNeg := Finset.univ.filter (fun i ↦ z i = -1)
+  have hdisj : Disjoint sPos sNeg := Finset.disjoint_filter.mpr fun i _ h1 h2 ↦
+    h1ne (h1.symm.trans h2)
+  have hunion : sPos ∪ sNeg = Finset.univ := by
+    ext i; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true,
+      sPos, sNeg]
+    exact hz i
+  have hpow : (-1 : ZMod p) ^ sNeg.card = 1 := by
+    rw [← hunion, Finset.prod_union hdisj] at hprod
+    have hP : ∏ i ∈ sPos, z i = 1 :=
+      Finset.prod_eq_one fun i hi ↦ (Finset.mem_filter.mp hi).2
+    have hN : ∏ i ∈ sNeg, z i = (-1 : ZMod p) ^ sNeg.card := by
+      rw [← Finset.prod_const]
+      exact Finset.prod_congr rfl fun i hi ↦ (Finset.mem_filter.mp hi).2
+    rw [hP, one_mul, hN] at hprod
+    exact hprod
+  by_contra hodd
+  have ho : Odd sNeg.card := Nat.not_even_iff_odd.mp hodd
+  rw [ho.neg_one_pow] at hpow
+  exact h1ne hpow.symm
 
 /-- **Theorem 4.1 (Unique factorization in `(ZMod p)[X]`)**
 (`results/half-spin-oddp-gauss-reduction.md` §4, `57de803`):
@@ -1079,6 +1372,18 @@ theorem sdim_extMap_of_hasParity {K M : Type*} [Field K] [AddCommGroup M] [Modul
       (ZMod.natCast_eq_zero_iff _ 2).mpr (even_iff_two_dvd.mp hev1)
     simp only [h0, ↓reduceIte, hrodd.neg_one_pow]
 
+/-- Odd-dimensional companion of `sdim_extMap_of_hasParity`: if every non-`p`-divisible block of
+`Λ^r(f)` is odd (`HasParity p (extMap r f) 1`), then `sdim p (extMap r f) = C(dim M, r)` in
+`ZMod p`. -/
+theorem sdim_extMap_of_hasParity_odd {K M : Type*} [Field K] [AddCommGroup M] [Module K M]
+    [FiniteDimensional K M] (p : ℕ) [Fact p.Prime] [CharP K p]
+    {f : Module.End K M} (hf : IsUnipotent f) (r : ℕ)
+    (hpar : HasParity p (extMap r f) 1) :
+    sdim p (extMap r f) = ((finrank K M).choose r : ZMod p) := by
+  have hext_unip : IsUnipotent (extMap r f) := isUnipotent_extMap (K := K) p hf r
+  rw [sdim_of_hasParity p hext_unip hpar, exteriorPower.finrank_eq]
+  simp
+
 theorem wb_core_of_hasParity {K M : Type*} [Field K] [AddCommGroup M] [Module K M]
     [FiniteDimensional K M] (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
     {f : Module.End K M} (hf : IsUnipotent f) (j : ℕ)
@@ -1160,6 +1465,433 @@ theorem half_spin_sep_of_sdim_extMap {K M : Type*} [Field K] [AddCommGroup M] [M
   intro hEq
   rw [hEq, sub_self] at hdiff
   exact pow_ne_zero (finrank K M) (two_ne_zero_zmod p hp_odd) hdiff.symm
+
+/-- Wrong-parity mass `W(u, ε) = ∑ c * [u : J_c]` summed over block sizes `c` not divisible by `p`
+whose parity differs from `ε : ZMod 2` (`results/half-spin-oddp-kgen-phi-dossier.md` §1 & §2(ii),
+`25a6757`). -/
+noncomputable def wrongParityMass {K M : Type*} [Field K] [AddCommGroup M] [Module K M]
+    [FiniteDimensional K M] (p : ℕ) (u : Module.End K M) (ε : ZMod 2) : ℕ :=
+  ∑ c ∈ (Finset.Icc 1 (finrank K M)).filter (fun c ↦ ¬ p ∣ c ∧ (c : ZMod 2) ≠ ε),
+    blockCount u c * c
+
+/-- Exact identity relating `sdim p u` and `wrongParityMass p u ε` for any unipotent endomorphism
+`u` (`results/half-spin-oddp-kgen-phi-dossier.md` §2(ii), `25a6757`). -/
+theorem sdim_eq_sub_two_mul_wrongParityMass {K M : Type*} [Field K] [AddCommGroup M] [Module K M]
+    [FiniteDimensional K M] (p : ℕ) [Fact p.Prime] {u : Module.End K M} (hu : IsUnipotent u)
+    (ε : ZMod 2) :
+    let s : ZMod p := if ε = 0 then -1 else 1
+    sdim p u = s * ((finrank K M : ZMod p) - 2 * (wrongParityMass p u ε : ZMod p)) := by
+  dsimp only
+  set s : ZMod p := if ε = 0 then -1 else 1
+  have hdim : (finrank K M : ZMod p) =
+      ∑ c ∈ Finset.Icc 1 (finrank K M), ((blockCount u c * c : ℕ) : ZMod p) := by
+    rw [← Nat.cast_sum]
+    congr 1
+    conv_lhs => rw [finrank_eq_sum_blockCount_of_isUnipotent hu]
+    exact Finset.sum_congr rfl fun c _ ↦ mul_comm _ _
+  rw [sdim, wrongParityMass, hdim, Nat.cast_sum, Finset.sum_filter, Finset.mul_sum,
+    ← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  by_cases hdvd : p ∣ c
+  · have hc0 : (c : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff c p).mpr hdvd
+    simp [hdvd, hc0]
+  · by_cases hpar : (c : ZMod 2) = ε
+    · have hsign : (-1 : ZMod p) ^ (c + 1) = s := by
+        dsimp only [s]; rw [← hpar]
+        by_cases hev : Even c
+        · have hz : (c : ZMod 2) = 0 :=
+            (ZMod.natCast_eq_zero_iff c 2).mpr (even_iff_two_dvd.mp hev)
+          simp only [hz, ↓reduceIte, pow_succ, hev.neg_one_pow]; norm_num
+        · have hodd : Odd c := Nat.not_even_iff_odd.mp hev
+          have hz : (c : ZMod 2) ≠ 0 := by
+            rw [Ne, ZMod.natCast_eq_zero_iff, ← even_iff_two_dvd]; exact hev
+          simp only [hz, ↓reduceIte, pow_succ, hodd.neg_one_pow]; norm_num
+      have hcond : ¬ (¬ p ∣ c ∧ (c : ZMod 2) ≠ ε) := fun h ↦ h.2 hpar
+      simp only [hcond, ↓reduceIte, mul_zero, sub_zero, hsign, Nat.cast_mul]
+      ring
+    · have hsign : (-1 : ZMod p) ^ (c + 1) = -s := by
+        dsimp only [s]
+        by_cases hε0 : ε = 0
+        · simp only [hε0, ↓reduceIte, neg_neg]
+          have hodd : Odd c := by
+            rw [← Nat.not_even_iff_odd, even_iff_two_dvd, ← ZMod.natCast_eq_zero_iff]; rwa [← hε0]
+          rw [pow_succ, hodd.neg_one_pow]; norm_num
+        · have hε1 : ε = 1 := by
+            have : ∀ x : ZMod 2, x ≠ 0 → x = 1 := by decide
+            exact this ε hε0
+          simp only [hε0, ↓reduceIte]
+          have hev : Even c := by
+            rw [even_iff_two_dvd, ← ZMod.natCast_eq_zero_iff]
+            have : ∀ x : ZMod 2, x ≠ 1 → x = 0 := by decide
+            exact this (c : ZMod 2) (hε1 ▸ hpar)
+          rw [pow_succ, hev.neg_one_pow]; norm_num
+      have hcond : ¬ p ∣ c ∧ (c : ZMod 2) ≠ ε := ⟨hdvd, hpar⟩
+      rw [ite_eq_left_iff.mpr (fun h ↦ absurd hcond h), hsign, Nat.cast_mul]
+      ring
+
+/-- **Dossier §2(ii) (Wrong-parity mass equivalence)**
+(`results/half-spin-oddp-kgen-phi-dossier.md` §2(ii), `25a6757`):
+for any odd prime `p`, field `K` of characteristic `p`, and all `m r : ℕ` (both even and odd `m`),
+`sdim p (Λ^r J_m) = (-1)^(r * (m - 1)) * C(m, r)` in `ZMod p` holds if and only if
+`p ∣ wrongParityMass p (Λ^r J_m) ((r * (m - 1) + 1 : ℕ) : ZMod 2)`. -/
+theorem kgen_phi_dossier_sec2_ii {K : Type*} [Field K] (p : ℕ) [Fact p.Prime] [CharP K p]
+    (hp_odd : Odd p) (m r : ℕ) :
+    sdim p (extMap r (jordanBlock K m)) =
+      (-1 : ZMod p) ^ (r * (m - 1)) * (m.choose r : ZMod p) ↔
+    p ∣ wrongParityMass p (extMap r (jordanBlock K m)) ((r * (m - 1) + 1 : ℕ) : ZMod 2) := by
+  have h2 : (2 : ZMod p) ≠ 0 := two_ne_zero_zmod p hp_odd
+  have hunip : IsUnipotent (extMap r (jordanBlock K m)) :=
+    isUnipotent_extMap p (isUnipotent_jordanBlock K m) r
+  have hdim : finrank K (⋀[K]^r (Fin m → K)) = m.choose r := by
+    rw [exteriorPower.finrank_eq, Module.finrank_fin_fun]
+  have hid := sdim_eq_sub_two_mul_wrongParityMass p hunip ((r * (m - 1) + 1 : ℕ) : ZMod 2)
+  dsimp only at hid
+  rw [hdim] at hid
+  have hsign : (if ((r * (m - 1) + 1 : ℕ) : ZMod 2) = 0 then (-1 : ZMod p) else 1) =
+      (-1 : ZMod p) ^ (r * (m - 1)) := by
+    by_cases hev : Even (r * (m - 1))
+    · have hne : ((r * (m - 1) + 1 : ℕ) : ZMod 2) ≠ 0 := by
+        rw [Ne, ZMod.natCast_eq_zero_iff, ← even_iff_two_dvd]
+        exact Nat.not_even_iff_odd.mpr hev.add_one
+      simp only [hne, ↓reduceIte, hev.neg_one_pow]
+    · have hodd : Odd (r * (m - 1)) := Nat.not_even_iff_odd.mp hev
+      have h0 : ((r * (m - 1) + 1 : ℕ) : ZMod 2) = 0 :=
+        (ZMod.natCast_eq_zero_iff _ 2).mpr (even_iff_two_dvd.mp hodd.add_one)
+      simp only [h0, ↓reduceIte, hodd.neg_one_pow]
+  rw [hsign] at hid
+  rw [hid]
+  have hsign_ne : (-1 : ZMod p) ^ (r * (m - 1)) ≠ 0 := pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)
+  constructor
+  · intro hEq
+    have hsub : (m.choose r : ZMod p) -
+        2 * (wrongParityMass p (extMap r (jordanBlock K m))
+          ((r * (m - 1) + 1 : ℕ) : ZMod 2) : ZMod p) = (m.choose r : ZMod p) :=
+      mul_left_cancel₀ hsign_ne hEq
+    have h2w : (2 : ZMod p) * (wrongParityMass p (extMap r (jordanBlock K m))
+        ((r * (m - 1) + 1 : ℕ) : ZMod 2) : ZMod p) = 0 := by
+      have := congrArg (fun x ↦ (m.choose r : ZMod p) - x) hsub
+      simpa using this
+    exact (ZMod.natCast_eq_zero_iff _ p).mp (mul_left_cancel₀ h2 (by simpa using h2w))
+  · intro hdvd
+    have hw0 : (wrongParityMass p (extMap r (jordanBlock K m))
+        ((r * (m - 1) + 1 : ℕ) : ZMod 2) : ZMod p) = 0 :=
+      (ZMod.natCast_eq_zero_iff _ p).mpr hdvd
+    rw [hw0, mul_zero, sub_zero]
+
+/-- Helper: decompose any `m ≥ 2` as `k * p ^ i + r` with `1 ≤ k < p` and `1 ≤ r ≤ p ^ i`. -/
+private lemma exists_k_i_r_decomp (p : ℕ) (hp : 2 ≤ p) {m : ℕ} (hm : 2 ≤ m) :
+    ∃ i k r : ℕ, 1 ≤ k ∧ k < p ∧ 1 ≤ r ∧ r ≤ p ^ i ∧ k * p ^ i + r = m := by
+  have hex : ∃ i, m ≤ p ^ (i + 1) := by
+    refine ⟨m, ?_⟩
+    have h1 : m < 2 ^ m := Nat.lt_two_pow_self
+    have h2 : 2 ^ m ≤ p ^ m := Nat.pow_le_pow_left hp m
+    have h3 : p ^ m ≤ p ^ (m + 1) := Nat.pow_le_pow_right (by omega) (Nat.le_succ m)
+    omega
+  classical
+  set i := Nat.find hex with hi_def
+  have hi_le : m ≤ p ^ (i + 1) := Nat.find_spec hex
+  have hi_gt : p ^ i < m := by
+    cases hi0 : i with
+    | zero => rw [pow_zero]; omega
+    | succ j =>
+      have hmin := Nat.find_min hex (m := j) (by omega)
+      omega
+  have hpi_pos : 0 < p ^ i := pow_pos (by omega) i
+  let k := (m - 1) / p ^ i
+  let r := m - k * p ^ i
+  have hk1 : 1 ≤ k := (Nat.le_div_iff_mul_le hpi_pos).mpr (by rw [one_mul]; omega)
+  have hkp : k < p := by
+    rw [Nat.div_lt_iff_lt_mul hpi_pos]
+    rw [pow_succ'] at hi_le
+    omega
+  have hdiv_mod := Nat.div_add_mod (m - 1) (p ^ i)
+  have hmod_lt : (m - 1) % p ^ i < p ^ i := Nat.mod_lt _ hpi_pos
+  have hkr : k * p ^ i ≤ m - 1 := by
+    have : p ^ i * k ≤ m - 1 := Nat.mul_div_le (m - 1) (p ^ i)
+    rwa [mul_comm] at this
+  have hr1 : 1 ≤ r := by dsimp [r]; omega
+  have hrle : r ≤ p ^ i := by
+    dsimp [r, k]
+    have h1 : p ^ i * ((m - 1) / p ^ i) + (m - 1) % p ^ i = m - 1 := hdiv_mod
+    rw [mul_comm] at h1
+    omega
+  exact ⟨i, k, r, hk1, hkp, hr1, hrle, by dsimp [r]; omega⟩
+
+/-- **Dossier §2(iii) (`(K_gen^Φ)` equivalence)**
+(`results/half-spin-oddp-kgen-phi-dossier.md` §2(iii), `25a6757`):
+for an odd prime `p`, `q : ℕ`, and any `Φ : ℕ → ℤ` with `Φ 0 = 0` and `Φ 1 = 1`,
+`Φ m = (-1)^(m + 1) * m` for all `1 ≤ m ≤ q` if and only if the `(K_gen^Φ)` recursion
+`Φ (k * p^i + r) - Φ (k * p^i - r) = 2 * (-1)^k * Φ r` holds for all `1 ≤ k < p`, `1 ≤ r ≤ p^i`
+with `k * p^i + r ≤ q`. -/
+theorem kgen_phi_dossier_sec2_iii_phi (p : ℕ) [Fact p.Prime] (hp_odd : Odd p) (q : ℕ)
+    (Φ : ℕ → ℤ) (hΦ0 : Φ 0 = 0) (hΦ1 : Φ 1 = 1) :
+    (∀ m, 1 ≤ m → m ≤ q → Φ m = (-1 : ℤ) ^ (m + 1) * (m : ℤ)) ↔
+    (∀ i k r, 1 ≤ k → k < p → 1 ≤ r → r ≤ p ^ i → k * p ^ i + r ≤ q →
+      Φ (k * p ^ i + r) - Φ (k * p ^ i - r) = 2 * (-1 : ℤ) ^ k * Φ r) := by
+  have hp : p.Prime := Fact.out
+  have hpow_odd : ∀ i, Odd (p ^ i) := fun i ↦ hp_odd.pow
+  have hsign_mul : ∀ (k i : ℕ), (-1 : ℤ) ^ (k * p ^ i) = (-1 : ℤ) ^ k := fun k i ↦ by
+    rw [mul_comm, pow_mul, (hpow_odd i).neg_one_pow]
+  have hsign_sub : ∀ (k i r : ℕ), r ≤ k * p ^ i →
+      (-1 : ℤ) ^ (k * p ^ i - r + 1) = (-1 : ℤ) ^ (k * p ^ i + r + 1) := fun k i r hle ↦ by
+    have hpar : (k * p ^ i + r + 1) = (k * p ^ i - r + 1) + 2 * r := by omega
+    conv_rhs => rw [hpar, pow_add, pow_mul]
+    norm_num
+  constructor
+  · intro hΦ i k r hk1 _ hr1 hrle hqle
+    have hr_le_kpi : r ≤ k * p ^ i := le_trans hrle (Nat.le_mul_of_pos_left _ (by omega))
+    have h1 := hΦ (k * p ^ i + r) (by omega) hqle
+    have h3 := hΦ r hr1 (by omega)
+    have h2 : Φ (k * p ^ i - r) = (-1 : ℤ) ^ (k * p ^ i - r + 1) * ((k * p ^ i - r : ℕ) : ℤ) := by
+      by_cases h0 : k * p ^ i - r = 0
+      · rw [h0, hΦ0]; simp
+      · exact hΦ (k * p ^ i - r) (by omega) (by omega)
+    rw [h1, h2, h3, hsign_sub k i r hr_le_kpi]
+    have hsign_eq : (-1 : ℤ) ^ (k * p ^ i + r + 1) = (-1 : ℤ) ^ k * (-1 : ℤ) ^ (r + 1) := by
+      rw [add_assoc, pow_add, hsign_mul]
+    rw [hsign_eq, Nat.cast_sub hr_le_kpi]
+    push_cast; ring
+  · intro hrec m
+    induction m using Nat.strong_induction_on with
+    | _ m ih =>
+      intro hm1 hmq
+      by_cases hm1_eq : m = 1
+      · subst hm1_eq; simpa using hΦ1
+      · obtain ⟨i, k, r, hk1, hkp, hr1, hrle, hEq⟩ :=
+          exists_k_i_r_decomp p hp.two_le (m := m) (by omega)
+        have hr_le_kpi : r ≤ k * p ^ i := le_trans hrle (Nat.le_mul_of_pos_left _ (by omega))
+        have hstep := hrec i k r hk1 hkp hr1 hrle (by omega)
+        rw [hEq] at hstep
+        have hΦr : Φ r = (-1 : ℤ) ^ (r + 1) * (r : ℤ) := ih r (by omega) hr1 (by omega)
+        have hΦm' : Φ (k * p ^ i - r) =
+            (-1 : ℤ) ^ (k * p ^ i - r + 1) * ((k * p ^ i - r : ℕ) : ℤ) := by
+          by_cases h0 : k * p ^ i - r = 0
+          · rw [h0, hΦ0]; simp
+          · exact ih (k * p ^ i - r) (by omega) (by omega) (by omega)
+        have hsign_eq : (-1 : ℤ) ^ (k * p ^ i + r + 1) = (-1 : ℤ) ^ k * (-1 : ℤ) ^ (r + 1) := by
+          rw [add_assoc, pow_add, hsign_mul]
+        have hcast_m : (m : ℤ) = (k * p ^ i : ℕ) + (r : ℕ) := by rw [← hEq]; push_cast; rfl
+        rw [hΦr, hΦm', hsign_sub k i r hr_le_kpi, hsign_eq, Nat.cast_sub hr_le_kpi] at hstep
+        have hval := eq_add_of_sub_eq hstep
+        rw [hval, ← hEq, hsign_eq]
+        push_cast; ring
+
+/-- **Dossier §2(iii) (H-free `(K_gen^sdim)` polynomial recursion equivalence)**
+(`results/half-spin-oddp-kgen-phi-dossier.md` §2(iii), `25a6757`):
+for an odd prime `p`, `q : ℕ`, and any `P : ℕ → (ZMod p)[X]` with `P 0 = 1` and `P 1 = 1 + X`,
+`P m = (1 + C ((-1)^(m + 1)) * X) ^ m` for all `1 ≤ m ≤ q` if and only if the H-free recursion
+`P (k * p^i + r) = P (k * p^i - r) * (P r).comp (C ((-1)^k) * X) ^ 2` holds for all
+`1 ≤ k < p`, `1 ≤ r ≤ p^i` with `k * p^i + r ≤ q`. -/
+theorem kgen_phi_dossier_sec2_iii_sdim (p : ℕ) [Fact p.Prime] (hp_odd : Odd p) (q : ℕ)
+    (P : ℕ → (ZMod p)[X]) (hP0 : P 0 = 1) (hP1 : P 1 = 1 + X) :
+    (∀ m, 1 ≤ m → m ≤ q → P m = (1 + C ((-1 : ZMod p) ^ (m + 1)) * X) ^ m) ↔
+    (∀ i k r, 1 ≤ k → k < p → 1 ≤ r → r ≤ p ^ i → k * p ^ i + r ≤ q →
+      P (k * p ^ i + r) = P (k * p ^ i - r) * (P r).comp (C ((-1 : ZMod p) ^ k) * X) ^ 2) := by
+  have hp : p.Prime := Fact.out
+  have hpow_odd : ∀ i, Odd (p ^ i) := fun i ↦ hp_odd.pow
+  have hsign_mul : ∀ (k i : ℕ), (-1 : ZMod p) ^ (k * p ^ i) = (-1 : ZMod p) ^ k := fun k i ↦ by
+    rw [mul_comm, pow_mul, (hpow_odd i).neg_one_pow]
+  have hsign_sub : ∀ (k i r : ℕ), r ≤ k * p ^ i →
+      (-1 : ZMod p) ^ (k * p ^ i - r + 1) = (-1 : ZMod p) ^ (k * p ^ i + r + 1) :=
+    fun k i r hle ↦ by
+      have hpar : (k * p ^ i + r + 1) = (k * p ^ i - r + 1) + 2 * r := by omega
+      conv_rhs => rw [hpar, pow_add, pow_mul]
+      norm_num
+  have hcomp_lin : ∀ (k r : ℕ),
+      ((1 + C ((-1 : ZMod p) ^ (r + 1)) * X) ^ r).comp (C ((-1 : ZMod p) ^ k) * X) =
+        (1 + C ((-1 : ZMod p) ^ (k + r + 1)) * X) ^ r := fun k r ↦ by
+    rw [pow_comp, add_comp, one_comp, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul, ← pow_add,
+      add_comm (r + 1) k, add_assoc]
+  constructor
+  · intro hP i k r hk1 _ hr1 hrle hqle
+    have hr_le_kpi : r ≤ k * p ^ i := le_trans hrle (Nat.le_mul_of_pos_left _ (by omega))
+    have h1 := hP (k * p ^ i + r) (by omega) hqle
+    have h3 := hP r hr1 (by omega)
+    have h2 : P (k * p ^ i - r) =
+        (1 + C ((-1 : ZMod p) ^ (k * p ^ i - r + 1)) * X) ^ (k * p ^ i - r) := by
+      by_cases h0 : k * p ^ i - r = 0
+      · rw [h0, hP0, pow_zero]
+      · exact hP (k * p ^ i - r) (by omega) (by omega)
+    rw [h1, h2, h3, hsign_sub k i r hr_le_kpi, hcomp_lin, ← pow_mul]
+    have hsign_eq : (-1 : ZMod p) ^ (k * p ^ i + r + 1) = (-1 : ZMod p) ^ (k + r + 1) := by
+      rw [add_assoc, pow_add, hsign_mul, ← pow_add, add_assoc]
+    rw [hsign_eq, ← pow_add]
+    congr 1; omega
+  · intro hrec m
+    induction m using Nat.strong_induction_on with
+    | _ m ih =>
+      intro hm1 hmq
+      by_cases hm1_eq : m = 1
+      · subst hm1_eq; rw [hP1]; norm_num
+      · obtain ⟨i, k, r, hk1, hkp, hr1, hrle, hEq⟩ :=
+          exists_k_i_r_decomp p hp.two_le (m := m) (by omega)
+        have hr_le_kpi : r ≤ k * p ^ i := le_trans hrle (Nat.le_mul_of_pos_left _ (by omega))
+        have hstep := hrec i k r hk1 hkp hr1 hrle (by omega)
+        rw [hEq] at hstep
+        have hPr := ih r (by omega) hr1 (by omega)
+        have hPm' : P (k * p ^ i - r) =
+            (1 + C ((-1 : ZMod p) ^ (k * p ^ i - r + 1)) * X) ^ (k * p ^ i - r) := by
+          by_cases h0 : k * p ^ i - r = 0
+          · rw [h0, hP0, pow_zero]
+          · exact ih (k * p ^ i - r) (by omega) (by omega) (by omega)
+        rw [hstep, hPr, hPm', hsign_sub k i r hr_le_kpi, hcomp_lin, ← pow_mul]
+        have hsign_eq : (-1 : ZMod p) ^ (k * p ^ i + r + 1) = (-1 : ZMod p) ^ (k + r + 1) := by
+          rw [add_assoc, pow_add, hsign_mul, ← pow_add, add_assoc]
+        rw [hsign_eq, ← pow_add, ← hEq, hsign_eq]
+        congr 1; omega
+
+/-- **Consequence C4 (Quiet-species survival from `(Λ-sdim)`)**
+(`results/half-spin-oddp-quiet-referee.md` §3 C4, `4134ee2`):
+for an odd prime `p`, ring `R` with reduction `π : R →+* ZMod p`, and any unipotent `f` on `M`
+satisfying `(Λ-sdim)` (`sdim p (extMap r f) = (-1)^r * C(dim M, r)`), if values `a r : R` reduce
+mod `p` to `sdim p (extMap r f)` (as holds for every quiet species, including `FPdim`), then
+`π (∑_{r=0}^{dim M} (-1)^r a r) = 2^(dim M) ≠ 0` in `ZMod p`, so `∑_{r=0}^{dim M} (-1)^r a r ≠ 0`
+in `R`. -/
+theorem quiet_referee_C4_quiet_survival {K M R : Type*} [Field K] [AddCommGroup M] [Module K M]
+    [FiniteDimensional K M] [CommRing R] (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
+    (π : R →+* ZMod p) {f : Module.End K M} (hf : IsUnipotent f)
+    (hsdim : ∀ r ≤ finrank K M,
+      sdim p (extMap r f) = (-1 : ZMod p) ^ r * ((finrank K M).choose r : ZMod p))
+    (a : ℕ → R) (hquiet : ∀ r ≤ finrank K M, π (a r) = sdim p (extMap r f)) :
+    π (∑ r ∈ Finset.range (finrank K M + 1), (-1 : R) ^ r * a r) =
+        (2 : ZMod p) ^ (finrank K M) ∧
+      (∑ r ∈ Finset.range (finrank K M + 1), (-1 : R) ^ r * a r) ≠ 0 := by
+  have hpi : π (∑ r ∈ Finset.range (finrank K M + 1), (-1 : R) ^ r * a r) =
+      (2 : ZMod p) ^ (finrank K M) := by
+    rw [map_sum]
+    have hsum : ∑ r ∈ Finset.range (finrank K M + 1), π ((-1 : R) ^ r * a r) =
+        ∑ r ∈ Finset.range (finrank K M + 1), (-1 : ZMod p) ^ r * sdim p (extMap r f) := by
+      refine Finset.sum_congr rfl fun r hr ↦ ?_
+      have hle : r ≤ finrank K M := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
+      rw [map_mul, map_pow, map_neg, map_one, hquiet r hle]
+    rw [hsum, ← sdim_extEven_sub_extOdd p hf]
+    exact (half_spin_sep_of_sdim_extMap p hp_odd hf hsdim).1
+  refine ⟨hpi, fun h0 ↦ ?_⟩
+  rw [h0, map_zero] at hpi
+  exact pow_ne_zero (finrank K M) (two_ne_zero_zmod p hp_odd) hpi.symm
+
+/-- **Level-2 Polynomial Equivalence (`oddp-parity-note.md` §7 "Level 2, and every level",
+`a392de0`)**: for an odd prime `p`, `m ≤ p^2`, `ε = (-1)^(m + 1)`, and nonnegative error exponents
+`e₁ ≤ m`, `e₂ ≤ p^2 - m` divisible by `p` with `e₁ + e₂ ≤ p^2 - p`, let
+`λ̄_m(t) = (1 + ε t)^(m - e₁) (1 - ε t)^e₁` and
+`σ̄_m(t) = (1 - ε t)^(p^2 - m - e₂) (1 + ε t)^e₂` in `(ZMod p)[X]`. Then:
+1. `(σ̄_m * λ̄_m(-X)).coeff p = 2 * ε * ((e₁ + e₂) / p : ZMod p)`, and
+2. `(σ̄_m * λ̄_m(-X)).coeff p = 0 ↔ e₁ = 0 ∧ e₂ = 0`. -/
+theorem parity_note_sec7_level2_equiv (p : ℕ) [Fact p.Prime] (hp_odd : Odd p)
+    {m e₁ e₂ : ℕ} (hm : m ≤ p ^ 2) (he₁ : e₁ ≤ m) (he₂ : e₂ ≤ p ^ 2 - m)
+    (hd₁ : p ∣ e₁) (hd₂ : p ∣ e₂) (hsum : e₁ + e₂ ≤ p ^ 2 - p) :
+    let ε : ZMod p := (-1 : ZMod p) ^ (m + 1)
+    let lamBar : (ZMod p)[X] := (1 + C ε * X) ^ (m - e₁) * (1 - C ε * X) ^ e₁
+    let sigBar : (ZMod p)[X] := (1 - C ε * X) ^ (p ^ 2 - m - e₂) * (1 + C ε * X) ^ e₂
+    (sigBar * lamBar.comp (-X)).coeff p = 2 * ε * (((e₁ + e₂) / p : ℕ) : ZMod p) ∧
+    ((sigBar * lamBar.comp (-X)).coeff p = 0 ↔ e₁ = 0 ∧ e₂ = 0) := by
+  intro ε lamBar sigBar
+  have hp : p.Prime := Fact.out
+  have hp_pos : 0 < p := hp.pos
+  let K : ℕ := (e₁ + e₂) / p
+  have hdvd : p ∣ e₁ + e₂ := dvd_add hd₁ hd₂
+  have hKmul : e₁ + e₂ = p * K := (Nat.mul_div_cancel' hdvd).symm
+  have hKlt : K < p := by
+    have : p * K ≤ p * (p - 1) := by
+      have : p * (p - 1) = p ^ 2 - p := by rw [Nat.mul_sub_left_distrib, mul_one, sq]
+      omega
+    exact Nat.lt_of_le_of_lt (Nat.le_of_mul_le_mul_left this hp_pos) (Nat.sub_lt hp_pos one_pos)
+  have hprod : sigBar * lamBar.comp (-X) =
+      (1 - C ε * X) ^ (p ^ 2 - (e₁ + e₂)) * (1 + C ε * X) ^ (e₁ + e₂) := by
+    have hcomp : lamBar.comp (-X) = (1 - C ε * X) ^ (m - e₁) * (1 + C ε * X) ^ e₁ := by
+      simp only [lamBar, mul_comp, pow_comp, add_comp, sub_comp, one_comp, C_comp, X_comp]
+      ring
+    rw [hcomp]
+    have h1 : (p ^ 2 - m - e₂) + (m - e₁) = p ^ 2 - (e₁ + e₂) := by omega
+    have h2 : e₂ + e₁ = e₁ + e₂ := add_comm e₂ e₁
+    calc sigBar * ((1 - C ε * X) ^ (m - e₁) * (1 + C ε * X) ^ e₁)
+        = ((1 - C ε * X) ^ (p ^ 2 - m - e₂) * (1 - C ε * X) ^ (m - e₁)) *
+            ((1 + C ε * X) ^ e₂ * (1 + C ε * X) ^ e₁) := by dsimp only [sigBar]; ring
+      _ = (1 - C ε * X) ^ (p ^ 2 - (e₁ + e₂)) * (1 + C ε * X) ^ (e₁ + e₂) := by
+            rw [← pow_add, ← pow_add, h1, h2]
+  have hεp : ε ^ p = ε := by
+    dsimp only [ε]
+    rw [← pow_mul, mul_comm, pow_mul, hp_odd.neg_one_pow]
+  have hfrob_sub : (1 - C ε * X : (ZMod p)[X]) ^ p = 1 - C ε * X ^ p := by
+    rw [sub_pow_char, one_pow, mul_pow, ← C_pow, hεp]
+  have hfrob_add : (1 + C ε * X : (ZMod p)[X]) ^ p = 1 + C ε * X ^ p := by
+    rw [add_pow_char, one_pow, mul_pow, ← C_pow, hεp]
+  have hpow_sub : p ^ 2 - (e₁ + e₂) = p * (p - K) := by
+    rw [hKmul, Nat.mul_sub_left_distrib, ← sq]
+  have hpoly_frob : sigBar * lamBar.comp (-X) =
+      ((1 - C ε * X) ^ (p - K) * (1 + C ε * X) ^ K).comp (X ^ p) := by
+    rw [hprod, hpow_sub, hKmul, pow_mul, pow_mul, hfrob_sub, hfrob_add]
+    simp only [mul_comp, pow_comp, add_comp, sub_comp, one_comp, C_comp, X_comp]
+  have hcoeff_comp : ∀ (q : (ZMod p)[X]), (q.comp (X ^ p)).coeff p = q.coeff 1 := fun q ↦ by
+    rw [Polynomial.comp_eq_sum_left, Polynomial.sum_def, Polynomial.finsetSum_coeff]
+    have hmem : 1 ∈ q.support ∨ q.coeff 1 = 0 := by
+      by_cases h0 : q.coeff 1 = 0
+      · exact Or.inr h0
+      · exact Or.inl (Polynomial.mem_support_iff.mpr h0)
+    have hterm : ∀ i : ℕ, (C (q.coeff i) * (X ^ p) ^ i).coeff p =
+        if i = 1 then q.coeff 1 else 0 := fun i ↦ by
+      rw [← pow_mul, Polynomial.coeff_C_mul_X_pow]
+      by_cases hi : i = 1
+      · subst hi; simp
+      · have hne : p ≠ p * i := fun hEq ↦ hi (by nlinarith)
+        simp [hi, hne]
+    simp_rw [hterm]
+    rcases hmem with h1 | h0
+    · rw [Finset.sum_ite_eq' q.support 1 (fun _ ↦ q.coeff 1), ite_eq_left h1]
+    · rw [h0]; refine Finset.sum_eq_zero fun i _ ↦ by split_ifs <;> rfl
+  have hcoeff_mul_one : ∀ (f g : (ZMod p)[X]),
+      (f * g).coeff 1 = f.coeff 0 * g.coeff 1 + f.coeff 1 * g.coeff 0 := fun f g ↦ by
+    rw [Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_succ]; simp
+  have hcoeff1 : ((1 - C ε * X) ^ (p - K) * (1 + C ε * X) ^ K).coeff 1 =
+      2 * ε * (K : ZMod p) := by
+    rw [hcoeff_mul_one]
+    have hc0_sub : ((1 - C ε * X) ^ (p - K)).coeff 0 = 1 := by
+      rw [Polynomial.coeff_zero_eq_eval_zero]; simp
+    have hc0_add : ((1 + C ε * X) ^ K).coeff 0 = 1 := by
+      rw [Polynomial.coeff_zero_eq_eval_zero]; simp
+    have hc1_lin : ∀ (a : ZMod p) (n : ℕ), ((1 + C a * X) ^ n).coeff 1 = (n : ZMod p) * a := by
+      intro a n
+      induction n with
+      | zero => simp [Polynomial.coeff_one]
+      | succ n ih =>
+        rw [pow_succ, hcoeff_mul_one]
+        have h0 : ((1 + C a * X) ^ n).coeff 0 = 1 := by
+          rw [Polynomial.coeff_zero_eq_eval_zero]; simp
+        have h1 : (1 + C a * X).coeff 0 = 1 := by
+          rw [Polynomial.coeff_zero_eq_eval_zero]; simp
+        have h2 : (1 + C a * X).coeff 1 = a := by
+          rw [Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_C_mul_X]
+          simp
+        rw [h0, h1, h2, ih, Nat.cast_add, Nat.cast_one]; ring
+    have hc1_sub : ((1 - C ε * X) ^ (p - K)).coeff 1 = ((p - K : ℕ) : ZMod p) * (-ε) := by
+      have heq : (1 - C ε * X : (ZMod p)[X]) = 1 + C (-ε) * X := by
+        rw [map_neg, neg_mul, sub_eq_add_neg]
+      rw [heq, hc1_lin]
+    rw [hc0_sub, hc0_add, hc1_sub, hc1_lin, Nat.cast_sub hKlt.le, ZMod.natCast_self]
+    ring
+  have hcoeffp : (sigBar * lamBar.comp (-X)).coeff p = 2 * ε * (K : ZMod p) := by
+    rw [hpoly_frob, hcoeff_comp, hcoeff1]
+  refine ⟨hcoeffp, ?_⟩
+  rw [hcoeffp]
+  have h2ne : (2 : ZMod p) ≠ 0 := two_ne_zero_zmod p hp_odd
+  have hεne : ε ≠ 0 := by
+    dsimp only [ε]
+    refine pow_ne_zero _ fun h ↦ ?_
+    have h1 : (1 : ZMod p) = 0 := by simpa using congrArg Neg.neg h
+    exact one_ne_zero h1
+  constructor
+  · intro h0
+    have hK0_z : (K : ZMod p) = 0 := by
+      rcases mul_eq_zero.mp h0 with h2ε | hK0
+      · exact absurd h2ε (mul_ne_zero h2ne hεne)
+      · exact hK0
+    have hdvdK : p ∣ K := (ZMod.natCast_eq_zero_iff K p).mp hK0_z
+    have hK0 : K = 0 := Nat.eq_zero_of_dvd_of_lt hdvdK hKlt
+    have hsum0 : e₁ + e₂ = 0 := by rw [hKmul, hK0, mul_zero]
+    exact ⟨by omega, by omega⟩
+  · rintro ⟨rfl, rfl⟩
+    have hK0 : K = 0 := by dsimp only [K]; simp
+    rw [hK0, Nat.cast_zero, mul_zero]
 
 end LambdaSdimAndWBCore
 

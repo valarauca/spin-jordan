@@ -300,16 +300,18 @@ theorem blockCount_le_of_retract {V W : Type*}
   rw [blockCount_conj' h (LinearMap.prodMap g hKer) e he c, blockCount_prodMap]
   exact Nat.le_add_right _ _
 
-/-- **Exterior summand lemma** (`results/half-spin-oddp-solve.md` Lemma 6.6, `f21407e`):
-if `b ≤ a` and `(Nat.choose a b : K) ≠ 0`, then `⋀^a M` is a natural direct summand of
-`⋀^b M ⊗ ⋀^(a - b) M` via the shuffle coproduct `Δ` and exterior multiplication `μ`
-(`μ ∘ Δ = C(a, b) • id`). In particular,
-`blockCount (extMap a f) c ≤ blockCount (TensorProduct.map (extMap b f) (extMap (a - b) f)) c`. -/
-theorem wedge_summand_of_choose_ne_zero {M : Type*}
+/-- **Exterior direct-summand retract** (`results/half-spin-oddp-solve.md` Lemma 6.6, `f21407e`):
+if `b ≤ a` and `(Nat.choose a b : K) ≠ 0`, then `⋀^a M` is a natural `f`-equivariant direct summand
+of `⋀^b M ⊗ ⋀^(a - b) M` via `ι = (C(a, b) : K)⁻¹ • Δ` (normalized shuffle coproduct) and `π = μ`
+(exterior multiplication). -/
+theorem wedge_retract_of_choose_ne_zero {M : Type*}
     [AddCommGroup M] [Module K M] [FiniteDimensional K M]
-    (f : Module.End K M) {a b : ℕ} (hba : b ≤ a) (hch : (a.choose b : K) ≠ 0) (c : ℕ) :
-    blockCount (extMap a f) c ≤
-      blockCount (TensorProduct.map (extMap b f) (extMap (a - b) f)) c := by
+    (f : Module.End K M) {a b : ℕ} (hba : b ≤ a) (hch : (a.choose b : K) ≠ 0) :
+    ∃ (ι : (⋀[K]^a M) →ₗ[K] (⋀[K]^b M) ⊗[K] (⋀[K]^(a - b) M))
+      (π : (⋀[K]^b M) ⊗[K] (⋀[K]^(a - b) M) →ₗ[K] (⋀[K]^a M)),
+      (∀ x, π (ι x) = x) ∧
+      (∀ x, ι (extMap a f x) = TensorProduct.map (extMap b f) (extMap (a - b) f) (ι x)) ∧
+      (∀ y, π (TensorProduct.map (extMap b f) (extMap (a - b) f) y) = extMap a f (π y)) := by
   classical
   have hsum : b + (a - b) = a := Nat.add_sub_of_le hba
   -- Multiplication `μ : ⋀^b M ⊗ ⋀^(a - b) M →ₗ[K] ⋀^a M`
@@ -743,11 +745,23 @@ theorem wedge_summand_of_choose_ne_zero {M : Type*}
       rw [hcard, Nat.cast_smul_eq_nsmul]
     intro x; exact LinearMap.congr_fun hcomp x
   -- Retract with `ι = (C(a, b) : K)⁻¹ • Δ` and `π = μ`.
-  refine blockCount_le_of_retract ((a.choose b : K)⁻¹ • Δ) μ ?_ ?_ hμ_nat c
+  refine ⟨(a.choose b : K)⁻¹ • Δ, μ, ?_, ?_, hμ_nat⟩
   · intro x
     simp only [LinearMap.smul_apply, map_smul, hμΔ, smul_smul, inv_mul_cancel₀ hch, one_smul]
   · intro x
     simp only [LinearMap.smul_apply, map_smul, hΔ_nat]
+
+/-- **Exterior summand lemma** (`results/half-spin-oddp-solve.md` Lemma 6.6, `f21407e`):
+if `b ≤ a` and `(Nat.choose a b : K) ≠ 0`, then
+`blockCount (extMap a f) c ≤ blockCount (TensorProduct.map (extMap b f) (extMap (a - b) f)) c`,
+directly from `wedge_retract_of_choose_ne_zero`. -/
+theorem wedge_summand_of_choose_ne_zero {M : Type*}
+    [AddCommGroup M] [Module K M] [FiniteDimensional K M]
+    (f : Module.End K M) {a b : ℕ} (hba : b ≤ a) (hch : (a.choose b : K) ≠ 0) (c : ℕ) :
+    blockCount (extMap a f) c ≤
+      blockCount (TensorProduct.map (extMap b f) (extMap (a - b) f)) c := by
+  obtain ⟨ι, π, hπι, hι, hπ⟩ := wedge_retract_of_choose_ne_zero f hba hch
+  exact blockCount_le_of_retract ι π hπι hι hπ c
 
 /-- Iterated Lucas congruence: `(m * p ^ j).choose (k * p ^ j) ≡ m.choose k [MOD p]`. -/
 private lemma choose_mul_prime_pow_modEq {p : ℕ} [Fact p.Prime] (m k j : ℕ) :
@@ -1353,7 +1367,6 @@ product descends to a bilinear map `Ā^r(u) × Ā^s(u) → Ā^(r + s)(u)`. -/
 noncomputable def j1ExtMul {M : Type*} [AddCommGroup M] [Module K M]
     (u : Module.End K M) (r s : ℕ) :
     j1ExtQuot u r →ₗ[K] j1ExtQuot u s →ₗ[K] j1ExtQuot u (r + s) := by
-  -- Bilinear map on `invSub (extMap r u) × invSub (extMap s u)` landing in `j1ExtQuot u (r + s)`.
   have hmem_inv : ∀ (x : invSub (extMap r u)) (y : invSub (extMap s u)),
       exteriorPower.wedge K M r s x.1 y.1 ∈ invSub (extMap (r + s) u) := fun x y ↦ by
     rw [invSub, LinearMap.mem_ker, LinearMap.sub_apply, Module.End.one_apply, extMap_wedge]
@@ -2165,7 +2178,7 @@ section GradedTensorInductionAndTenRingHom
 variable {K : Type*} [Field K]
 
 /-- Tensor induction `tenOp K p h` preserves unipotency in characteristic `p`. -/
-private lemma isUnipotent_tenOp (p : ℕ) [Fact p.Prime] [CharP K p] {I : Type*}
+theorem isUnipotent_tenOp (p : ℕ) [Fact p.Prime] [CharP K p] {I : Type*}
     [Fintype I] [DecidableEq I] {h : Module.End K (I → K)} (hh : IsUnipotent h) :
     IsUnipotent (tenOp K p h) := by
   have hp : p.Prime := Fact.out
@@ -4384,7 +4397,7 @@ theorem extMap_cyclicIndOp_sameModIp_tenOp (p : ℕ) [Fact p.Prime] [CharP K p] 
 
 /-- Helper: in characteristic `p`, `jordanBlock K (p * e)` (`1 ≤ e`) is conjugate to
 `cyclicIndOp K p (jordanBlock K e)`. -/
-private lemma exists_equiv_cyclicIndOp_jordanBlock (p : ℕ) [Fact p.Prime] [CharP K p] {e : ℕ}
+theorem exists_equiv_cyclicIndOp_jordanBlock (p : ℕ) [Fact p.Prime] [CharP K p] {e : ℕ}
     (he : 1 ≤ e) :
     ∃ eqv : (Fin p → Fin e → K) ≃ₗ[K] (Fin (p * e) → K),
       ∀ v, eqv (cyclicIndOp K p (jordanBlock K e) v) = jordanBlock K (p * e) (eqv v) := by

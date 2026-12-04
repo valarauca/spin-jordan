@@ -9,13 +9,20 @@ public import OddPJordan.TenHeller
 public import OddPJordan.TheoremT
 public import OddPJordan.LucasClosureAndJ1Algebra
 public import OddPJordan.QuietSpeciesAndSdim
+public import OddPJordan.VerPAndGreenRecurrence
+public import OddPJordan.Theorem3And67
+public import OddPJordan.GreenRingAndQ12
+public import OddPJordan.LayerSplitting
+public import OddPJordan.CommutingCC
+public import OddPJordan.NormalForm
+public import OddPJordan.DegreePStrand
 
 set_option linter.style.header false
 
 /-!
-# Catalog of Reviewed and Refereed Odd-Characteristic Jordan-Block Theorems
+# Catalog of Verified Odd-Characteristic Jordan-Block Theorems
 
-Single entrypoint re-exporting all reviewed, fact-checked, and independently refereed positive
+Single entrypoint re-exporting all reviewed, fact-checked, and mathematically verified positive
 load-bearing lemmas and theorems formalized for `COD-338` / `COD-340..343` (half-spin Jordan types
 of very even unipotent classes in odd characteristic `p`).
 
@@ -23,24 +30,28 @@ Every theorem listed below is proved with zero `sorry`, zero custom `axiom`, and
 `native_decide`, and is verified for non-vacuity in `OddPJordan/Sanity.lean` and for standard
 axioms only in `OddPJordan/AxiomCheck.lean`.
 
-## Theorem Map (Lean Theorem ↔ Reviewed Archive Source)
+## Theorem Map (Lean Theorem ↔ Archive Source)
 
 1. **Bottom-Layer Functors, Layer Criteria, Lemma Z, and `Δ`-adic Layers**
    (`OddPJordan/LayerFunctors.lean`):
    * `OddPJordan.finrank_bottomLayer_eq_blockCount` (`Benson Lemma 5.4.1`;
      `results/half-spin-oddp-tx-proof.md` §2, `2d094b2`, refereed in
-     `results/half-spin-oddp-tx-referee.md` §3, `87c68b4`):
-     `dim F_c(u - 1) = n_c(u)`.
+     `results/half-spin-oddp-tx-referee.md` §3, `87c68b4`): `dim F_c(u - 1) = n_c(u)`.
    * `OddPJordan.blockCount_bottomLayerMap_eq_sum`,
      `OddPJordan.blockCount_bottomLayerMap_lt`,
      `OddPJordan.sameModIp_of_bottomLayer_sameModIp` (`tx-proof.md` §2, refereed `87c68b4`):
      exact layer dictionary on `J_m` and triangular read-off mod `I_p`.
+   * `OddPJordan.barrier_layers_lt_p_not_determining`
+     (`results/half-spin-oddp-kgen-phi-factcheck-extend.md` §1 row 14 & §3.3, `25a6757`):
+     `J_4` and `J_8 ⊕ J_2` over char `3` share `F_1 ≅ J_2` and `F_2 ≅ J_1` yet differ mod `I_3`.
    * `OddPJordan.layer_parity_criterion` (`results/half-spin-oddp-n1-contra-r2.md` Thm. 2.3,
-     verified in `results/half-spin-oddp-n1-factcheck-contra-r2.md` row 3, `632c10a`):
+     verified in `results/half-spin-oddp-n1-factcheck-contra-r2.md` row 3, `632c10a`;
+     also `results/half-spin-oddp-n1-extend-r2.md` Prop. 3.1, `6347a20`):
      block parity on `M` is equivalent to shifted parity on layers `F_1, ..., F_{p-1}`.
-   * `OddPJordan.sdim_eq_sum_bottomLayer` (Formula N3,
-     `results/half-spin-oddp-kgen-phi-extend.md` §1, verified `25a6757`):
-     `sdim_p(u) = ∑_{c=1}^{p-1} (-1)^(c+1) c · sdim_p(F_c(u))`.
+   * `OddPJordan.sdim_eq_sum_bottomLayer` (Formula N3 / `Q7` / Lemma A,
+     `results/half-spin-oddp-kgen-phi-extend.md` §1, `results/half-spin-oddp-kgen-phi-dossier.md`
+     §3 N3, verified `25a6757`; `results/half-spin-oddp-level72-check.md` §2 Lemma A, `88c314b` /
+     `a392de0`): `sdim_p(u) = ∑_{c=1}^{p-1} (-1)^(c+1) c · sdim_p(F_c(u))`.
    * `OddPJordan.square_zero_layer_readoff` (`results/half-spin-oddp-n1-extend.md` Lemma 4.1 &
      Cor. 4.2, verified `632c10a`): exact two-layer read-off when `(u^q - 1)^2 = 0`.
    * `OddPJordan.lemmaZ` (`tx-proof.md` §3.2, `2d094b2`, independently refereed in
@@ -56,100 +67,244 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
    * `OddPJordan.kouwenhoven_K2`: exact Jordan-block multiplicities of `Λ^r(J_{q + 1})` in terms
      of `Λ^{r-2}(J_{q-1})`, `Λ^{r-1}(J_{q-1})`, and `Λ^r(J_{q-1})` for `q = p^k`.
 
-3. **Heller Shift, Kouwenhoven `(K1)`, and Unconditional Theorem 1**
+3. **Heller Shift, Kouwenhoven `(K1)`, Nam–Oh Lemma 4.7, Unconditional Theorem 1, and B11 Cor. 3.2**
    (`OddPJordan/HellerShift.lean`, `OddPJordan/K1AndTheorem1.lean`,
-   `results/half-spin-oddp-k1-proof.md` Thm. 1.1 & §§3.1–3.5, `919926f`, independently refereed
+   `results/half-spin-oddp-k1-proof.md` Thm. 1.1 & §§3.1–3.9, `919926f`, independently refereed
    in `results/half-spin-oddp-k1-check.md`, `a60ee1e`;
    `papers/oddp-parity-note/oddp-parity-note.md` Thm. 1 / §4, `a392de0`):
    * `OddPJordan.heller_shift_blockCount`,
-     `OddPJordan.heller_shift_extMap_jordanBlock_sub_one`:
-     for `¬ p ∣ r`, `n_j(Λ^r(J_{q-1})) = n_{q-j}(Λ^{r-1}(J_{q-1}))` (`1 ≤ j < q`).
-   * `OddPJordan.k1_lemma1`, `OddPJordan.k1_lemma2`, `OddPJordan.kouwenhoven_K1`:
-     `Λ^{np}(J_{p^k - 1}) ≅ Λ^n(J_{p^{k-1} - 1}) ⊕ J_{p^k}^{⊕ M}`.
-   * `OddPJordan.theorem1_sub_one`, `OddPJordan.theorem1_add_one`:
-     unconditional exterior-power parity law for `J_{p^k - 1}` and `J_{p^k + 1}`.
-   * `OddPJordan.theorem1_sub_one_half_spin_sep`,
-     `OddPJordan.theorem1_add_one_half_spin_sep`:
-     unconditional half-spin non-isomorphism `Λ^ev ≢ Λ^odd (mod I_p)` for `J_{p^k ± 1}`.
+     `OddPJordan.heller_shift_extMap_jordanBlock_sub_one`
+   * `OddPJordan.k1_lemma1`, `OddPJordan.k1_lemma2`, `OddPJordan.kouwenhoven_K1`
+   * `OddPJordan.theorem1_sub_one`, `OddPJordan.theorem1_add_one`,
+     `OddPJordan.theorem1_sub_one_half_spin_sep`, `OddPJordan.theorem1_add_one_half_spin_sep`
+   * `OddPJordan.k1_p2_counterexample`, `OddPJordan.nam_oh_lemma47`
+   * `OddPJordan.barrier_B11_cor32_all_odd_p` (`results/half-spin-oddp-n1-contra.md` §3.1 Cor. 3.2,
+     `632c10a`, fact-check row 7): for every odd prime `p`, `L = J_{p^2 - 1}` violates Q7 in
+     degree `p` (`W_p(L) ⊊ R_p(L)`).
 
 4. **Boolean Rank Fact and Theorem 2 (`Ten_{C_p}^{C_{p²}}(J_2)`)**
    (`OddPJordan/BooleanRankAndTenJ2.lean`):
    * `OddPJordan.boolean_rank_inj`, `OddPJordan.boolean_rank_surj` (Theorem 5.3 / Lemma R2.2a,
-     `results/half-spin-oddp-n1-extend.md` §5, verified `632c10a`):
-     full-rank multiplication by `e_1^a` in the Boolean algebra `K[x_1,...,x_p]/(x_i^2)`.
+     `results/half-spin-oddp-n1-extend.md` §5, verified `632c10a`).
    * `OddPJordan.theorem2_ten_J2_blockCount`, `OddPJordan.theorem2_ten_J2` (Theorem R2.2,
-     `results/half-spin-oddp-adams-extend-r2.md` §3, verified in
-     `results/half-spin-oddp-adams-factcheck-extend-r2.md` row 3, `3bb4c16`, rechecked in
-     `tx-referee.md` §2, `87c68b4`):
-     `Ten_{C_p}^{C_{p²}}(J_2) ≡ J_{p² - p + 2} (mod I_p)`.
+     `results/half-spin-oddp-adams-extend-r2.md` §3, `3bb4c16`; `oddp-parity-note.md` Thm. 2,
+     `a392de0`): `Ten_{C_p}^{C_{p²}}(J_2) ≡ J_{p² - p + 2} (mod I_p)` (the `|H| ≥ p` second
+     sentence of Thm. 2 follows via `tenOp_jordanBlock_two_sameModIp` + `tenOp_inflation`).
 
 5. **Tensor Induction `Ten`, Inflation Lemma, Ten–Heller Lemma, and Theorem T (Theorem 5)**
    (`OddPJordan/TenHeller.lean`, `OddPJordan/TheoremT.lean`):
    * `OddPJordan.blockCount_cyclicIndOp`, `OddPJordan.inIp_of_cyclic_pieces`,
      `OddPJordan.twistedCyclicOp_conj_cyclicIndOp` (`results/half-spin-oddp-solve.md` Lemma 5.1,
      `f21407e`).
-   * `OddPJordan.tenOp_inflation` (Inflation Lemma,
-     `results/half-spin-oddp-adams-contra.md` §5.1, verified in
-     `results/half-spin-oddp-adams-factcheck-contra.md` row 11, `3bb4c16`).
+   * `OddPJordan.tenOp_inflation` (`results/half-spin-oddp-adams-contra.md` §5.1, `3bb4c16`).
    * `OddPJordan.tenOp_jordanBlock_two_sameModIp`,
-     `OddPJordan.tenOp_jordanBlock_prime_pow_free`.
+     `OddPJordan.tenOp_jordanBlock_prime_pow_free` (generalizing the exact `p = 3` data
+     `Ten(J_3) ≡ 0`, `Ten(J_9) ≡ 0` of `results/half-spin-oddp-solve.md` §7, `f21407e`, to all
+     primes `p` and `i ≥ 1`).
    * `OddPJordan.tenHeller_J_sub_one_blockCount`, `OddPJordan.tenHeller_J_sub_one`
-     (Ten–Heller Lemma, `adams-contra.md` §5.2, verified in `adams-factcheck-contra.md` row 12,
-     `3bb4c16`): `Ten(J_{q - 1}) ≡ J_{pq - 1} (mod I_p)`.
-   * `OddPJordan.theoremT`, `OddPJordan.theoremT_even_parity` (Theorem T / Theorem 5,
-     `results/half-spin-oddp-tx-proof.md` §§3.1–3.4, `2d094b2`, independently refereed in
-     `results/half-spin-oddp-tx-referee.md`, `87c68b4`;
-     `papers/oddp-parity-note/oddp-parity-note.md` Thm. 5, `a392de0`):
-     `Ten(J_{q + 1}) ≡ J_{p² q - p + 2} ⊕ J_{pq - 1} (mod I_p)` (`q = p^i`, `i ≥ 1`).
+     (`adams-contra.md` §5.2, `3bb4c16`).
+   * `OddPJordan.theoremT`, `OddPJordan.theoremT_even_parity` (`tx-proof.md` §§3.1–3.4, `2d094b2`,
+     independently refereed in `tx-referee.md`, `87c68b4`; `oddp-parity-note.md` Thm. 5, `a392de0`).
 
 6. **Lucas Base-`p` Closure, `J_1`-Quotient Algebra, and Graded Tensor-Induction Machinery**
    (`OddPJordan/LucasClosureAndJ1Algebra.lean`):
    * `OddPJordan.inIp_of_twistedCyclicOp`, `OddPJordan.inIp_tensor_right`,
      `OddPJordan.inIp_tensor_left` (`solve.md` Lemma 5.1(b), `f21407e`).
-   * `OddPJordan.wedge_summand_of_choose_ne_zero` (`solve.md` Lemma 6.6, `f21407e`),
+   * `OddPJordan.wedge_retract_of_choose_ne_zero`, `OddPJordan.wedge_summand_of_choose_ne_zero`
+     (`solve.md` Lemma 6.6, `f21407e`: explicit `f`-equivariant split monomorphism
+     `⋀^a M ↪ ⋀^b M ⊗ ⋀^(a - b) M` and retraction, plus `blockCount` inequality),
      `OddPJordan.lucas_parity_closure`, `OddPJordan.lucas_parity_closure_lt_two_mul`
-     (`solve.md` Prop. 6.7, `f21407e`),
+     (`solve.md` Prop. 6.7, `f21407e`).
+   * `OddPJordan.n1_extEven_ge_two`, `OddPJordan.half_spin_sep_of_n1_extOdd_zero`,
+     `OddPJordan.n1_extOdd_eq_zero_of_parity`, `OddPJordan.hasParity_tensor_of_tensorParityLaw`,
      `OddPJordan.hasParity_extMap_of_bCore`, `OddPJordan.half_spin_sep_of_bCore`
-     (`solve.md` Thms. 5.2, 6.8–6.9, `f21407e`, verified in `check.md`, `f21407e`).
+     (`solve.md` Cor. 2.3, Thm. 5.2, Prop. 6.7, `f21407e`; abstract closure step — see §9 for the
+     unconditional theorems `solve_thm68`, `solve_thm41`, `solve_thm69`, and
+     `corollary_sec3_half_spin_sep` discharging `(A)`, `Prop 6.4`, and `Cor 6.5`).
    * `OddPJordan.finrank_j1Quot_eq_n1`, `OddPJordan.j1QuotPairing_isPerfPair`,
      `OddPJordan.j1ExtQuot_poincare_duality`, `OddPJordan.j1ExtMul_comm`,
      `OddPJordan.j1QuotTensorMap_injective`, `OddPJordan.j1ExtProdMap_injective`
-     (`results/half-spin-oddp-n1-extend.md` Lemma 2.2, Props. 2.3–2.4, verified in
-     `results/half-spin-oddp-n1-factcheck-extend.md`, `632c10a`).
+     (`results/half-spin-oddp-n1-extend.md` Lemma 2.2, Props. 2.3–2.4, `632c10a`).
    * `OddPJordan.tenOp_prodMap_sameModIp`, `OddPJordan.tenOp_prodFunOp_conj`,
      `OddPJordan.blockCount_tenOp_prodFunOp`, `OddPJordan.tenOp_cyclicIndOp_inIp`
-     (`solve.md` Lemma 7.2(a)–(c), verified in `check.md` §2.13, `f21407e`).
+     (`solve.md` Lemma 7.2(a)–(c), `f21407e`).
    * `OddPJordan.extMap_cyclicIndOp_inIp_of_not_dvd`,
      `OddPJordan.extMap_cyclicIndOp_sameModIp_tenOp`,
      `OddPJordan.extMap_jordanBlock_mul_prime_inIp`,
-     `OddPJordan.extMap_jordanBlock_mul_prime_sameModIp`
-     (`solve.md` Prop. 7.1 & Cor. 7.3, verified in `check.md` §2.12, `f21407e`).
+     `OddPJordan.extMap_jordanBlock_mul_prime_sameModIp` (`solve.md` Prop. 7.1 & Cor. 7.3,
+     `f21407e`).
 
-7. **Quiet-Species Digit Rule and `λ`-Superdimension `(WB_core)` Equivalence**
-   (`OddPJordan/QuietSpeciesAndSdim.lean`):
+7. **Quiet-Species Digit Rule, `λ`-Superdimension `(WB_core)` Equivalence, Level-2 Equivalence,
+   and Wrong-Parity Mass** (`OddPJordan/QuietSpeciesAndSdim.lean`):
    * `OddPJordan.sdimNat_sub_prime_pow`, `OddPJordan.map_sLevel1_mod_p`,
-     `OddPJordan.bensonSpecies_inflation`, `OddPJordan.quiet_species_digit_rule`,
-     `OddPJordan.card_quiet_species`, `OddPJordan.mirror_species_digit_rule`,
-     `OddPJordan.card_mirror_species`
-     (`results/half-spin-oddp-quiet-referee.md` §§1–4, `4134ee2`).
-   * `OddPJordan.poly_mod_p_factorization`, `OddPJordan.lambda_sdim_iff_wb_core`,
+     `OddPJordan.bensonSpecies_inflation`, `OddPJordan.bensonSpecies_eq_sum_bottomLayerMap`,
+     `OddPJordan.quiet_species_digit_rule`, `OddPJordan.card_quiet_species`,
+     `OddPJordan.mirror_species_digit_rule`, `OddPJordan.card_mirror_species`,
+     `OddPJordan.quiet_referee_C2_all_ones`, `OddPJordan.mirror_all_p_sub_one`,
+     `OddPJordan.quiet_referee_C4_quiet_survival`
+     (`results/half-spin-oddp-quiet-referee.md` §§1–4, Step S4, C2, C4, `4134ee2` / `6347a20`).
+   * `OddPJordan.poly_mod_p_of_roots`, `OddPJordan.even_nNeg_of_prod_eq_one`,
+     `OddPJordan.poly_mod_p_factorization`, `OddPJordan.lambda_sdim_iff_wb_core`,
      `OddPJordan.lambda_sdim_of_lt_two_mul`, `OddPJordan.sdim_of_hasParity`,
      `OddPJordan.sdim_extMap_of_hasParity`, `OddPJordan.wb_core_of_hasParity`,
      `OddPJordan.sdim_extEven_sub_extOdd`, `OddPJordan.half_spin_sep_of_sdim_ne`,
      `OddPJordan.half_spin_sep_of_sdim_extMap`
-     (`results/half-spin-oddp-gauss-reduction.md` §4, Thms. 4.1, 4.3 & Cor. 4.4, `57de803`).
+     (`results/half-spin-oddp-gauss-reduction.md` §4, polynomial core of Thm. 4.3 & Cor. 4.4,
+     `57de803`; note Thm. 4.1's species-root reduction `(H)` is external to this library, while
+     `OddPJordan.lambda_sdim_unconditional_lt_two_mul` proves `(Λ-sdim)` unconditionally on actual
+     `J_m` for `m < 2p` and `OddPJordan.half_spin_sep_of_per_block_lambda_sdim` gives full
+     multi-block Cor. 4.4(d)).
+   * `OddPJordan.parity_note_sec7_level2_equiv` (`papers/oddp-parity-note/oddp-parity-note.md`
+     §7 "Level 2, and every level", `a392de0`: exact `(ZMod p)[X]` Level-2 coefficient identity
+     `[t^p](σ̄_m · λ̄_m(-t)) = 2 ε K(m)` and equivalence with `e(m) = e(p^2 - m) = 0`).
+   * `OddPJordan.sdim_eq_sub_two_mul_wrongParityMass`,
+     `OddPJordan.kgen_phi_dossier_sec2_ii`, `OddPJordan.kgen_phi_dossier_sec2_iii_phi`,
+     `OddPJordan.kgen_phi_dossier_sec2_iii_sdim`
+     (`results/half-spin-oddp-kgen-phi-dossier.md` §2(ii)–(iii), `25a6757`).
 
-## Explicitly Excluded Claims
+8. **Unconditional `Ver_p` Monoidality, Tensor Parity Law `(A)`, Multiplicative `sdim`, and
+   Green Recurrence** (`OddPJordan/VerPAndGreenRecurrence.lean`,
+   `results/half-spin-oddp-solve.md` Thm. 5.2, `f21407e`;
+   `results/half-spin-oddp-n1-contra-r2.md` §3, `632c10a`;
+   `results/half-spin-oddp-kgen-phi-extend.md` §1, `25a6757`):
+   * `OddPJordan.isNegligible_tensor_right`, `OddPJordan.isNegligible_tensor_left`,
+     `OddPJordan.isNegligible_iff_bottomLayerHom_zero`, `OddPJordan.exists_pSplit_equiv`,
+     `OddPJordan.blockCount_bottomLayerMap_tensor`
+   * `OddPJordan.hasParity_tensor_unconditional`: unconditional proof of the Tensor Parity Law
+     `(A)` for ALL odd primes `p` and ALL unipotent operators `u, v`.
+   * `OddPJordan.sdim_tensorMap`: unconditional multiplicativity
+     `sdim_p(u ⊗ v) = sdim_p(u) · sdim_p(v)`.
+   * `OddPJordan.blockCount_tensor_jordanBlock_prime_pow`,
+     `OddPJordan.blockCount_tensor_jordanBlock_sub_one`,
+     `OddPJordan.blockCount_tensor_jordanBlock_add_one_le`,
+     `OddPJordan.green_recurrence_mod_Ip`, `OddPJordan.bottomLayer_chain_ambiguity`,
+     `OddPJordan.blockCount_h0LayerMap_jordanBlock`.
 
-The following items from the investigation are intentionally excluded because they were refuted,
-unsupported, or have not yet been independently refereed:
-* `results/half-spin-oddp-kgen-phi-extend.md` §2 / `Thm E` beyond small cases (refuted in
-  `results/half-spin-oddp-ar-referee.md`, `4e66299`).
-* Rows 1, 3, 4, and 6 of `results/proof-barrier-investigation.md` (refuted or marked unsupported
-  in `results/proof-barrier-investigation-check.md` C1–C14, uncommitted at `fbd0a2b`).
-* Coordinator sketches in `results/half-spin-oddp-normal-form-note.md` (`fbd0a2b`, explicitly
-  tagged "No referee has checked them" / "proved (sketch)").
-* `papers/oddp-parity-note/oddp-parity-note.md` Theorems 6 & 7 (`a392de0`, explicitly tagged
-  "not yet by an independent referee"; all of their proved and refereed inputs are formalized
-  above).
+9. **Parity Note Theorems 3, 6, 7, Proposition 4, and Unconditional `solve.md` Theorems 4.1,
+   6.8, 6.9, Prop. 6.4, Cor. 6.5** (`OddPJordan/Theorem3And67.lean`,
+   `papers/oddp-parity-note/oddp-parity-note.md` §§3–6, Thms. 3, 6, 7 & Prop. 4, `a392de0`;
+   `results/half-spin-oddp-solve.md` Props. 6.4, 7.4, Cor. 6.5, Thms. 4.1, 6.8, 6.9, `f21407e`):
+   * `OddPJordan.tensorParityLaw_unconditional`: proves `TensorParityLaw K p` unconditionally.
+   * `OddPJordan.theorem6_conjectureC_jordanBlock`, `OddPJordan.theorem6_conjectureC`,
+     `OddPJordan.solve_prop74`, `OddPJordan.theorem6_mul_prime_pow`: Parity Note Theorem 6
+     (Conjecture `(C)` proved unconditionally via `Ver_p` monoidality + `Ten` formulas).
+   * `OddPJordan.theorem7_sdim_tenOp_jordanBlock`, `OddPJordan.theorem7_sdim_tenOp`,
+     `OddPJordan.sdimLambdaPoly_prodMap`, `OddPJordan.sdimLambdaPoly_piMap`,
+     `OddPJordan.theorem7_lambda_sdim_mul_prime_pow`,
+     `OddPJordan.half_spin_sep_of_per_block_lambda_sdim`: Parity Note Theorem 7
+     (`sdim_p(Ten(Y)) = sdim_p(Y)` and per-block `(Λ-sdim)` half-spin separation).
+   * `OddPJordan.solve_prop64`, `OddPJordan.solve_cor65`: unconditional proof of `P(d)` for
+     `a < p` and `d - a < p` via `Ver_p` + Weyl/fermion calculation.
+   * `OddPJordan.theorem3_prime_pow_mul`, `OddPJordan.adams_extend_propE7_3`,
+     `OddPJordan.adams_extend_r2_rem2`: Parity Note Theorem 3 (`d = p^k e`, `1 ≤ e < p`).
+   * `OddPJordan.proposition4_reduction`: Parity Note Proposition 4 (reduction to `p ∤ d`).
+   * `OddPJordan.hasParity_extMap_piMap_of_blocks`,
+     `OddPJordan.hasParity_extMap_jordanBlock_lt_two_mul`,
+     `OddPJordan.solve_thm68`, `OddPJordan.solve_thm41`, `OddPJordan.solve_thm69`,
+     `OddPJordan.corollary_sec3_half_spin_sep`: unconditional `solve.md` Thms. 6.8 (`d_i < 2p`),
+     4.1 (`d_i < p`), 6.9 (per-block `(B_core)` reduction), and Parity Note §3 Corollary.
+
+10. **Green-Ring Non-Zero-Divisor Equivalence (`Q12`) and `n_1` Structure**
+    (`OddPJordan/GreenRingAndQ12.lean`, `results/half-spin-oddp-n1-contra.md`
+    §§6.2, 7.2, `632c10a`):
+    * `OddPJordan.n1_tensor_jordanBlock_iff`, `OddPJordan.card_grIdx`
+    * `OddPJordan.n1_contra_prop62`, `OddPJordan.n1_contra_cor63` (Prop. 6.2 & Cor. 6.3 / `Q12`)
+    * `OddPJordan.n1_contra_sec72_hereditary`, `OddPJordan.n1_contra_sec72_mid_even`.
+
+11. **`kgen-phi` Theorems A–D, `(CC)` Identities, Surviving Thm. E Cases, and Lemma M**
+    (`OddPJordan/LayerSplitting.lean`, `OddPJordan/CommutingCC.lean`,
+    `results/half-spin-oddp-kgen-phi-extend.md`,
+    `results/half-spin-oddp-kgen-phi-factcheck-extend.md`, `25a6757`;
+    `results/half-spin-oddp-ar-referee.md`, `4e66299`;
+    `results/half-spin-oddp-level72-check.md`, `88c314b` / `a392de0`):
+    * `OddPJordan.kgen_phi_theoremA`, `OddPJordan.kgen_phi_corollaryB`,
+      `OddPJordan.kgen_phi_lemma41`, `OddPJordan.sdimSP_outerTensor`,
+      `OddPJordan.sdimSPPoly_prodMap`, `OddPJordan.kgen_phi_corollaryC_general`,
+      `OddPJordan.kgen_phi_corollaryC`, `OddPJordan.kgen_phi_corollaryC_Q3a`
+      (Theorems A, B, C & `Q3a`; Layer Formula N3 is `OddPJordan.sdim_eq_sum_bottomLayer` in §1).
+    * `OddPJordan.kgen_phi_factcheck_sec31_CC_c_eq_p`, `OddPJordan.sdimLambdaPoly_palindromic`,
+      `OddPJordan.ar_referee_sec34_CC_low_high`, `OddPJordan.ar_referee_sec34_CC_lt_two_mul`,
+      `OddPJordan.kgen_phi_theoremD`, `OddPJordan.lambda_sdim_unconditional_lt_two_mul`,
+      `OddPJordan.kgen_phi_factcheck_sec32_Q3a_r_eq_p`,
+      `OddPJordan.ar_referee_sec34_surviving_thmE`,
+      `OddPJordan.kgen_phi_factcheck_sec31_p3_equiv`, `OddPJordan.level72_check_top_chain`,
+      `OddPJordan.ar_referee_lemmaM` (the `SL_2`-equivariant `(SPLIT)` counterexample from
+      `ar-referee.md` §3.3 is formalized in `OddPBarrier.barrier_SPLIT_counterexample`).
+
+12. **Normal-Form Reduction and Lefschetz / Pieri Notes** (`OddPJordan/NormalForm.lean`,
+    `results/half-spin-oddp-normal-form-note.md`, `fbd0a2b`;
+    `results/half-spin-oddp-lefschetz-note.md`, `55b3c39`):
+    * `OddPJordan.lefschetz_sec1_pieri_dictionary`,
+      `OddPJordan.normal_form_lemma1_unit_and_subst`,
+      `OddPJordan.normal_form_lemma2_powerSumIdeal`,
+      `OddPJordan.normal_form_lemma3_order_reduction`,
+      `OddPJordan.normal_form_theorem4_a_lt_p`, `OddPJordan.normal_form_theorem4_p_le_a_lt_2p`,
+      `OddPJordan.normal_form_proposition5_group_lambda_one`,
+      `OddPJordan.normal_form_corollary6_a_lt_p`,
+      `OddPJordan.normal_form_corollary6_group_eq_e1_add_ep`,
+      `OddPJordan.lefschetz_sec3_mcninch_schur`,
+      `OddPJordan.lefschetz_sec3_cor2_lambda_p_diff_additive`,
+      `OddPJordan.lefschetz_sec5_AB_implies_parity`.
+
+13. **Degree-`p` Strand, Cartier Cohomology, Pairing & Hook Checks, Characteristic-0 Theorem 3.1,
+    and Connecting-Map / Exponential Lemmas** (`OddPJordan/DegreePStrand.lean`,
+    `results/half-spin-oddp-moves-check.md`, `d2c434d`;
+    `results/half-spin-oddp-cartier-check.md`, `69a5c3c`;
+    `results/half-spin-oddp-pairing-check.md`, `cd55087` / `a392de0`;
+    `results/half-spin-oddp-hook-check.md`, `84d4eac` / `a392de0`;
+    `results/half-spin-oddp-solve.md` Thm. 3.1, `f21407e`;
+    `results/half-spin-oddp-n1-contra.md` Prop. 8.1, `632c10a`;
+    `results/half-spin-oddp-n1-extend-r2.md` Lemma 3.2, `6347a20`):
+    * `OddPJordan.sdim_eq_rankSeq_sum`, `OddPJordan.elementary_move_sdim_change`,
+      `OddPJordan.no_neutral_elementary_move_Cp`
+    * `OddPJordan.degPStrand_koszul_and_cartier`, `OddPJordan.degPStrand_cartier_H1_finrank`,
+      `OddPJordan.degPStrand_H_equiv_im_T`, `OddPJordan.degPStrand_defect_telescoping`,
+      `OddPJordan.degPStrand_E_module_structure`,
+      `OddPJordan.degPStrand_canonical_filtration_pairing`,
+      `OddPJordan.pairing_check_c_lt_p_reduction`, `OddPJordan.pairing_check_symP_norm_splitting`,
+      `OddPJordan.degPStrand_cartier_degree0_additivity`
+    * `OddPJordan.hook_check_claim1`
+    * `OddPJordan.solve_thm31_charZero_block_parity`,
+      `OddPJordan.solve_thm31_charZero_half_spin_sep`
+    * `OddPJordan.n1_contra_prop81_connecting_map`, `OddPJordan.n1_extend_r2_lemma32_exp_action`.
+
+## Explicitly Excluded and External-Theory Archive Results
+
+The following items from the investigation are intentionally excluded from formalization:
+* **Refuted / overclaimed / unsupported claims**:
+  - `results/half-spin-oddp-kgen-phi-extend.md` Prop. 2.1 (product-tilting `(SPLIT)`) and the
+    general proof of `Thm E` (`25a6757`), refuted in `results/half-spin-oddp-ar-referee.md`
+    (`4e66299`). The surviving proven cases of `Thm E` ARE formalized in
+    `OddPJordan.ar_referee_sec34_surviving_thmE`.
+  - In `results/proof-barrier-investigation.md` and `results/proof-barrier-investigation-check.md`
+    (`c8db08b`, `C1–C15`): `OVERCLAIM` Rows 1 & 6, `CORRECTED` Row 2 mixed terms and Row 5 general
+    `p ∤ d` claim, and `REFUTED` / `UNSUPPORTED` Rows 3 & 4.
+* **Verified reductions resting on unformalized external literature / heavy analytic theory**:
+  - **Species root-of-unity factorization `(H)`** (`results/half-spin-oddp-species-check.md` §3,
+    `a7f8d69`, `results/half-spin-oddp-gauss-reduction.md` Thm. 4.1, `57de803`): reduction to
+    Bryant–Johnson (2011) Thm. 4.8 (`ψ^n_Λ` periodicity), `φ(δ(V)) ≥ 0`, and the collapsed
+    Adams criterion.
+  - **Symonds `S^r(J_m) ≅ Ω^{-r} Λ^r(J_{q - m})` reduction**
+    (`papers/oddp-parity-note/oddp-parity-note.md` §7 "Level 2, and every level", `a392de0`):
+    reduction to Symonds (2007) Cor. 3.11 + `(H)` (the exact `(ZMod p)[X]` Level-2 coefficient
+    equivalence IS formalized in `OddPJordan.parity_note_sec7_level2_equiv`).
+  - **Complex `FPdim` / `σ` closed forms and `(C-Z)` root-of-unity reductions**
+    (`results/half-spin-oddp-quiet-referee.md` §3 C1, C5 & §3.3, `4134ee2`;
+    `results/half-spin-oddp-n1-extend-r2.md` Props. 1.1, 1.2, 2.3 & Lemma 2.4, `6347a20`;
+    `results/half-spin-oddp-n1-contra-r2.md` Cor. 2.4 & Prop. 4.3, `632c10a`): depend on
+    Perron–Frobenius uniqueness on fusion rings, Bryant–Johnson (2010) Prop. 2.2, and `(H)` (the
+    quiet/mirror digit rules, Step S4, C2, and mod-`p` survival C4 ARE formalized in §7).
+  - **Adams operations `ψ^n_Λ` / `ψ^n_S` reductions**
+    (`results/half-spin-oddp-adams-extend.md` Props. E1–E4, Lemma E5, `3bb4c16`;
+    `results/half-spin-oddp-moves-check.md` §3 Prop. 3.1, `d2c434d`): depend on rational Adams
+    operations in `A(G) ⊗ ℚ` and Bryant–Johnson (2010) Props. 2.1–2.2.
+  - **Rational `GL_c` / `SL_2` hook linkage & symmetric-power tilting**
+    (`results/half-spin-oddp-hook-check.md` §3.1–§3.2, `84d4eac` / `a392de0`;
+    `results/half-spin-oddp-pairing-check.md` §2 Step 1 `SL_2`-tilting trace for `S^r(J_c)` and
+    `S^p(J_p)` permutation-orbit freeness, `cd55087` / `a392de0`): depend on rational `GL_c`
+    linkage / `SL_2` tilting character theory (Claim 1 for `c = 2`, Step 2 reduction, and Step 3
+    norm splitting ARE formalized in §13).
+* **Open global conjectures**: `P(d)` for general even `d ≥ 2p` with `p ∤ d`, full `(B_core)`,
+  full `(Λ-sdim)` / `(CC)` in degrees `p ≤ j ≤ cd - p`, `(C-Z)` / `Q4`, and `Δ_0 = χ` / `Δ_b = 0`.
+See `results/oddp-lean-fidelity-check.md` (`548c87f`) for the baseline fidelity audit.
 -/
