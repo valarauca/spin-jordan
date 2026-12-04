@@ -1,7 +1,7 @@
 name = "spin-jordan"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["SpinJordan", "OddPBarrier"]
+defaultTargets = ["SpinJordan", "OddPBarrier", "OddPJordan"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -29,3 +29,6 @@ name = "SpinJordan"
 
 [[lean_lib]]
 name = "OddPBarrier"
+
+[[lean_lib]]
+name = "OddPJordan"
