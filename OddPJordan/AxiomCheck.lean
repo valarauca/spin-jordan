@@ -281,7 +281,43 @@ library target.
 #print axioms OddPJordan.solve_thm69_char3_unconditional
 #print axioms OddPJordan.lambda_sdim_char3_all
 
--- 17. Non-vacuity / sanity witnesses
+-- 17. All-level general-p tower lifting and iterated-sdimSP non-commutativity barrier
+#print axioms OddPJordan.wedge_retract_of_choose_ne_zero_forall
+#print axioms OddPJordan.hasLayerParity_extMap_of_choose_not_dvd
+#print axioms OddPJordan.hasLayerParity_extMap_all_of_mul_lt_two_sq
+#print axioms OddPJordan.hasLambdaSdim_of_fullParity
+#print axioms OddPJordan.fullParity_mul_prime_pow
+#print axioms OddPJordan.hasLayerParity_extMap_tensor_c_prime_all
+#print axioms OddPJordan.fullParity_of_degP_lt_two_sq
+#print axioms OddPJordan.fullParity_of_lt_two_mul
+#print axioms OddPJordan.fullParity_of_level2_settled
+#print axioms OddPJordan.fullParity_tower_sub_step
+#print axioms OddPJordan.fullParity_prime_pow_sub_le_prime
+#print axioms OddPJordan.fullParity_prime_pow_sub_of_settled_sq
+#print axioms OddPJordan.fullParity_prime_pow_sub_le_add_two
+#print axioms OddPJordan.fullParity_tower_add_step
+#print axioms OddPJordan.fullParity_prime_pow_add
+#print axioms OddPJordan.fullParity_char3_pow_sub
+#print axioms OddPJordan.fullParity_char3_pow_add
+#print axioms OddPJordan.fullParity_char3_lt_36
+#print axioms OddPJordan.hasParity_char3_20
+#print axioms OddPJordan.hasParity_char3_22
+#print axioms OddPJordan.hasParity_char3_32
+#print axioms OddPJordan.hasParity_char3_34
+#print axioms OddPJordan.hasParity_char5_118
+#print axioms OddPJordan.hasParity_char5_122
+#print axioms OddPJordan.hasParity_char5_128
+#print axioms OddPJordan.hasParity_char7_334
+#print axioms OddPJordan.hasParity_char7_338
+#print axioms OddPJordan.hasParity_char7_346
+#print axioms OddPJordan.fullParity_of_isTowerSettledBlock_even
+#print axioms OddPJordan.solve_thm69_tower
+#print axioms OddPJordan.hasLambdaSdim_tower
+#print axioms OddPJordan.sdimSP_doubleSemisimp_order1
+#print axioms OddPJordan.sdimSP_doubleSemisimp_order2
+#print axioms OddPJordan.barrier_sdimSP_noncomm
+
+-- 18. Non-vacuity / sanity witnesses
 #print axioms OddPJordan.Sanity.sanity_layerFunctors
 #print axioms OddPJordan.Sanity.sanity_K2
 #print axioms OddPJordan.Sanity.sanity_K1_and_theorem1
@@ -294,3 +330,4 @@ library target.
 #print axioms OddPJordan.Sanity.sanity_normalForm_lefschetz_strand
 #print axioms OddPJordan.Sanity.sanity_symPKoszul_and_bCoreFamilies
 #print axioms OddPJordan.Sanity.sanity_char3Complete_and_verP_truncSym
+#print axioms OddPJordan.Sanity.sanity_towerLifting_and_doubleSemisimpBarrier

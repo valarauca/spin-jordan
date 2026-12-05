@@ -21,6 +21,8 @@ public import OddPJordan.SymPKoszul
 public import OddPJordan.HookCheck
 public import OddPJordan.CharZeroAndConnecting
 public import OddPJordan.BCoreFamilies
+public import OddPJordan.TowerLifting
+public import OddPJordan.DoubleSemisimpBarrier
 public import OddPJordan.VerPMonoidal
 public import OddPJordan.TruncSym
 public import OddPJordan.TruncSymSplitting
@@ -378,6 +380,42 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
       `OddPJordan.bCore_char3_all`, `OddPJordan.solve_thm69_char3_unconditional` (Ammon's conjecture
       for all very even partitions in characteristic `3`), and `OddPJordan.lambda_sdim_char3_all`.
 
+20. **All-Level General-`p` Tower Lifting** (`OddPJordan/TowerLifting.lean`, breaking the
+    `d < 2 * p ^ 2` ceiling for every odd prime `p`):
+    * Simultaneous equivariant exterior retraction and Lucas closure on `HasLayerParity`:
+      `OddPJordan.wedge_retract_of_choose_ne_zero_forall`,
+      `OddPJordan.hasLayerParity_extMap_of_choose_not_dvd`,
+      `OddPJordan.hasLayerParity_extMap_all_of_mul_lt_two_sq`, and all-degree `c = p` transfer
+      `OddPJordan.hasLayerParity_extMap_tensor_c_prime_all`.
+    * Odd-and-even `FullParity K p d`, closure under `p ^ k`, and `< 2 * p ^ 2` foundations:
+      `OddPJordan.hasLambdaSdim_of_fullParity`, `OddPJordan.fullParity_mul_prime_pow`,
+      `OddPJordan.fullParity_of_degP_lt_two_sq`, `OddPJordan.fullParity_of_lt_two_mul`,
+      `OddPJordan.fullParity_of_level2_settled`.
+    * All-level upper- and lower-band tower lifting for all odd primes `p`:
+      `OddPJordan.fullParity_tower_sub_step`, `OddPJordan.fullParity_prime_pow_sub_le_prime`
+      (`p ^ N - w`, `N ≥ 1`, `w ≤ p`), `OddPJordan.fullParity_prime_pow_sub_of_settled_sq`,
+      `OddPJordan.fullParity_prime_pow_sub_le_add_two` (`p ^ N - w`, `N ≥ 2`, `w ≤ p + 2`),
+      `OddPJordan.fullParity_tower_add_step`, `OddPJordan.fullParity_prime_pow_add`
+      (`p ^ N + w`, `N ≥ 1`, `w < p`), plus char-`3` `p`-uniform specializations
+      `OddPJordan.fullParity_char3_pow_sub`, `OddPJordan.fullParity_char3_pow_add`,
+      `OddPJordan.fullParity_char3_lt_36`, and concrete block corollaries
+      `OddPJordan.hasParity_char3_20`, `OddPJordan.hasParity_char3_22`,
+      `OddPJordan.hasParity_char3_32`, `OddPJordan.hasParity_char3_34`,
+      `OddPJordan.hasParity_char5_118`, `OddPJordan.hasParity_char5_122`,
+      `OddPJordan.hasParity_char5_128`, `OddPJordan.hasParity_char7_334`,
+      `OddPJordan.hasParity_char7_338`, `OddPJordan.hasParity_char7_346`.
+    * Upgraded general-`p` multi-block `OddPJordan.fullParity_of_isTowerSettledBlock_even`,
+      `OddPJordan.solve_thm69_tower`, and `OddPJordan.hasLambdaSdim_tower`.
+
+21. **Barrier: Non-Commutativity of Iterated `sdimSP` on `C_p × C_p`**
+    (`OddPJordan/DoubleSemisimpBarrier.lean`, refuting the untested double-semisimplification
+    commutativity hypothesis from `results/half-spin-oddp-kgen-phi-extend.md` §8):
+    * `OddPJordan.sdimSP_doubleSemisimp_order1`, `OddPJordan.sdimSP_doubleSemisimp_order2`, and
+      `OddPJordan.barrier_sdimSP_noncomm`: for every odd prime `p` and every field `K`, an explicit
+      `(p + 1)`-dimensional `C_p × C_p`-module with commuting nilpotents `D₁, D₂`
+      (`D₁^p = D₂^p = 0`) satisfying `sdimSP p D₁ (1 + D₂) = 1 ≠ -1 = sdimSP p D₂ (1 + D₁)` in
+      `ZMod p`.
+
 ## Explicitly Excluded and External-Theory Archive Results
 
 The following items from the investigation are intentionally excluded from formalization:
@@ -420,8 +458,10 @@ The following items from the investigation are intentionally excluded from forma
 * **Open global conjectures**: Characteristic `p = 3` is now **completely settled unconditionally**
   (`solve_thm69_char3_unconditional`, `hasParity_extMap_jordanBlock_char3_all`,
   `hasParity_truncSym_jordanBlock_char3_all`, `lambda_sdim_char3_all`). For general odd primes
-  `p ≥ 5`, `P(d)` for general even `d ≥ 2p` with `p ∤ d` outside `IsSettledEvenBlock`, full
-  `(B_core)` beyond settled Level-2 families, full `(Λ-sdim)` / `(CC)` in degrees
-  `p ≤ j ≤ cd - p`, `(C-Z)` / `Q4`, and `Δ_0 = χ` / `Δ_b = 0` remain open.
+  `p ≥ 5`, `IsTowerSettledBlock` (`TowerLifting.lean`) settles all levels `p ^ N - w` (`w ≤ p + 2`,
+  `N ≥ 2`), `p ^ N + w` (`w < p`, `N ≥ 1`), and all `p ^ k * e` for tower-settled `e`, while `P(d)`
+  for general even `d ≥ 2p` outside `IsTowerSettledBlock`, full `(B_core)` beyond settled families,
+  full `(Λ-sdim)` / `(CC)` in degrees `p ≤ j ≤ cd - p`, `(C-Z)` / `Q4`, and `Δ_0 = χ` / `Δ_b = 0`
+  remain open.
 See `results/oddp-lean-fidelity-check.md` (`548c87f`) for the baseline fidelity audit.
 -/

@@ -21,6 +21,8 @@ public import OddPJordan.SymPKoszul
 public import OddPJordan.HookCheck
 public import OddPJordan.CharZeroAndConnecting
 public import OddPJordan.BCoreFamilies
+public import OddPJordan.TowerLifting
+public import OddPJordan.DoubleSemisimpBarrier
 public import OddPJordan.VerPMonoidal
 public import OddPJordan.TruncSym
 public import OddPJordan.TruncSymSplitting

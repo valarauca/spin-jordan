@@ -1462,4 +1462,161 @@ theorem sanity_char3Complete_and_verP_truncSym :
   exact ⟨hv3.1, hshift5, hbc20, hodd29, hT22, hT34, hlam20, hlam29,
     hthm_zmod.2.2.2, hthm_rat.2.2.2⟩
 
+/-- **All-level general-`p` tower lifting (`OddPJordan.TowerLifting`) and non-commutativity
+barrier for iterated `sdimSP` (`OddPJordan.DoubleSemisimpBarrier`) witnesses** over `𝔽_3`, `𝔽_5`,
+and `𝔽_7` (including Level-3 multi-block `S⁺ ≇ S⁻` on `![118, 122, 128]` at `p = 5` and
+`![334, 338, 346]` at `p = 7`, odd blocks, `(Λ-sdim)`, and `barrier_sdimSP_noncomm`). -/
+theorem sanity_towerLifting_and_doubleSemisimpBarrier :
+    FullParity (ZMod 3) 3 19 ∧
+    FullParity (ZMod 3) 3 25 ∧
+    FullParity (ZMod 5) 5 123 ∧
+    HasLambdaSdim 3 (jordanBlock (ZMod 3) 20) ∧
+    HasLambdaSdim 5 (jordanBlock (ZMod 5) 118) ∧
+    HasLambdaSdim 7 (jordanBlock (ZMod 7) 334) ∧
+    (¬ ∃ e : ExtEven (ZMod 3) (∀ i : Fin 4, Fin (![20, 22, 32, 34] i) → ZMod 3) ≃ₗ[ZMod 3]
+        ExtOdd (ZMod 3) (∀ i : Fin 4, Fin (![20, 22, 32, 34] i) → ZMod 3),
+      ∀ x, e (extEven (LinearMap.piMap fun i : Fin 4 ↦
+            jordanBlock (ZMod 3) (![20, 22, 32, 34] i)) x) =
+        extOdd (LinearMap.piMap fun i : Fin 4 ↦
+            jordanBlock (ZMod 3) (![20, 22, 32, 34] i)) (e x)) ∧
+    (¬ ∃ e : ExtEven (ZMod 3) (∀ i : Fin 2, Fin (![36, 74] i) → ZMod 3) ≃ₗ[ZMod 3]
+        ExtOdd (ZMod 3) (∀ i : Fin 2, Fin (![36, 74] i) → ZMod 3),
+      ∀ x, e (extEven (LinearMap.piMap fun i : Fin 2 ↦ jordanBlock (ZMod 3) (![36, 74] i)) x) =
+        extOdd (LinearMap.piMap fun i : Fin 2 ↦ jordanBlock (ZMod 3) (![36, 74] i)) (e x)) ∧
+    (¬ ∃ e : ExtEven (ZMod 5) (∀ i : Fin 3, Fin (![118, 122, 128] i) → ZMod 5) ≃ₗ[ZMod 5]
+        ExtOdd (ZMod 5) (∀ i : Fin 3, Fin (![118, 122, 128] i) → ZMod 5),
+      ∀ x, e (extEven (LinearMap.piMap fun i : Fin 3 ↦
+            jordanBlock (ZMod 5) (![118, 122, 128] i)) x) =
+        extOdd (LinearMap.piMap fun i : Fin 3 ↦
+            jordanBlock (ZMod 5) (![118, 122, 128] i)) (e x)) ∧
+    (¬ ∃ e : ExtEven (ZMod 7) (∀ i : Fin 3, Fin (![334, 338, 346] i) → ZMod 7) ≃ₗ[ZMod 7]
+        ExtOdd (ZMod 7) (∀ i : Fin 3, Fin (![334, 338, 346] i) → ZMod 7),
+      ∀ x, e (extEven (LinearMap.piMap fun i : Fin 3 ↦
+            jordanBlock (ZMod 7) (![334, 338, 346] i)) x) =
+        extOdd (LinearMap.piMap fun i : Fin 3 ↦
+            jordanBlock (ZMod 7) (![334, 338, 346] i)) (e x)) ∧
+    (sdimSP 3 (doubleSemisimpD1 (ZMod 3) 3) (1 + doubleSemisimpD2 (ZMod 3) 3 (by omega))
+        (commute_doubleSemisimpD1_one_add_D2 (ZMod 3) 3 (by omega)) ≠
+      sdimSP 3 (doubleSemisimpD2 (ZMod 3) 3 (by omega)) (1 + doubleSemisimpD1 (ZMod 3) 3)
+        (commute_doubleSemisimpD2_one_add_D1 (ZMod 3) 3 (by omega))) ∧
+    (sdimSP 5 (doubleSemisimpD1 (ZMod 5) 5) (1 + doubleSemisimpD2 (ZMod 5) 5 (by omega))
+        (commute_doubleSemisimpD1_one_add_D2 (ZMod 5) 5 (by omega)) ≠
+      sdimSP 5 (doubleSemisimpD2 (ZMod 5) 5 (by omega)) (1 + doubleSemisimpD1 (ZMod 5) 5)
+        (commute_doubleSemisimpD2_one_add_D1 (ZMod 5) 5 (by omega))) := by
+  have _ := wedge_retract_of_choose_ne_zero_forall (K := ZMod 5) (M := Fin 4 → ZMod 5)
+    (a := 3) (b := 1) (by decide) (by decide)
+  have _ := hasLayerParity_extMap_of_choose_not_dvd (K := ZMod 5) 5 (by decide)
+    (lTensor_shift_pow_prime 5 2 2 (by decide)) (commute_tensor_jordanBlock 2 2)
+    (IsUnipotent.tensorMap (isUnipotent_jordanBlock (ZMod 5) 2) (isUnipotent_one (K := ZMod 5)))
+    ((2 + 2 : ℕ) : ZMod 2) (a := 3) (b := 1) (by decide) (by decide)
+    (hasLayerParity_extMap_tensor_lt_prime 5 (by decide) 2 2 1 (by decide) (by decide))
+    (hasLayerParity_extMap_tensor_lt_prime 5 (by decide) 2 2 2 (by decide) (by decide))
+  have _ := hasLayerParity_extMap_all_of_mul_lt_two_sq (K := ZMod 5) 5 (by decide)
+    (w := 3) (c := 4) (by decide) (by decide)
+    (hasLayerParity_extMap_tensor_c_p_sub_one_le_prime 5 (by decide) (by decide)) 6
+  have hlt5 : FullParity (ZMod 5) 5 7 := fullParity_of_lt_two_mul 5 (by decide) (by decide)
+  have _ := hasLambdaSdim_of_fullParity (K := ZMod 5) 5 hlt5
+  have _ := fullParity_mul_prime_pow (K := ZMod 5) 5 (by decide) 1 hlt5
+  have _ := hasLayerParity_extMap_tensor_c_prime_all (K := ZMod 5) 5 (by decide) hlt5 5
+  have _ := fullParity_of_degP_lt_two_sq (K := ZMod 3) 3 (by decide) (d := 14) (by decide)
+    (bCore_deg3_all_d 14)
+  have _ := fullParity_of_level2_settled (K := ZMod 5) 5 (by decide) (k := 2) (r := 2)
+    (by decide) (by decide) (by decide) (Or.inl (by decide)) (Or.inl (by decide))
+  have _ := fullParity_tower_sub_step (K := ZMod 5) 5 (by decide) (N := 2) (w := 3)
+    (by decide) (by decide) (by decide)
+    (hasLayerParity_extMap_tensor_c_p_sub_one_le_prime 5 (by decide) (by decide))
+    (fullParity_of_lt_two_mul 5 (by decide) (by decide))
+  have : CharP (FractionRing (ZMod 5)[X]) 5 :=
+    charP_of_injective_algebraMap
+      (IsFractionRing.injective (ZMod 5)[X] (FractionRing (ZMod 5)[X])) 5
+  have _ := fullParity_prime_pow_sub_le_add_two (K := FractionRing (ZMod 5)[X]) 5 (by decide)
+    (N := 3) (w := 7) (by decide) (by decide)
+  have _ := fullParity_prime_pow_sub_of_settled_sq (K := ZMod 3) 3 (by decide) (N := 3) (w := 7)
+    (by decide) (by decide) (by decide) (bCore_deg3_all_d (3 ^ 2 - 7))
+  have _ := fullParity_tower_add_step (K := ZMod 5) 5 (by decide) (N := 2) (w := 2)
+    (by decide) (by decide)
+    (fullParity_prime_pow_sub_le_prime 5 (by decide) (by decide) (by decide))
+    (hasLayerParity_extMap_all_of_mul_lt_two_sq 5 (by decide) (by decide) (by decide)
+      (hasLayerParity_extMap_tensor_prime_of_mul_lt 5 (by decide) 2 2 (by decide) (by decide)))
+  have _ := fullParity_prime_pow_add (K := ZMod 5) 5 (by decide) (N := 3) (w := 3)
+    (by decide) (by decide)
+  have _ := fullParity_char3_pow_sub (K := ZMod 3) (N := 3) (w := 7) (by decide) (by decide)
+  have _ := fullParity_char3_pow_add (K := ZMod 3) (N := 3) (w := 7) (by decide) (by decide)
+  have _ := hasParity_char3_20 (K := ZMod 3) 9
+  have _ := hasParity_char3_22 (K := ZMod 3) 9
+  have _ := hasParity_char3_32 (K := ZMod 3) 9
+  have _ := hasParity_char3_34 (K := ZMod 3) 9
+  have _ := hasParity_char5_118 (K := ZMod 5) 5
+  have _ := hasParity_char5_122 (K := ZMod 5) 5
+  have _ := hasParity_char5_128 (K := ZMod 5) 5
+  have _ := hasParity_char7_334 (K := ZMod 7) 7
+  have _ := hasParity_char7_338 (K := ZMod 7) 7
+  have _ := hasParity_char7_346 (K := ZMod 7) 7
+  have _ := fullParity_of_isTowerSettledBlock_even (K := ZMod 5) 5 (by decide) (e := 118)
+    ⟨59, rfl⟩ (Or.inr (Or.inr (Or.inl ⟨3, 7, by omega, by omega, by decide⟩)))
+  have _ := barrier_sdimSP_noncomm (ZMod 5) 5 (by decide)
+  have h19 : FullParity (ZMod 3) 3 19 := fullParity_char3_lt_36 (by decide)
+  have h25 : FullParity (ZMod 3) 3 25 := fullParity_char3_lt_36 (by decide)
+  have h123 : FullParity (ZMod 5) 5 123 :=
+    fullParity_prime_pow_sub_le_prime (K := ZMod 5) 5 ⟨2, rfl⟩ (N := 3) (w := 2)
+      (by omega) (by omega)
+  have hlam3 : HasLambdaSdim 3 (jordanBlock (ZMod 3) 20) := by
+    have h := hasLambdaSdim_tower (K := ZMod 3) 3 ⟨1, rfl⟩ (k := 0) (e := 20) ⟨10, rfl⟩
+      (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, 3, 7, by omega, by omega, Or.inl (by decide)⟩))))
+    rwa [pow_zero, one_mul] at h
+  have hlam5 : HasLambdaSdim 5 (jordanBlock (ZMod 5) 118) := by
+    have h := hasLambdaSdim_tower (K := ZMod 5) 5 ⟨2, rfl⟩ (k := 0) (e := 118) ⟨59, rfl⟩
+      (Or.inr (Or.inr (Or.inl ⟨3, 7, by omega, by omega, by decide⟩)))
+    rwa [pow_zero, one_mul] at h
+  have hlam7 : HasLambdaSdim 7 (jordanBlock (ZMod 7) 334) := by
+    have h := hasLambdaSdim_tower (K := ZMod 7) 7 ⟨3, rfl⟩ (k := 0) (e := 334) ⟨167, rfl⟩
+      (Or.inr (Or.inr (Or.inl ⟨3, 9, by omega, by omega, by decide⟩)))
+    rwa [pow_zero, one_mul] at h
+  have hm3 := solve_thm69_tower (K := ZMod 3) 3 ⟨1, rfl⟩ ![20, 22, 32, 34] (by decide) fun i ↦ by
+    fin_cases i
+    · exact ⟨0, 20, ⟨10, rfl⟩, by simp, Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨rfl, 3, 7, by omega, by omega, Or.inl (by decide)⟩)))⟩
+    · exact ⟨0, 22, ⟨11, rfl⟩, by simp, Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨rfl, 3, 5, by omega, by omega, Or.inl (by decide)⟩)))⟩
+    · exact ⟨0, 32, ⟨16, rfl⟩, by simp, Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨rfl, 3, 5, by omega, by omega, Or.inr (by decide)⟩)))⟩
+    · exact ⟨0, 34, ⟨17, rfl⟩, by simp, Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨rfl, 3, 7, by omega, by omega, Or.inr (by decide)⟩)))⟩
+  have hm3b := solve_thm69_tower (K := ZMod 3) 3 ⟨1, rfl⟩ ![36, 74] (by decide) fun i ↦ by
+    fin_cases i
+    · exact ⟨2, 4, ⟨2, rfl⟩, by decide, Or.inl (Or.inl (by decide))⟩
+    · exact ⟨0, 74, ⟨37, rfl⟩, by simp, Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨rfl, 4, 7, by omega, by omega, Or.inl (by decide)⟩)))⟩
+  have hm5 := solve_thm69_tower (K := ZMod 5) 5 ⟨2, rfl⟩ ![118, 122, 128] (by decide) fun i ↦ by
+    fin_cases i
+    · exact ⟨0, 118, ⟨59, rfl⟩, by simp,
+        Or.inr (Or.inr (Or.inl ⟨3, 7, by omega, by omega, by decide⟩))⟩
+    · exact ⟨0, 122, ⟨61, rfl⟩, by simp,
+        Or.inr (Or.inl ⟨3, 3, by omega, by omega, by decide⟩)⟩
+    · exact ⟨0, 128, ⟨64, rfl⟩, by simp,
+        Or.inr (Or.inr (Or.inr (Or.inl ⟨3, 3, by omega, by omega, by decide⟩)))⟩
+  have hm7 := solve_thm69_tower (K := ZMod 7) 7 ⟨3, rfl⟩ ![334, 338, 346] (by decide) fun i ↦ by
+    fin_cases i
+    · exact ⟨0, 334, ⟨167, rfl⟩, by simp,
+        Or.inr (Or.inr (Or.inl ⟨3, 9, by omega, by omega, by decide⟩))⟩
+    · exact ⟨0, 338, ⟨169, rfl⟩, by simp,
+        Or.inr (Or.inl ⟨3, 5, by omega, by omega, by decide⟩)⟩
+    · exact ⟨0, 346, ⟨173, rfl⟩, by simp,
+        Or.inr (Or.inr (Or.inr (Or.inl ⟨3, 3, by omega, by omega, by decide⟩)))⟩
+  have hb3 : sdimSP 3 (doubleSemisimpD1 (ZMod 3) 3) (1 + doubleSemisimpD2 (ZMod 3) 3 (by omega))
+        (commute_doubleSemisimpD1_one_add_D2 (ZMod 3) 3 (by omega)) ≠
+      sdimSP 3 (doubleSemisimpD2 (ZMod 3) 3 (by omega)) (1 + doubleSemisimpD1 (ZMod 3) 3)
+        (commute_doubleSemisimpD2_one_add_D1 (ZMod 3) 3 (by omega)) := by
+    rw [sdimSP_doubleSemisimp_order1 (ZMod 3) 3 (by omega),
+      sdimSP_doubleSemisimp_order2 (ZMod 3) 3 ⟨1, rfl⟩ (by omega)]
+    decide
+  have hb5 : sdimSP 5 (doubleSemisimpD1 (ZMod 5) 5) (1 + doubleSemisimpD2 (ZMod 5) 5 (by omega))
+        (commute_doubleSemisimpD1_one_add_D2 (ZMod 5) 5 (by omega)) ≠
+      sdimSP 5 (doubleSemisimpD2 (ZMod 5) 5 (by omega)) (1 + doubleSemisimpD1 (ZMod 5) 5)
+        (commute_doubleSemisimpD2_one_add_D1 (ZMod 5) 5 (by omega)) := by
+    rw [sdimSP_doubleSemisimp_order1 (ZMod 5) 5 (by omega),
+      sdimSP_doubleSemisimp_order2 (ZMod 5) 5 ⟨2, rfl⟩ (by omega)]
+    decide
+  exact ⟨h19, h25, h123, hlam3, hlam5, hlam7, hm3.2.2.2, hm3b.2.2.2, hm5.2.2.2, hm7.2.2.2, hb3, hb5⟩
+
 end OddPJordan.Sanity
