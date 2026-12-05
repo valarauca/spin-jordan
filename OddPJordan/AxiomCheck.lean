@@ -317,7 +317,28 @@ library target.
 #print axioms OddPJordan.sdimSP_doubleSemisimp_order2
 #print axioms OddPJordan.barrier_sdimSP_noncomm
 
--- 18. Non-vacuity / sanity witnesses
+-- 18. Verlinde-shaped obstructions for p ≥ 5
+#print axioms OddPJordan.verChebyshev_eval_neg_two_zmod
+#print axioms OddPJordan.verChebyshev_two_eval_pm_one
+#print axioms OddPJordan.verChebyshev_eval_int_ne_zero_of_prime_ge_five
+#print axioms OddPJordan.verChebyshev_eval_rat_ne_zero_of_prime_ge_five
+#print axioms OddPJordan.isVerPFusionInvariant_jordanBlock_eq_chebyshev
+#print axioms OddPJordan.isVerPFusionInvariant_chebyshev_eq_zero
+#print axioms OddPJordan.barrier_verP_no_int_fusion_hom
+#print axioms OddPJordan.barrier_verP_no_rat_fusion_hom
+#print axioms OddPJordan.barrier_verP_no_sVec_fusion_hom
+#print axioms OddPJordan.ver3_sVec_fusion_invariant_exists
+#print axioms OddPJordan.verP_clebsch_gordan
+#print axioms OddPJordan.barrier_verP_nonpointed_intermediate
+#print axioms OddPJordan.barrier_verP_nonFreeLayerDim_not_mult
+#print axioms OddPJordan.ver3_nonFreeLayerDim_J2_mul
+#print axioms OddPJordan.barrier_verP_TS_multiLayer_intermediate
+#print axioms OddPJordan.barrier_verP_TS_multiLayer_J2_exact
+#print axioms OddPJordan.blockCount_truncSym_prime_jordanBlock_le_prime
+#print axioms OddPJordan.barrier_verP_TT_degree_p_wrong_layer
+#print axioms OddPJordan.barrier_verP_TT_top_degree_exceeds_exterior
+
+-- 19. Non-vacuity / sanity witnesses
 #print axioms OddPJordan.Sanity.sanity_layerFunctors
 #print axioms OddPJordan.Sanity.sanity_K2
 #print axioms OddPJordan.Sanity.sanity_K1_and_theorem1
@@ -331,3 +352,4 @@ library target.
 #print axioms OddPJordan.Sanity.sanity_symPKoszul_and_bCoreFamilies
 #print axioms OddPJordan.Sanity.sanity_char3Complete_and_verP_truncSym
 #print axioms OddPJordan.Sanity.sanity_towerLifting_and_doubleSemisimpBarrier
+#print axioms OddPJordan.Sanity.sanity_verlindeObstruction

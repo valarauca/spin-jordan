@@ -27,6 +27,7 @@ public import OddPJordan.VerPMonoidal
 public import OddPJordan.TruncSym
 public import OddPJordan.TruncSymSplitting
 public import OddPJordan.Char3Complete
+public import OddPJordan.VerlindeObstruction
 
 set_option linter.style.header false
 
@@ -415,6 +416,42 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
       `(p + 1)`-dimensional `C_p × C_p`-module with commuting nilpotents `D₁, D₂`
       (`D₁^p = D₂^p = 0`) satisfying `sdimSP p D₁ (1 + D₂) = 1 ≠ -1 = sdimSP p D₂ (1 + D₁)` in
       `ZMod p`.
+
+22. **Barriers: Verlinde-Shaped Obstructions for `p ≥ 5`**
+    (`OddPJordan/VerlindeObstruction.lean`, formalizing the four exact structural obstructions
+    that prevent generalizing the unconditional `p = 3` `Ver_3 ≃ sVec_K` / `(TS)` / `(TT)` proof
+    directly to odd primes `p ≥ 5`):
+    * **Chebyshev fusion-ring obstruction to `Ver_p → sVec_K`**:
+      `OddPJordan.verChebyshev_eval_neg_two_zmod` (explaining why `sdim_p` survives mod `p`),
+      `OddPJordan.verChebyshev_two_eval_pm_one` (`p = 3` integer roots `±1`),
+      `OddPJordan.verChebyshev_eval_int_ne_zero_of_prime_ge_five`,
+      `OddPJordan.verChebyshev_eval_rat_ne_zero_of_prime_ge_five`,
+      `OddPJordan.isVerPFusionInvariant_jordanBlock_eq_chebyshev`,
+      `OddPJordan.isVerPFusionInvariant_chebyshev_eq_zero`,
+      `OddPJordan.barrier_verP_no_int_fusion_hom`,
+      `OddPJordan.barrier_verP_no_rat_fusion_hom`,
+      `OddPJordan.barrier_verP_no_sVec_fusion_hom` (for every prime `p ≥ 5` and every `[CharP K p]`
+      field `K`, `Ver_p` admits no fusion-ring invariant into `ℤ`, `ℚ`, or `SVecK0 = K_0(sVec)`),
+      and sharp `p = 3` contrast `OddPJordan.ver3_sVec_fusion_invariant_exists`.
+    * **Truncated Clebsch–Gordan rule and non-pointedness of intermediate simples**:
+      `OddPJordan.verP_clebsch_gordan`,
+      `OddPJordan.barrier_verP_nonpointed_intermediate` (for all `p ≥ 5` and `2 ≤ c ≤ p - 2`,
+      `J_c ⊗ J_c` contains both `J_1` and `J_3` with multiplicity `1`),
+      `OddPJordan.barrier_verP_nonFreeLayerDim_not_mult` (`nonFreeLayerDim (J_2 ⊗ J_2) = 2 ≠ 1`),
+      and sharp `p = 3` contrast `OddPJordan.ver3_nonFreeLayerDim_J2_mul`.
+    * **Failure of single-layer `(TS)` on intermediate `P`-layers**:
+      `OddPJordan.barrier_verP_TS_multiLayer_intermediate` (for all `p ≥ 5` and `2 ≤ c ≤ p - 2`,
+      `⋀^2(K^2 ⊠ J_c^P)` has both `F_1` and `F_3` nonzero) and exact `c = 2` witness
+      `OddPJordan.barrier_verP_TS_multiLayer_J2_exact` (`dim F_1 = 3`, `dim F_3 = 1`).
+    * **Failure of `(TT)` at `c = p - 1` (Verlinde shift & degree excess)**:
+      general-`p` bridge `OddPJordan.truncSymPrimeEquivSymPModFrob`,
+      `OddPJordan.blockCount_truncSym_prime_jordanBlock_le_prime`
+      (`T^p(J_w) ≡ J_{p + 1 - w} (mod I_p)` for `1 ≤ w ≤ p`),
+      `OddPJordan.barrier_verP_TT_degree_p_wrong_layer` (at `p ≥ 5`, `T^p(J_1 ⊠ J_{p - 1}^P)`
+      has `dim F_2 = 1` and `dim F_{p - 1} = 0`, landing in non-invertible `L_2`), and
+      `OddPJordan.barrier_verP_TT_top_degree_exceeds_exterior` (`p + 1 < (p - 1)^2` with
+      `dim F_1(T^{(p - 1)^2}(J_1 ⊠ J_{p - 1}^P)) = 1` while every `⋀^{b₁}(J_1) ⊗ ⋀^{b₂}(J_1)`
+      with `b₁ + p b₂ = (p - 1)^2` vanishes).
 
 ## Explicitly Excluded and External-Theory Archive Results
 

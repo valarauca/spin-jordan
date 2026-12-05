@@ -1619,4 +1619,73 @@ theorem sanity_towerLifting_and_doubleSemisimpBarrier :
     decide
   exact ⟨h19, h25, h123, hlam3, hlam5, hlam7, hm3.2.2.2, hm3b.2.2.2, hm5.2.2.2, hm7.2.2.2, hb3, hb5⟩
 
+/-- **Verlinde-shaped `p ≥ 5` obstruction witnesses** (`OddPJordan.VerlindeObstruction`) over
+`𝔽_3`, `𝔽_5`, `𝔽_7`, and the non-prime transcendental characteristic-`5` field `𝔽_5(X)`, directly
+instantiating all 19 cataloged obstruction, Clebsch–Gordan, `(TS)`/`(TT)` failure, and `p = 3`
+contrast theorems. -/
+theorem sanity_verlindeObstruction :
+    (verChebyshev (5 - 1)).eval 2 ≠ 0 ∧
+    (¬ ∃ χ : ∀ (V : Type) [AddCommGroup V] [Module (ZMod 5) V] [FiniteDimensional (ZMod 5) V],
+        Module.End (ZMod 5) V → SVecK0,
+      IsVerPFusionInvariant (ZMod 5) 5 SVecK0 χ) ∧
+    (¬ ∃ χ : ∀ (V : Type) [AddCommGroup V] [Module (FractionRing (ZMod 5)[X]) V]
+          [FiniteDimensional (FractionRing (ZMod 5)[X]) V],
+        Module.End (FractionRing (ZMod 5)[X]) V → SVecK0,
+      IsVerPFusionInvariant (FractionRing (ZMod 5)[X]) 5 SVecK0 χ) ∧
+    blockCount (TensorProduct.map (jordanBlock (ZMod 5) 2) (jordanBlock (ZMod 5) 2)) 3 = 1 ∧
+    nonFreeLayerDim (ZMod 5) 5
+      (TensorProduct.map (jordanBlock (ZMod 5) 2) (jordanBlock (ZMod 5) 2)) = 2 ∧
+    finrank (ZMod 5)
+      (BottomLayer (extMap 2 (1 + LinearMap.lTensor (Fin 2 → ZMod 5) (shift (ZMod 5) 2)) - 1) 1) =
+      3 ∧
+    finrank (ZMod 5)
+      (BottomLayer (extMap 2 (1 + LinearMap.lTensor (Fin 2 → ZMod 5) (shift (ZMod 5) 2)) - 1) 3) =
+      1 ∧
+    finrank (ZMod 5) (BottomLayer
+      (truncSymMap (K := ZMod 5) 5 5
+        (1 + LinearMap.lTensor (Fin 1 → ZMod 5) (shift (ZMod 5) 4)) - 1) 2) = 1 ∧
+    finrank (ZMod 5) (BottomLayer
+      (truncSymMap (K := ZMod 5) 5 5
+        (1 + LinearMap.lTensor (Fin 1 → ZMod 5) (shift (ZMod 5) 4)) - 1) 4) = 0 ∧
+    finrank (ZMod 7) (BottomLayer
+      (truncSymMap (K := ZMod 7) 7 36
+        (1 + LinearMap.lTensor (Fin 1 → ZMod 7) (shift (ZMod 7) 6)) - 1) 1) = 1 := by
+  have : CharP (FractionRing (ZMod 5)[X]) 5 :=
+    charP_of_injective_algebraMap
+      (IsFractionRing.injective (ZMod 5)[X] (FractionRing (ZMod 5)[X])) 5
+  have _ := verChebyshev_eval_neg_two_zmod 5 (by decide)
+  have _ := verChebyshev_two_eval_pm_one
+  have hcheb5 : (verChebyshev (5 - 1)).eval 2 ≠ 0 :=
+    verChebyshev_eval_int_ne_zero_of_prime_ge_five Nat.prime_five (by decide) 2
+  have _ := verChebyshev_eval_rat_ne_zero_of_prime_ge_five Nat.prime_seven (by decide) (3 / 2 : ℚ)
+  have hv3 := ver3_sVec_fusion_invariant_exists (ZMod 3)
+  have _ := isVerPFusionInvariant_jordanBlock_eq_chebyshev (K := ZMod 3) 3 hv3
+    (c := 2) (by decide) (by decide)
+  have _ := isVerPFusionInvariant_chebyshev_eq_zero (K := ZMod 3) 3 hv3
+  have _ := barrier_verP_no_int_fusion_hom (K := ZMod 5) 5 (by decide)
+  have _ := barrier_verP_no_rat_fusion_hom (K := ZMod 7) 7 (by decide)
+  have hnoS5 := barrier_verP_no_sVec_fusion_hom (K := ZMod 5) 5 (by decide)
+  have hnoS5X := barrier_verP_no_sVec_fusion_hom (K := FractionRing (ZMod 5)[X]) 5 (by decide)
+  have _ := verP_clebsch_gordan (K := ZMod 7) 7 (a := 3) (b := 4) (c := 4)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have hnp5 := barrier_verP_nonpointed_intermediate (K := ZMod 5) 5 (by decide)
+    (c := 2) le_rfl (by decide)
+  have hnf5 := barrier_verP_nonFreeLayerDim_not_mult (K := ZMod 5) 5 (by decide)
+  have _ := ver3_nonFreeLayerDim_J2_mul (K := ZMod 3)
+  have _ := barrier_verP_TS_multiLayer_intermediate (K := ZMod 7) 7 (by decide)
+    (c := 3) (by decide) (by decide)
+  have hts5 := barrier_verP_TS_multiLayer_J2_exact (K := ZMod 5) 5 (by decide)
+  have _ := truncSymPrimeEquivSymPModFrob_map (K := ZMod 5) 5 4 0
+  have _ := blockCount_truncSym_prime_jordanBlock_le_prime (K := ZMod 5) 5 (by decide)
+    (w := 4) (by decide) (by decide) (c := 2) (by decide) (by decide)
+  have htt5 := barrier_verP_TT_degree_p_wrong_layer (K := ZMod 5) 5 (by decide)
+  have htt7 := barrier_verP_TT_top_degree_exceeds_exterior (K := ZMod 7) 7 (by decide)
+  have htt7_1 : finrank (ZMod 7) (BottomLayer
+      (truncSymMap (K := ZMod 7) 7 36
+        (1 + LinearMap.lTensor (Fin 1 → ZMod 7) (shift (ZMod 7) 6)) - 1) 1) = 1 := by
+    have h := htt7.2.1
+    rw [show (7 - 1 : ℕ) ^ 2 = 36 by decide, show (7 - 1 : ℕ) = 6 by decide] at h
+    exact h
+  exact ⟨hcheb5, hnoS5, hnoS5X, hnp5.2.1, hnf5.2.1, hts5.1, hts5.2, htt5.1, htt5.2, htt7_1⟩
+
 end OddPJordan.Sanity

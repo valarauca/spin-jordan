@@ -27,6 +27,7 @@ public import OddPJordan.VerPMonoidal
 public import OddPJordan.TruncSym
 public import OddPJordan.TruncSymSplitting
 public import OddPJordan.Char3Complete
+public import OddPJordan.VerlindeObstruction
 public import OddPJordan.Statements
 public import OddPJordan.Sanity
 
