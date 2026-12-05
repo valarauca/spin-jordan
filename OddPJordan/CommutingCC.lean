@@ -1836,12 +1836,14 @@ theorem commutingCCPoly_coeff_lt_prime [FiniteDimensional K M] (p : ℕ) [Fact p
       rw [sdimNat, show r.1 + 1 + 1 = r.1 + 2 by omega, pow_add,
         show (-1 : ZMod p) ^ 2 = 1 by ring, mul_one, hpow_eq]; ring
 
-/-- Helper: base change preserves `sdimSP` of a commuting pair `(D, x)` across field extensions. -/
-private lemma sdimSP_baseChange_pair {K₀ K M : Type*} [Field K₀] [Field K] [Algebra K₀ K]
+/-- Base change commutes with `bottomLayerMap` up to `K`-linear equivalence. -/
+private lemma bottomLayerMap_baseChange_equiv {K₀ K M : Type*} [Field K₀] [Field K] [Algebra K₀ K]
     [AddCommGroup M] [Module K₀ M] [FiniteDimensional K₀ M]
-    (p : ℕ) {D x : Module.End K₀ M} (hDx : Commute D x)
-    (hDxK : Commute (D.baseChange K) (x.baseChange K)) :
-    sdimSP p (D.baseChange K) (x.baseChange K) hDxK = sdimSP p D x hDx := by
+    {D x : Module.End K₀ M} (hDx : Commute D x)
+    (hDxK : Commute (D.baseChange K) (x.baseChange K)) {c : ℕ} (hc1 : 1 ≤ c) :
+    ∃ eB : (K ⊗[K₀] BottomLayer D c) ≃ₗ[K] BottomLayer (D.baseChange K) c,
+      ∀ z, eB ((bottomLayerMap D x hDx c).baseChange K z) =
+        bottomLayerMap (D.baseChange K) (x.baseChange K) hDxK c (eB z) := by
   classical
   have hbc_pow : ∀ (f : Module.End K₀ M) (k : ℕ),
       (f.baseChange K) ^ k = (f ^ k).baseChange K := fun f k ↦ by
@@ -1871,11 +1873,6 @@ private lemma sdimSP_baseChange_pair {K₀ K M : Type*} [Field K₀] [Field K] [
     cases d with
     | zero => simp [blockCount]
     | succ d => simp only [blockCount, hbc_rankSeq]
-  rw [sdimSP, sdimSP]
-  refine Finset.sum_congr rfl fun c hc ↦ ?_
-  have hc1 : 1 ≤ c := (Finset.mem_Icc.mp hc).1
-  congr 1
-  -- Build a `K`-linear isomorphism `K ⊗[K₀] BottomLayer D c ≃ₗ[K] BottomLayer (D.baseChange K) c`.
   let bB := Module.finBasis K₀ (BottomLayer D c)
   let m := finrank K₀ (BottomLayer D c)
   have hmk_mem : ∀ (a : K) (w : layerNum D c),
@@ -1955,8 +1952,6 @@ private lemma sdimSP_baseChange_pair {K₀ K M : Type*} [Field K₀] [Field K] [
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.smul_def, mul_comm]
   have hΦ_inj : Function.Injective Φ := by
-    -- Build `K₀`-linear functionals `ψ j : M →ₗ[K₀] K₀` vanishing on `range (D^c)`
-    -- with `ψ j (v i).1 = if i = j then 1 else 0`.
     let q : M →ₗ[K₀] (M ⧸ LinearMap.range (D ^ c)) := (LinearMap.range (D ^ c)).mkQ
     have hli : LinearIndependent K₀ (fun i : Fin m ↦ q (v i).1) := by
       rw [Fintype.linearIndependent_iff]
@@ -2054,19 +2049,28 @@ private lemma sdimSP_baseChange_pair {K₀ K M : Type*} [Field K₀] [Field K] [
   let eB : (K ⊗[K₀] BottomLayer D c) ≃ₗ[K] BottomLayer (D.baseChange K) c :=
     LinearEquiv.ofBijective Φ
       ⟨hΦ_inj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin_eq).mp hΦ_inj⟩
-  have heB_map : ∀ z, eB ((bottomLayerMap D x hDx c).baseChange K z) =
-      bottomLayerMap (D.baseChange K) (x.baseChange K) hDxK c (eB z) := by
-    suffices h : eB.toLinearMap.comp ((bottomLayerMap D x hDx c).baseChange K) =
-        (bottomLayerMap (D.baseChange K) (x.baseChange K) hDxK c).comp eB.toLinearMap from
-      LinearMap.congr_fun h
-    apply bBK.ext; intro i
-    change Φ ((bottomLayerMap D x hDx c).baseChange K (bBK i)) =
-      bottomLayerMap (D.baseChange K) (x.baseChange K) hDxK c (Φ (bBK i))
-    rw [Module.Basis.baseChange_apply, ← hv_mk i, LinearMap.baseChange_tmul, bottomLayerMap_mkQ,
-      hΦ_tmul, hΦ_tmul]
-    rfl
-  rw [← OddPBarrier.sdim_conj p _ _ eB heB_map]
-  let fB := bottomLayerMap D x hDx c
+  refine ⟨eB, ?_⟩
+  suffices h : eB.toLinearMap.comp ((bottomLayerMap D x hDx c).baseChange K) =
+      (bottomLayerMap (D.baseChange K) (x.baseChange K) hDxK c).comp eB.toLinearMap from
+    LinearMap.congr_fun h
+  apply bBK.ext; intro i
+  change Φ ((bottomLayerMap D x hDx c).baseChange K (bBK i)) =
+    bottomLayerMap (D.baseChange K) (x.baseChange K) hDxK c (Φ (bBK i))
+  rw [Module.Basis.baseChange_apply, ← hv_mk i, LinearMap.baseChange_tmul, bottomLayerMap_mkQ,
+    hΦ_tmul, hΦ_tmul]
+  rfl
+
+/-- Base change preserves Jordan block multiplicities of `bottomLayerMap` across field
+extensions. -/
+theorem blockCount_bottomLayerMap_baseChange {K₀ K M : Type*} [Field K₀] [Field K] [Algebra K₀ K]
+    [AddCommGroup M] [Module K₀ M] [FiniteDimensional K₀ M]
+    {D x : Module.End K₀ M} (hDx : Commute D x)
+    (hDxK : Commute (D.baseChange K) (x.baseChange K)) {c : ℕ} (hc1 : 1 ≤ c) (d : ℕ) :
+    blockCount (bottomLayerMap (D.baseChange K) (x.baseChange K) hDxK c) d =
+      blockCount (bottomLayerMap D x hDx c) d := by
+  obtain ⟨eB, heB⟩ := bottomLayerMap_baseChange_equiv hDx hDxK hc1
+  rw [← blockCount_conj' _ _ eB heB d]
+  set fB := bottomLayerMap D x hDx c
   have hpowB : ∀ k, (fB.baseChange K - 1) ^ k = ((fB - 1) ^ k).baseChange K := fun k ↦ by
     have h1 : fB.baseChange K - 1 = (fB - 1).baseChange K := by
       apply LinearMap.restrictScalars_injective K₀
@@ -2082,12 +2086,26 @@ private lemma sdimSP_baseChange_pair {K₀ K M : Type*} [Field K₀] [Field K] [
   have hrankB : ∀ k, rankSeq (fB.baseChange K) k = rankSeq fB k := fun k ↦ by
     rw [rankSeq, rankSeq, hpowB]
     exact finrank_range_baseChange ((fB - 1) ^ k)
-  have hbcB : ∀ d, blockCount (fB.baseChange K) d = blockCount fB d := fun d ↦ by
-    cases d with
-    | zero => simp [blockCount]
-    | succ d => simp only [blockCount, hrankB]
-  change sdim p (fB.baseChange K) = sdim p fB
-  simp only [sdim, Module.finrank_tensorProduct, Module.finrank_self, one_mul, hbcB]
+  cases d with
+  | zero => simp [blockCount]
+  | succ d => simp only [blockCount, hrankB]
+
+/-- Helper: base change preserves `sdimSP` of a commuting pair `(D, x)` across field extensions. -/
+private lemma sdimSP_baseChange_pair {K₀ K M : Type*} [Field K₀] [Field K] [Algebra K₀ K]
+    [AddCommGroup M] [Module K₀ M] [FiniteDimensional K₀ M]
+    (p : ℕ) {D x : Module.End K₀ M} (hDx : Commute D x)
+    (hDxK : Commute (D.baseChange K) (x.baseChange K)) :
+    sdimSP p (D.baseChange K) (x.baseChange K) hDxK = sdimSP p D x hDx := by
+  rw [sdimSP, sdimSP]
+  refine Finset.sum_congr rfl fun c hc ↦ ?_
+  have hc1 : 1 ≤ c := (Finset.mem_Icc.mp hc).1
+  congr 1
+  obtain ⟨eB, heB⟩ := bottomLayerMap_baseChange_equiv hDx hDxK hc1
+  rw [← OddPBarrier.sdim_conj p _ _ eB heB]
+  have hbc : ∀ d, blockCount ((bottomLayerMap D x hDx c).baseChange K) d =
+      blockCount (bottomLayerMap D x hDx c) d := fun d ↦ by
+    rw [blockCount_conj' _ _ eB heB d, blockCount_bottomLayerMap_baseChange hDx hDxK hc1 d]
+  simp only [sdim, Module.finrank_tensorProduct, Module.finrank_self, one_mul, hbc]
 
 /-- Helper: `prodFunOp 1 (jordanBlock R p) - 1` commutes with `prodFunOp (jordanBlock R d) 1`. -/
 private lemma commute_prodFunOp_jordanBlock {R : Type*} [Field R] (p d : ℕ) :
@@ -2138,6 +2156,77 @@ private lemma sdimSP_congr_ops {K M : Type*} [Field K] [AddCommGroup M] [Module 
     (hD : D₁ = D₂) (hx : x₁ = x₂) (h₁ : Commute D₁ x₁) (h₂ : Commute D₂ x₂) :
     sdimSP p D₁ x₁ h₁ = sdimSP p D₂ x₂ h₂ := by
   subst hD; subst hx; rfl
+
+/-- Helper: `blockCount` of `bottomLayerMap` on `⋀^r (I → ·)` for mapped matrices `AD₀, Ax₀` over
+`ZMod p` vs `K`. -/
+private lemma blockCount_bottomLayer_extMap_baseChange_matrix {K : Type*} [Field K]
+    (p : ℕ) [Fact p.Prime] [CharP K p] {I : Type*} [Fintype I] [LinearOrder I]
+    (AD₀ Ax₀ : Matrix I I (ZMod p)) (r : ℕ)
+    (hcomm0 : Commute (extMap r AD₀.toLin' - 1) (extMap r Ax₀.toLin'))
+    (hcommK : Commute
+      (extMap r ((ZMod.castHom (dvd_refl p) K).mapMatrix AD₀).toLin' - 1)
+      (extMap r ((ZMod.castHom (dvd_refl p) K).mapMatrix Ax₀).toLin'))
+    {c : ℕ} (hc1 : 1 ≤ c) (d : ℕ) :
+    blockCount (bottomLayerMap
+      (extMap r ((ZMod.castHom (dvd_refl p) K).mapMatrix AD₀).toLin' - 1)
+      (extMap r ((ZMod.castHom (dvd_refl p) K).mapMatrix Ax₀).toLin') hcommK c) d =
+    blockCount (bottomLayerMap (extMap r AD₀.toLin' - 1) (extMap r Ax₀.toLin') hcomm0 c) d := by
+  let φ : ZMod p →+* K := ZMod.castHom (dvd_refl p) K
+  let _ : Algebra (ZMod p) K := φ.toAlgebra
+  let b₀ := (Pi.basisFun (ZMod p) I).exteriorPower r
+  let bK := (Pi.basisFun K I).exteriorPower r
+  let eB : (K ⊗[ZMod p] ⋀[ZMod p]^r (I → ZMod p)) ≃ₗ[K] ⋀[K]^r (I → K) :=
+    (b₀.baseChange K).equiv bK (Equiv.refl _)
+  have heB_mat : ∀ (A : Matrix I I (ZMod p)) (z),
+      eB ((extMap r A.toLin').baseChange K z) = extMap r (φ.mapMatrix A).toLin' (eB z) := by
+    intro A
+    suffices h : eB.toLinearMap.comp ((extMap r A.toLin').baseChange K) =
+        (extMap r (φ.mapMatrix A).toLin').comp eB.toLinearMap from LinearMap.congr_fun h
+    apply (b₀.baseChange K).ext; intro S
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Module.Basis.baseChange_apply,
+      LinearMap.baseChange_tmul]
+    have hM := RingHom.map_toMatrix_exteriorPower φ r A
+    have h0 : extMap r A.toLin' (b₀ S) =
+        ∑ T, LinearMap.toMatrix b₀ b₀ (extMap r A.toLin') T S • b₀ T := by
+      conv_lhs => rw [← b₀.sum_repr (extMap r A.toLin' (b₀ S))]
+      refine Finset.sum_congr rfl fun T _ ↦ ?_
+      rw [LinearMap.toMatrix_apply]
+    have hK : extMap r (φ.mapMatrix A).toLin' (bK S) =
+        ∑ T, LinearMap.toMatrix bK bK (extMap r (φ.mapMatrix A).toLin') T S • bK T := by
+      conv_lhs => rw [← bK.sum_repr (extMap r (φ.mapMatrix A).toLin' (bK S))]
+      refine Finset.sum_congr rfl fun T _ ↦ ?_
+      rw [LinearMap.toMatrix_apply]
+    have heB_S : eB ((1 : K) ⊗ₜ[ZMod p] b₀ S) = bK S := by
+      rw [← b₀.baseChange_apply K S]
+      simp only [eB, Module.Basis.equiv_apply, Equiv.refl_apply]
+    rw [heB_S, h0, hK, TensorProduct.tmul_sum, map_sum]
+    refine Finset.sum_congr rfl fun T _ ↦ ?_
+    rw [TensorProduct.tmul_smul, ← algebraMap_smul K, ← b₀.baseChange_apply K T, map_smul]
+    have heB_T : eB ((b₀.baseChange K) T) = bK T := by
+      simp only [eB, Module.Basis.equiv_apply, Equiv.refl_apply]
+    rw [heB_T]
+    congr 1
+    have hTS := congrFun (congrFun hM T) S
+    rw [RingHom.mapMatrix_apply, Matrix.map_apply] at hTS
+    exact hTS
+  have heB_D : ∀ z, eB ((extMap r AD₀.toLin' - 1).baseChange K z) =
+      (extMap r (φ.mapMatrix AD₀).toLin' - 1) (eB z) := fun z ↦ by
+    have hsub : (extMap r AD₀.toLin' - 1).baseChange K =
+        (extMap r AD₀.toLin').baseChange K - 1 := by
+      apply LinearMap.restrictScalars_injective (ZMod p)
+      apply TensorProduct.ext'; intro a u; simp [LinearMap.sub_apply]
+    rw [hsub, LinearMap.sub_apply, LinearMap.sub_apply, Module.End.one_apply, Module.End.one_apply,
+      map_sub, heB_mat AD₀ z]
+  have heB_x : ∀ z, eB ((extMap r Ax₀.toLin').baseChange K z) =
+      extMap r (φ.mapMatrix Ax₀).toLin' (eB z) := heB_mat Ax₀
+  have hcomm_bc : Commute ((extMap r AD₀.toLin' - 1).baseChange K)
+      ((extMap r Ax₀.toLin').baseChange K) := by
+    rw [Commute, SemiconjBy, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
+      ← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp,
+      ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, hcomm0.eq]
+  rw [← blockCount_bottomLayerMap_baseChange hcomm0 hcomm_bc hc1 d]
+  exact (blockCount_conj' _ _ (bottomLayerEquiv _ _ eB heB_D c)
+    (bottomLayerEquiv_map hcomm_bc hcommK eB heB_D heB_x c) d).symm
 
 /-- Helper: `sdimSP` on `⋀^r (I → ·)` for mapped matrices `AD₀, Ax₀` over `ZMod p` vs `K`. -/
 private lemma sdimSP_extMap_baseChange_matrix {K : Type*} [Field K]
@@ -2835,6 +2924,389 @@ private lemma commutingCCPoly_jordanBlock_p_zmod (p : ℕ) [Fact p.Prime] (hp_od
     rw [Polynomial.coeff_C_mul_X_pow]
     have hne : r ≠ p * k := fun h ↦ hdvd ⟨k, h⟩
     simp [hne]
+
+/-- Helper: `blockCount` of `bottomLayerMap` depends only on the underlying operators. -/
+private lemma blockCount_bottomLayer_congr_ops {R M : Type*} [Field R] [AddCommGroup M]
+    [Module R M] [FiniteDimensional R M] {D₁ D₂ x₁ x₂ : Module.End R M}
+    (hD : D₁ = D₂) (hx : x₁ = x₂) (h₁ : Commute D₁ x₁) (h₂ : Commute D₂ x₂) (c₀ d₀ : ℕ) :
+    blockCount (bottomLayerMap D₁ x₁ h₁ c₀) d₀ = blockCount (bottomLayerMap D₂ x₂ h₂ c₀) d₀ := by
+  subst hD; subst hx; rfl
+
+/-- Helper: transport `blockCount` of `bottomLayerMap` on `Λ^r(J_w ⊠ J_p^P)` to `prodFunOp`. -/
+private lemma blockCount_bottomLayer_extMap_tensor_prodFunOp {R : Type*} [Field R]
+    (p w r c' d : ℕ)
+    (hT : Commute (LinearMap.lTensor (Fin w → R) (shift R p))
+      (LinearMap.rTensor (Fin p → R) (jordanBlock R w))) :
+    blockCount (bottomLayerMap
+        (extMap r (1 + LinearMap.lTensor (Fin w → R) (shift R p)) - 1)
+        (extMap r (LinearMap.rTensor (Fin p → R) (jordanBlock R w)))
+        (commute_extMap_diff hT r) c') d =
+    blockCount (bottomLayerMap
+        (extMap r (1 + (prodFunOp (1 : Module.End R (Fin w → R)) (jordanBlock R p) - 1)) - 1)
+        (extMap r (prodFunOp (jordanBlock R w) (1 : Module.End R (Fin p → R))))
+        (commute_extMap_diff (commute_prodFunOp_jordanBlock (R := R) p w) r) c') d := by
+  let eR := (prodFunEquivTensor R (Fin w) (Fin p)).symm
+  have heD : ∀ z, eR (LinearMap.lTensor (Fin w → R) (shift R p) z) =
+      (prodFunOp (1 : Module.End R (Fin w → R)) (jordanBlock R p) - 1) (eR z) := fun z ↦ by
+    apply (prodFunEquivTensor R (Fin w) (Fin p)).injective
+    rw [LinearEquiv.apply_symm_apply, LinearMap.sub_apply, Module.End.one_apply, map_sub,
+      prodFunEquivTensor_map, LinearEquiv.apply_symm_apply]
+    induction z using TensorProduct.inductionOn with
+    | tmul a b =>
+      simp only [LinearMap.lTensor_tmul, TensorProduct.map_tmul, Module.End.one_apply,
+        ← TensorProduct.tmul_sub]
+      congr 1; simp [jordanBlock]
+    | add u v hu hv => rw [map_add, map_add, hu, hv]; abel
+  have hex : ∀ z, eR (LinearMap.rTensor (Fin p → R) (jordanBlock R w) z) =
+      prodFunOp (jordanBlock R w) (1 : Module.End R (Fin p → R)) (eR z) := fun z ↦ by
+    apply (prodFunEquivTensor R (Fin w) (Fin p)).injective
+    rw [LinearEquiv.apply_symm_apply, prodFunEquivTensor_map, LinearEquiv.apply_symm_apply]
+    induction z using TensorProduct.inductionOn with
+    | tmul a b => simp
+    | add u v hu hv => simp [map_add, hu, hv]
+  have heExt_D : ∀ z, extMapLinearEquiv r eR
+      ((extMap r (1 + LinearMap.lTensor (Fin w → R) (shift R p)) - 1) z) =
+      (extMap r (1 + (prodFunOp (1 : Module.End R (Fin w → R)) (jordanBlock R p) - 1)) - 1)
+        (extMapLinearEquiv r eR z) := fun z ↦ by
+    have hlin : (exteriorPower.map r eR.toLinearMap).comp
+        (exteriorPower.map r (1 + LinearMap.lTensor (Fin w → R) (shift R p))) =
+        (exteriorPower.map r (1 + (prodFunOp (1 : Module.End R (Fin w → R))
+          (jordanBlock R p) - 1))).comp (exteriorPower.map r eR.toLinearMap) := by
+      rw [← exteriorPower.map_comp, ← exteriorPower.map_comp]
+      congr 1; apply LinearMap.ext; intro v
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.add_apply,
+        Module.End.one_apply, map_add, heD]
+    simp only [LinearMap.sub_apply, Module.End.one_apply, map_sub]
+    congr 1
+    exact LinearMap.congr_fun hlin z
+  have heExt_x : ∀ z, extMapLinearEquiv r eR
+      (extMap r (LinearMap.rTensor (Fin p → R) (jordanBlock R w)) z) =
+      extMap r (prodFunOp (jordanBlock R w) (1 : Module.End R (Fin p → R)))
+        (extMapLinearEquiv r eR z) := fun z ↦ by
+    have hlin : (exteriorPower.map r eR.toLinearMap).comp
+        (exteriorPower.map r (LinearMap.rTensor (Fin p → R) (jordanBlock R w))) =
+        (exteriorPower.map r (prodFunOp (jordanBlock R w) (1 : Module.End R (Fin p → R)))).comp
+          (exteriorPower.map r eR.toLinearMap) := by
+      rw [← exteriorPower.map_comp, ← exteriorPower.map_comp]
+      congr 1; apply LinearMap.ext; exact hex
+    exact LinearMap.congr_fun hlin z
+  exact blockCount_conj' _ _
+    (bottomLayerEquiv _ _ (extMapLinearEquiv r eR) heExt_D c')
+    (bottomLayerEquiv_map _ _ (extMapLinearEquiv r eR) heExt_D heExt_x c') d
+
+/-- **Module-level `c = p` exterior-power `P`-layers over any field `K` of odd prime characteristic
+`p`**: for `M = J_w ⊠ J_p^P` (`D = 1 ⊗ shift K p`, `x = jordanBlock K w ⊗ 1`), every non-free
+`P`-layer `F_{c'}^P(Λ^r M)` (`1 ≤ c' ≤ p - 1`) has exact `x`-Jordan block counts:
+`0` for `2 ≤ c' ≤ p - 1`, and at `c' = 1`: `0` when `¬ p ∣ r` and
+`blockCount (extMap (r / p) (jordanBlock K w)) d` when `p ∣ r`. -/
+theorem blockCount_bottomLayer_extMap_jordanBlock_prime {K : Type*} [Field K]
+    (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p) (w r : ℕ)
+    (hcomm : Commute (LinearMap.lTensor (Fin w → K) (shift K p))
+      (LinearMap.rTensor (Fin p → K) (jordanBlock K w)))
+    {c' : ℕ} (hc1 : 1 ≤ c') (hcp : c' ≤ p - 1) (d : ℕ) :
+    blockCount (bottomLayerMap
+        (extMap r (1 + LinearMap.lTensor (Fin w → K) (shift K p)) - 1)
+        (extMap r (LinearMap.rTensor (Fin p → K) (jordanBlock K w)))
+        (commute_extMap_diff hcomm r) c') d =
+      if c' = 1 ∧ p ∣ r then blockCount (extMap (r / p) (jordanBlock K w)) d else 0 := by
+  classical
+  have hp : p.Prime := Fact.out
+  have _ : NeZero p := ⟨hp.ne_zero⟩
+  have hzmod : ∀ (hcomm0 : Commute (LinearMap.lTensor (Fin w → ZMod p) (shift (ZMod p) p))
+      (LinearMap.rTensor (Fin p → ZMod p) (jordanBlock (ZMod p) w))),
+      blockCount (bottomLayerMap
+          (extMap r (1 + LinearMap.lTensor (Fin w → ZMod p) (shift (ZMod p) p)) - 1)
+          (extMap r (LinearMap.rTensor (Fin p → ZMod p) (jordanBlock (ZMod p) w)))
+          (commute_extMap_diff hcomm0 r) c') d =
+        if c' = 1 ∧ p ∣ r then blockCount (extMap (r / p) (jordanBlock (ZMod p) w)) d else 0 := by
+    intro hcomm0
+    let X := Fin w × ZMod p
+    let N := X → ZMod p
+    let σ : Equiv.Perm X :=
+      { toFun := fun x ↦ (x.1, x.2 + 1)
+        invFun := fun x ↦ (x.1, x.2 - 1)
+        left_inv := fun ⟨i, a⟩ ↦ by simp
+        right_inv := fun ⟨i, a⟩ ↦ by simp }
+    let y : Module.End (ZMod p) N := permOp (ZMod p) σ
+    let xN : Module.End (ZMod p) N :=
+      prodFunOp (jordanBlock (ZMod p) w) (1 : Module.End (ZMod p) (ZMod p → ZMod p))
+    have hσ_pow : ∀ (t : ℕ) (x : X), (σ ^ t) x = (x.1, x.2 + t) := fun t x ↦ by
+      induction t with
+      | zero => simp
+      | succ t ih =>
+        rw [pow_succ', Equiv.Perm.mul_apply, ih]; simp [σ, Nat.cast_succ, add_assoc]
+    have hσ_p : σ ^ p = 1 := by
+      ext ⟨i, a⟩ <;> simp [hσ_pow]
+    have hy_pow : ∀ (t : ℕ) (v : N), (y ^ t) v = permOp (ZMod p) (σ ^ t) v := fun t ↦ by
+      induction t with
+      | zero => intro v; funext x; rfl
+      | succ t ih =>
+        intro v; rw [pow_succ', Module.End.mul_apply, ih]; funext x
+        change v ((σ ^ t).symm (σ.symm x)) = v ((σ * σ ^ t).symm x)
+        simp only [← Equiv.Perm.inv_def, mul_inv_rev, Equiv.Perm.mul_apply]
+    have hy_p : y ^ p = 1 := by
+      apply LinearMap.ext; intro v; rw [hy_pow, hσ_p]; funext x; rfl
+    have hy_prod : y = prodFunOp (1 : Module.End (ZMod p) (Fin w → ZMod p))
+        (cycOp (ZMod p) p) := by
+      apply LinearMap.ext; intro u; funext ⟨i, a⟩
+      simp only [y, permOp, prodFunOp, LinearMap.coe_mk, AddHom.coe_mk, Module.End.one_apply,
+        cycOp]
+      rw [Finset.sum_eq_single i]
+      · rw [Finset.sum_eq_single (a - 1)]
+        · simp [σ]
+        · intro b _ hb; simp [Pi.single_eq_of_ne (Ne.symm hb)]
+        · intro h; exact absurd (Finset.mem_univ _) h
+      · intro j _ hj
+        refine Finset.sum_eq_zero fun b _ ↦ ?_
+        simp [Pi.single_eq_of_ne (Ne.symm hj)]
+      · intro h; exact absurd (Finset.mem_univ _) h
+    have hxy : ∀ v : N, xN (y v) = y (xN v) := fun v ↦ by
+      apply (prodFunEquivTensor (ZMod p) (Fin w) (ZMod p)).injective
+      rw [hy_prod, prodFunEquivTensor_map, prodFunEquivTensor_map, prodFunEquivTensor_map,
+        prodFunEquivTensor_map]
+      induction prodFunEquivTensor (ZMod p) (Fin w) (ZMod p) v using TensorProduct.inductionOn with
+      | tmul a b => simp
+      | add u v hu hv => simp [map_add, hu, hv]
+    have hcomm_yx : Commute (y - 1) xN := by
+      rw [Commute, SemiconjBy]; apply LinearMap.ext; intro v
+      simp only [Module.End.mul_apply, LinearMap.sub_apply, Module.End.one_apply, map_sub, hxy]
+    let eFinP : (Fin p → ZMod p) ≃ₗ[ZMod p] (Fin (p ^ 1) → ZMod p) :=
+      LinearEquiv.funCongrLeft (ZMod p) (ZMod p) (finCongr (pow_one p))
+    let eZModP : (ZMod (p ^ 1) → ZMod p) ≃ₗ[ZMod p] (ZMod p → ZMod p) :=
+      LinearEquiv.funCongrLeft (ZMod p) (ZMod p) (ZMod.ringEquivCongr (pow_one p).symm).toEquiv
+    let eP : (Fin p → ZMod p) ≃ₗ[ZMod p] (ZMod p → ZMod p) :=
+      eFinP.trans ((cycOpEquiv (ZMod p) p 1).trans eZModP)
+    have heP_map : ∀ v, eP (jordanBlock (ZMod p) p v) = cycOp (ZMod p) p (eP v) := by
+      intro v
+      have h1 : eFinP (jordanBlock (ZMod p) p v) = jordanBlock (ZMod p) (p ^ 1) (eFinP v) := by
+        funext i
+        simp only [eFinP, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, jordanBlock,
+          LinearMap.add_apply, Module.End.one_apply, Pi.add_apply, shift, LinearMap.pi_apply]
+        congr 1
+        have hlt_iff : (finCongr (pow_one p) i).1 + 1 < p ↔ i.1 + 1 < p ^ 1 := by simp [pow_one]
+        split_ifs with h1 h2 h2
+        · simp only [LinearMap.proj_apply]; congr 1
+        · exfalso; exact h2 (hlt_iff.mp h1)
+        · exfalso; exact h1 (hlt_iff.mpr h2)
+        · rfl
+      have h2 : ∀ u, eZModP (cycOp (ZMod p) (p ^ 1) u) = cycOp (ZMod p) p (eZModP u) := fun u ↦ by
+        funext a
+        simp only [eZModP, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, cycOp,
+          LinearMap.coe_mk, AddHom.coe_mk]
+        congr 1
+        change (ZMod.ringEquivCongr (pow_one p).symm) a - 1 =
+          (ZMod.ringEquivCongr (pow_one p).symm) (a - 1)
+        rw [map_sub, map_one]
+      simp only [eP, LinearEquiv.trans_apply, h1, cycOpEquiv_map p 1, h2]
+    let eModel : ((Fin w → ZMod p) ⊗[ZMod p] (Fin p → ZMod p)) ≃ₗ[ZMod p] N :=
+      (TensorProduct.congr (LinearEquiv.refl (ZMod p) _) eP).trans
+        (prodFunEquivTensor (ZMod p) (Fin w) (ZMod p)).symm
+    have heModel_D : ∀ z, eModel (LinearMap.lTensor (Fin w → ZMod p) (shift (ZMod p) p) z) =
+        (y - 1) (eModel z) := fun z ↦ by
+      apply (prodFunEquivTensor (ZMod p) (Fin w) (ZMod p)).injective
+      rw [LinearMap.sub_apply, Module.End.one_apply, map_sub, hy_prod, prodFunEquivTensor_map]
+      simp only [eModel, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+      induction z using TensorProduct.inductionOn with
+      | tmul a b =>
+        simp only [LinearMap.lTensor_tmul, TensorProduct.congr_tmul, LinearEquiv.refl_apply,
+          TensorProduct.map_tmul, Module.End.one_apply, ← TensorProduct.tmul_sub]
+        congr 1
+        have hjb : shift (ZMod p) p b = jordanBlock (ZMod p) p b - b := by simp [jordanBlock]
+        rw [hjb, map_sub, heP_map]
+      | add u v hu hv => rw [map_add, map_add, map_add, map_add, hu, hv]; abel
+    have heModel_x : ∀ z, eModel (LinearMap.rTensor (Fin p → ZMod p) (jordanBlock (ZMod p) w) z) =
+        xN (eModel z) := fun z ↦ by
+      apply (prodFunEquivTensor (ZMod p) (Fin w) (ZMod p)).injective
+      rw [show xN = prodFunOp (jordanBlock (ZMod p) w)
+          (1 : Module.End (ZMod p) (ZMod p → ZMod p)) from rfl, prodFunEquivTensor_map]
+      simp only [eModel, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+      induction z using TensorProduct.inductionOn with
+      | tmul a b => simp
+      | add u v hu hv => simp [map_add, hu, hv]
+    have heExt_x : ∀ z, extMapLinearEquiv r eModel
+        (extMap r (LinearMap.rTensor (Fin p → ZMod p) (jordanBlock (ZMod p) w)) z) =
+        extMap r xN (extMapLinearEquiv r eModel z) := fun z ↦ by
+      have hlin : (exteriorPower.map r eModel.toLinearMap).comp
+          (exteriorPower.map r (LinearMap.rTensor (Fin p → ZMod p) (jordanBlock (ZMod p) w))) =
+          (exteriorPower.map r xN).comp (exteriorPower.map r eModel.toLinearMap) := by
+        rw [← exteriorPower.map_comp, ← exteriorPower.map_comp]
+        congr 1; apply LinearMap.ext; exact heModel_x
+      exact LinearMap.congr_fun hlin z
+    have heExt_D : ∀ z, extMapLinearEquiv r eModel
+        ((extMap r (1 + LinearMap.lTensor (Fin w → ZMod p) (shift (ZMod p) p)) - 1) z) =
+        (extMap r (1 + (y - 1)) - 1) (extMapLinearEquiv r eModel z) := fun z ↦ by
+      have hlin : (exteriorPower.map r eModel.toLinearMap).comp
+          (exteriorPower.map r (1 + LinearMap.lTensor (Fin w → ZMod p) (shift (ZMod p) p))) =
+          (exteriorPower.map r (1 + (y - 1))).comp (exteriorPower.map r eModel.toLinearMap) := by
+        rw [← exteriorPower.map_comp, ← exteriorPower.map_comp]
+        congr 1; apply LinearMap.ext; intro v
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.add_apply,
+          Module.End.one_apply, map_add, heModel_D]
+      simp only [LinearMap.sub_apply, Module.End.one_apply, map_sub]
+      congr 1; exact LinearMap.congr_fun hlin z
+    have hconj_model : blockCount (bottomLayerMap
+          (extMap r (1 + LinearMap.lTensor (Fin w → ZMod p) (shift (ZMod p) p)) - 1)
+          (extMap r (LinearMap.rTensor (Fin p → ZMod p) (jordanBlock (ZMod p) w)))
+          (commute_extMap_diff hcomm0 r) c') d =
+        blockCount (bottomLayerMap (extMap r (1 + (y - 1)) - 1) (extMap r xN)
+          (commute_extMap_diff hcomm_yx r) c') d :=
+      blockCount_conj' _ _
+        (bottomLayerEquiv _ _ (extMapLinearEquiv r eModel) heExt_D c')
+        (bottomLayerEquiv_map _ _ (extMapLinearEquiv r eModel) heExt_D heExt_x c') d
+    rw [hconj_model]
+    have h1y : 1 + (y - 1) = y := by abel
+    have hD_y : extMap r (1 + (y - 1)) - 1 = extMap r y - 1 := by rw [h1y]
+    have hbc_y := blockCount_extMap_permOp_prime (K := ZMod p) p hp_odd w r
+    dsimp only at hbc_y
+    by_cases hc1' : c' = 1
+    · subst hc1'
+      by_cases hdvd : p ∣ r
+      · obtain ⟨n, hn⟩ := hdvd
+        have hr_eq : r = n * p := by rw [hn, mul_comm]
+        have hdiv : r / p = n := by rw [hr_eq, Nat.mul_div_cancel n hp.pos]
+        rw [ite_eq_left_iff.mpr (fun h ↦ absurd ⟨rfl, ⟨n, hn⟩⟩ h), hdiv]
+        subst hr_eq
+        let sec : (Fin w → ZMod p) →ₗ[ZMod p] N :=
+          { toFun := fun v x ↦ if x.2 = 0 then v x.1 else 0
+            map_add' := fun u v ↦ funext fun x ↦ by
+              change (if x.2 = 0 then u x.1 + v x.1 else 0) =
+                (if x.2 = 0 then u x.1 else 0) + (if x.2 = 0 then v x.1 else 0)
+              by_cases hx : x.2 = 0 <;> simp [hx]
+            map_smul' := fun c v ↦ funext fun x ↦ by
+              change (if x.2 = 0 then c * v x.1 else 0) = c * (if x.2 = 0 then v x.1 else 0)
+              by_cases hx : x.2 = 0 <;> simp [hx] }
+        have hsec_single : ∀ i : Fin w, sec (Pi.single i 1) = Pi.single (i, (0 : ZMod p)) 1 := by
+          intro i; funext ⟨j, a⟩
+          simp only [sec, LinearMap.coe_mk, AddHom.coe_mk, Pi.single_apply]
+          by_cases ha : a = 0
+          · subst ha; simp
+          · simp [ha]
+        have hsec_comm : ∀ u : Fin w → ZMod p, sec (jordanBlock (ZMod p) w u) = xN (sec u) := by
+          intro u; funext ⟨j, a⟩
+          simp only [sec, xN, prodFunOp, LinearMap.coe_mk, AddHom.coe_mk, Module.End.one_apply]
+          have hjb : ∀ v : Fin w → ZMod p,
+              jordanBlock (ZMod p) w v j =
+                ∑ i : Fin w, v i * jordanBlock (ZMod p) w (Pi.single i 1) j := by
+            intro v
+            have hv : v = ∑ i : Fin w, v i • Pi.single i (1 : ZMod p) := by
+              funext t; simp [Finset.sum_apply, Pi.single_apply]
+            conv_lhs => rw [hv, map_sum]
+            simp only [Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul]
+          by_cases ha : a = 0
+          · subst ha; simp only [↓reduceIte]; rw [hjb u]
+            refine Finset.sum_congr rfl fun i _ ↦ ?_
+            rw [Finset.sum_eq_single (0 : ZMod p)]
+            · simp only [↓reduceIte, Pi.single_eq_same, one_mul, mul_comm]
+            · intro b _ hb; simp [hb]
+            · intro h; exact absurd (Finset.mem_univ _) h
+          · simp only [ha, ↓reduceIte]; symm
+            refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
+            by_cases hb : b = 0
+            · subst hb; simp [Pi.single_eq_of_ne ha]
+            · simp [hb]
+        let Dnp := extMap (n * p) y - 1
+        have hcomm_np : Commute Dnp (extMap (n * p) xN) := by
+          have h := commute_extMap_diff hcomm_yx (n * p); rwa [h1y] at h
+        let Θ : (⋀[ZMod p]^n (Fin w → ZMod p)) →ₗ[ZMod p] BottomLayer Dnp 1 :=
+          (normWedgeLift p hp_odd y hy_p n).comp (exteriorPower.map n sec)
+        have hΘ_inj : Function.Injective Θ :=
+          normWedgeLift_comp_sec_injective p hp_odd w n σ (fun _ ↦ rfl) hσ_pow hσ_p hy_pow hy_p
+            sec hsec_single
+        have hfin_eq : finrank (ZMod p) (⋀[ZMod p]^n (Fin w → ZMod p)) =
+            finrank (ZMod p) (BottomLayer Dnp 1) := by
+          rw [exteriorPower.finrank_eq, finrank_fin_fun]
+          have hbl := finrank_bottomLayer_eq_blockCount (K := ZMod p) (u := extMap (n * p) y) le_rfl
+          rw [show Dnp = extMap (n * p) y - 1 from rfl, hbl, hbc_y.2]
+          have hdvd' : p ∣ n * p := dvd_mul_left p n
+          simp [hdvd', Nat.mul_div_cancel n hp.pos]
+        let eΘ : (⋀[ZMod p]^n (Fin w → ZMod p)) ≃ₗ[ZMod p] BottomLayer Dnp 1 :=
+          LinearEquiv.ofBijective Θ
+            ⟨hΘ_inj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin_eq).mp hΘ_inj⟩
+        have heΘ_map : ∀ z, eΘ (extMap n (jordanBlock (ZMod p) w) z) =
+            bottomLayerMap Dnp (extMap (n * p) xN) hcomm_np 1 (eΘ z) := fun z ↦
+          normWedgeLift_comp_equivariant p hp_odd y xN hy_p hxy (jordanBlock (ZMod p) w) sec
+            (fun u ↦ by rw [hsec_comm u, sub_self]; simp) n hcomm_np z
+        rw [blockCount_bottomLayer_congr_ops hD_y rfl _ hcomm_np 1 d,
+          ← blockCount_conj' _ _ eΘ heΘ_map d]
+      · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h.2 hdvd)]
+        have hfin : finrank (ZMod p) (BottomLayer (extMap r (1 + (y - 1)) - 1) 1) = 0 := by
+          have hbl := finrank_bottomLayer_eq_blockCount (K := ZMod p) (u := extMap r y) le_rfl
+          rw [hD_y, hbl, hbc_y.2]; simp [hdvd]
+        have _ : Subsingleton (BottomLayer (extMap r (1 + (y - 1)) - 1) 1) :=
+          Module.finrank_zero_iff.mp hfin
+        exact blockCount_of_subsingleton _ d
+    · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h.1 hc1')]
+      have hfin : finrank (ZMod p) (BottomLayer (extMap r (1 + (y - 1)) - 1) c') = 0 := by
+        have hbl := finrank_bottomLayer_eq_blockCount (K := ZMod p) (u := extMap r y) hc1
+        rw [hD_y, hbl]; exact hbc_y.1 c' hc1' (by omega)
+      have _ : Subsingleton (BottomLayer (extMap r (1 + (y - 1)) - 1) c') :=
+        Module.finrank_zero_iff.mp hfin
+      exact blockCount_of_subsingleton _ d
+  let φ : ZMod p →+* K := ZMod.castHom (dvd_refl p) K
+  have hjb_map : ∀ (n : ℕ) (i j : Fin n),
+      φ (jordanBlock (ZMod p) n (Pi.single i 1) j) = jordanBlock K n (Pi.single i 1) j := by
+    intro n i j
+    simp only [jordanBlock, LinearMap.add_apply, Module.End.one_apply, Pi.add_apply, shift,
+      LinearMap.pi_apply, map_add]
+    congr 1
+    · simp [Pi.single_apply, apply_ite φ]
+    · split_ifs <;> simp [Pi.single_apply, apply_ite φ]
+  have hone_map : ∀ (n : ℕ) (i j : Fin n),
+      φ ((1 : Module.End (ZMod p) (Fin n → ZMod p)) (Pi.single i 1) j) =
+        (1 : Module.End K (Fin n → K)) (Pi.single i 1) j := fun n i j ↦ by
+    simp [Pi.single_apply, apply_ite φ]
+  obtain ⟨AD₀, hAD₀, hADK⟩ :
+      ∃ AD₀ : Matrix (Fin w × Fin p) (Fin w × Fin p) (ZMod p),
+        AD₀.toLin' = prodFunOp 1 (jordanBlock (ZMod p) p) ∧
+        (φ.mapMatrix AD₀).toLin' = prodFunOp 1 (jordanBlock K p) :=
+    ⟨LinearMap.toMatrix' (prodFunOp (1 : Module.End (ZMod p) (Fin w → ZMod p))
+        (jordanBlock (ZMod p) p)),
+      by simp, mapMatrix_toMatrix'_prodFunOp p φ _ _ _ _ (hone_map w) (hjb_map p)⟩
+  obtain ⟨Ax₀, hAx₀, hAxK⟩ :
+      ∃ Ax₀ : Matrix (Fin w × Fin p) (Fin w × Fin p) (ZMod p),
+        Ax₀.toLin' = prodFunOp (jordanBlock (ZMod p) w) 1 ∧
+        (φ.mapMatrix Ax₀).toLin' = prodFunOp (jordanBlock K w) 1 :=
+    ⟨LinearMap.toMatrix' (prodFunOp (jordanBlock (ZMod p) w)
+        (1 : Module.End (ZMod p) (Fin p → ZMod p))),
+      by simp, mapMatrix_toMatrix'_prodFunOp p φ _ _ _ _ (hjb_map w) (hone_map p)⟩
+  obtain ⟨hLO, _⟩ : ∃ _ : LinearOrder (Fin w × Fin p), True :=
+    ⟨LinearOrder.lift' finProdFinEquiv finProdFinEquiv.injective, trivial⟩
+  have hcomm0 : Commute (LinearMap.lTensor (Fin w → ZMod p) (shift (ZMod p) p))
+      (LinearMap.rTensor (Fin p → ZMod p) (jordanBlock (ZMod p) w)) := by
+    rw [Commute, SemiconjBy, Module.End.mul_eq_comp, Module.End.mul_eq_comp]
+    apply TensorProduct.ext'; intro a b; simp
+  rw [blockCount_bottomLayer_extMap_tensor_prodFunOp p w r c' d hcomm]
+  have hDK_eq : extMap r (1 + (prodFunOp (1 : Module.End K (Fin w → K))
+      (jordanBlock K p) - 1)) - 1 = extMap r (φ.mapMatrix AD₀).toLin' - 1 := by
+    rw [add_sub_cancel, hADK]
+  have hxK_eq : extMap r (prodFunOp (jordanBlock K w) (1 : Module.End K (Fin p → K))) =
+      extMap r (φ.mapMatrix Ax₀).toLin' := by rw [hAxK]
+  have hD0_eq : extMap r (1 + (prodFunOp (1 : Module.End (ZMod p) (Fin w → ZMod p))
+      (jordanBlock (ZMod p) p) - 1)) - 1 = extMap r AD₀.toLin' - 1 := by
+    rw [add_sub_cancel, hAD₀]
+  have hx0_eq : extMap r (prodFunOp (jordanBlock (ZMod p) w)
+      (1 : Module.End (ZMod p) (Fin p → ZMod p))) = extMap r Ax₀.toLin' := by rw [hAx₀]
+  have hcommK_mat : Commute (extMap r (φ.mapMatrix AD₀).toLin' - 1)
+      (extMap r (φ.mapMatrix Ax₀).toLin') := by
+    rw [← hDK_eq, ← hxK_eq]
+    exact commute_extMap_diff (commute_prodFunOp_jordanBlock (R := K) p w) r
+  have hcomm0_mat : Commute (extMap r AD₀.toLin' - 1) (extMap r Ax₀.toLin') := by
+    rw [← hD0_eq, ← hx0_eq]
+    exact commute_extMap_diff (commute_prodFunOp_jordanBlock (R := ZMod p) p w) r
+  rw [blockCount_bottomLayer_congr_ops hDK_eq hxK_eq _ hcommK_mat c' d]
+  have hbc_mat : blockCount (bottomLayerMap (extMap r (φ.mapMatrix AD₀).toLin' - 1)
+      (extMap r (φ.mapMatrix Ax₀).toLin') hcommK_mat c') d =
+      blockCount (bottomLayerMap (extMap r AD₀.toLin' - 1)
+      (extMap r Ax₀.toLin') hcomm0_mat c') d :=
+    @blockCount_bottomLayer_extMap_baseChange_matrix K _ p _ _ (Fin w × Fin p) _ hLO
+      AD₀ Ax₀ r hcomm0_mat hcommK_mat c' hc1 d
+  rw [hbc_mat,
+    ← blockCount_bottomLayer_congr_ops hD0_eq hx0_eq
+      (commute_extMap_diff (commute_prodFunOp_jordanBlock (R := ZMod p) p w) r) hcomm0_mat c' d,
+    ← blockCount_bottomLayer_extMap_tensor_prodFunOp p w r c' d hcomm0, hzmod hcomm0]
+  split_ifs with hcond
+  · exact (blockCount_extMap_jordanBlock_eq_zmod (K := K) p w (r / p) d).symm
+  · rfl
 
 /-- Helper: `commutingCCPoly p (LinearMap.prodMap f₁ f₂) p` splits multiplicatively. -/
 private lemma commutingCCPoly_prodMap {M₁ M₂ : Type*}

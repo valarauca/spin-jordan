@@ -20,6 +20,7 @@ namespace OddPJordan.Sanity
 open Module Polynomial SpinJordan OddPBarrier OddPJordan
 open scoped TensorProduct
 
+local instance : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
 local instance : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
 local instance : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 local instance : Fact (Nat.Prime 7) := ⟨Nat.prime_seven⟩
@@ -1133,5 +1134,167 @@ theorem sanity_normalForm_lefschetz_strand :
   have hchar0 := solve_thm31_charZero_half_spin_sep (K := ℚ) (d := ![2, 4])
     (fun i ↦ by fin_cases i <;> decide) ⟨0, by decide⟩
   exact ⟨hnf2, hnf6, hlef7, hlef8, hmove, hchar0.2.2⟩
+
+/-- **Exact degree-`p` Symonds, Frobenius quotient, `c = p` and `c = p - 1` `P`-layer theorems,
+exterior duality, unconditional degree-3 `(B_core)` for all `d`, extended `P(d)` families
+(`d < 2 * p^2`, including `d = 14, 16` at `p = 3`, `d = 12, 18, 22, 28` at `p = 5`, and
+`d = 24, 40, 44, 52` at `p = 7`), and extended multi-block `solve_thm69_extended` witnesses** over
+`𝔽_2`, `𝔽_3`, `𝔽_5`, and `𝔽_7`. -/
+theorem sanity_symPKoszul_and_bCoreFamilies :
+    blockCount (polyDegAct (ZMod 2) (jordanBlock (ZMod 2) 2) 2) 1 = 1 ∧
+    blockCount (polyDegAct (ZMod 5) (jordanBlock (ZMod 5) 4) 5) 1 = 1 ∧
+    blockCount (symPModFrobAct (K := ZMod 5) 5 3) 3 = 1 ∧
+    HasParity 3 (extMap 3 (jordanBlock (ZMod 3) 42)) 0 ∧
+    HasParity 3 (extMap 5 (jordanBlock (ZMod 3) 14)) 0 ∧
+    HasParity 5 (extMap 5 (jordanBlock (ZMod 5) 18)) 0 ∧
+    HasParity 7 (extMap 7 (jordanBlock (ZMod 7) 24)) 0 ∧
+    HasParity 5 (extMap 5 (jordanBlock (ZMod 5) 22)) 0 ∧
+    HasParity 5 (extMap 5 (jordanBlock (ZMod 5) 28)) 0 ∧
+    (¬ ∃ e : ExtEven (ZMod 3) (∀ i : Fin 3, Fin (![14, 16, 42] i) → ZMod 3) ≃ₗ[ZMod 3]
+        ExtOdd (ZMod 3) (∀ i : Fin 3, Fin (![14, 16, 42] i) → ZMod 3),
+      ∀ x, e (extEven (LinearMap.piMap fun i : Fin 3 ↦ jordanBlock (ZMod 3) (![14, 16, 42] i)) x) =
+        extOdd (LinearMap.piMap fun i : Fin 3 ↦ jordanBlock (ZMod 3) (![14, 16, 42] i)) (e x)) ∧
+    (¬ ∃ e : ExtEven (ZMod 7) (∀ i : Fin 4, Fin (![24, 40, 44, 52] i) → ZMod 7) ≃ₗ[ZMod 7]
+        ExtOdd (ZMod 7) (∀ i : Fin 4, Fin (![24, 40, 44, 52] i) → ZMod 7),
+      ∀ x, e (extEven (LinearMap.piMap fun i : Fin 4 ↦
+            jordanBlock (ZMod 7) (![24, 40, 44, 52] i)) x) =
+        extOdd (LinearMap.piMap fun i : Fin 4 ↦
+            jordanBlock (ZMod 7) (![24, 40, 44, 52] i)) (e x)) := by
+  have hbt := jordanBlock_blockTriangular (K := ZMod 3) 1 2
+  have _ := koszulSub_exact (K := ZMod 3) (m := 1) (w := 2) (r := 3) (by decide)
+    (jordanBlock (ZMod 3) 3) (jordanBlock (ZMod 3) 1) (jordanBlock (ZMod 3) 2) hbt.1 hbt.2
+  have _ := polyDeg_jordanBlock_prime_pow_free (K := ZMod 3) 3 (N := 1) (k := 2)
+    le_rfl (by decide) (by decide)
+  have _ := polyDeg_jordanBlock_prime_pow_deg_p (K := ZMod 3) 3 (N := 2) (by decide)
+  have _ := bottomLayer_heller_equiv (K := ZMod 3) 3
+    (uAX := 1) (uAF := 1) (uAY := 1)
+    (uPX := jordanBlock (ZMod 3) 1) (uPF := jordanBlock (ZMod 3) 3) (uPY := jordanBlock (ZMod 3) 2)
+    (Commute.one_right _) (Commute.one_right _) (Commute.one_right _)
+    (subIncl (ZMod 3) 1 2) (quotProj (ZMod 3) 1 2)
+    (fun x y h ↦ by
+      ext i; fin_cases i
+      have h0 := congrFun h 0
+      simpa [subIncl] using h0)
+    (fun y ↦ ⟨fun i ↦ if h : i.1 < 1 then 0 else y ⟨i.1 - 1, by omega⟩, by
+      ext i; fin_cases i <;> simp [quotProj]⟩)
+    (by
+      ext v
+      simp only [LinearMap.mem_range, LinearMap.mem_ker]
+      constructor
+      · rintro ⟨x, rfl⟩; ext i; fin_cases i <;> simp [subIncl, quotProj]
+      · intro hv
+        refine ⟨fun _ ↦ v 0, ?_⟩
+        ext j; fin_cases j
+        · simp [subIncl]
+        · have h0 := congrFun hv 0; simpa [subIncl, quotProj] using h0.symm
+        · have h1 := congrFun hv 1; simpa [subIncl, quotProj] using h1.symm)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun v ↦ (hbt.1 v).symm) hbt.2
+    (by rw [jordanBlock_sub_one]; exact shift_pow_self (ZMod 3) 3)
+    (fun c hc ↦ by rw [blockCount_jordanBlock (ZMod 3) (by decide : 0 < 3) c]; simp [hc])
+    (c := 2) (by decide) le_rfl
+  have hsym2 : blockCount (polyDegAct (ZMod 2) (jordanBlock (ZMod 2) 2) 2) 1 = 1 := by
+    simpa using symP_jordanBlock_le_prime (K := ZMod 2) 2 (w := 2) (by decide) le_rfl (c := 1)
+      le_rfl (by decide)
+  have hsym5 : blockCount (polyDegAct (ZMod 5) (jordanBlock (ZMod 5) 4) 5) 1 = 1 := by
+    simpa using symP_jordanBlock_le_prime (K := ZMod 5) 5 (w := 4) (by decide) (by decide) (c := 1)
+      le_rfl (by decide)
+  have _ := symP_jordanBlock_blockCount (K := ZMod 3) 3 (by decide) (N := 2) (w := 5)
+    (by decide) (by decide) (by decide) (c := 3) (by decide) (by decide)
+  have _ := frobSub_invariant (K := ZMod 3) 3 4
+  have _ := frob_kernel_gen_mem_range_pow (K := ZMod 3) 3 (N := 2) (w := 5)
+    (by decide) (by decide) (by decide)
+  have _ := symP_mod_frob_jordanBlock_blockCount (K := ZMod 3) 3 (by decide) (N := 2) (w := 5)
+    (by decide) (by decide) (by decide) (c := 5) (by decide) (by decide)
+  have _ := symP_mod_frob_jordanBlock_blockCount (K := ZMod 3) 3 (by decide) (N := 2) (w := 5)
+    (by decide) (by decide) (by decide) (c := 7) (by decide) (by decide)
+  have hsmf5 : blockCount (symPModFrobAct (K := ZMod 5) 5 3) 3 = 1 := by
+    simpa using symP_mod_frob_jordanBlock_le_prime (K := ZMod 5) 5 (by decide) (w := 3)
+      (by decide) (by decide) (c := 3) (by decide) (by decide)
+  have _ := pSplit_jordanBlock_equiv (K := ZMod 3) 3 (i := 1) (k := 1) (r := 2)
+    le_rfl (by decide) (by decide)
+  have hcomm2 : Commute (shift (ZMod 3) 2) (jordanBlock (ZMod 3) 2) := by
+    rw [← jordanBlock_sub_one]; exact Commute.sub_left (Commute.refl _) (Commute.one_left _)
+  have _ := blockCount_bottomLayerMap_baseChange
+    (K₀ := ZMod 3) (K := FractionRing (ZMod 3)[X])
+    (D := shift (ZMod 3) 2) (x := jordanBlock (ZMod 3) 2) hcomm2
+    (by rw [Commute, SemiconjBy, ← LinearMap.baseChange_mul, ← LinearMap.baseChange_mul, hcomm2.eq])
+    (c := 2) (by decide) 1
+  have _ := blockCount_bottomLayer_extMap_jordanBlock_prime (K := ZMod 3) 3 (by decide) 4 3
+    (commute_tensor_jordanBlock 4 3) (c' := 1) le_rfl (by decide) 4
+  have _ := bottomLayer_extMap_p_sub_one (K := ZMod 5) 5 (by decide) 3
+    (commute_tensor_jordanBlock 3 4)
+  have _ := extMap_tensor_jordanBlock_dual_equiv (K := ZMod 5) 3 2 2 (by decide)
+  have _ := hasParity_extMap_jordanBlock_of_layerSplit (K := ZMod 3) 3 (by decide)
+    (i := 1) (k := 1) (r := 2) (n := 3) le_rfl le_rfl (by decide) (by decide)
+    (fun a ha ↦ by
+      by_cases ha3 : a < 3
+      · exact hasLayerParity_extMap_tensor_lt_prime 3 (by decide) (3 ^ 1 - 2) 1 a (by decide) ha3
+      · have hae : a = 3 := by omega
+        subst hae
+        exact hasLayerParity_extMap_tensor_of_settled 3 (by decide) (by decide)
+          (Or.inl (by decide)))
+    (fun b hb ↦ by
+      by_cases hb3 : b < 3
+      · exact hasLayerParity_extMap_tensor_lt_prime 3 (by decide) 2 2 b (by decide) hb3
+      · have hbe : b = 3 := by omega
+        subst hbe
+        exact hasLayerParity_extMap_tensor_of_settled 3 (by decide) (by decide)
+          (Or.inl (by decide)))
+  have hb3_42 : HasParity 3 (extMap 3 (jordanBlock (ZMod 3) 42)) 0 := by
+    have h := bCore_deg3_all_d (K := ZMod 3) 42
+    rwa [show ((3 : ZMod 2) * ((42 + 1 : ℕ) : ZMod 2) + 1) = 0 by decide] at h
+  have _ := hasParity_extMap_jordanBlock_of_degP_lt_two_sq (K := ZMod 3) 3 (by decide)
+    (d := 14) ⟨7, rfl⟩ (by decide) (bCore_deg3_all_d 14) 5
+  have h14 : HasParity 3 (extMap 5 (jordanBlock (ZMod 3) 14)) 0 := by
+    have h := hasParity_extMap_jordanBlock_char3_lt_18 (K := ZMod 3) (d := 14) ⟨7, rfl⟩
+      (by decide) 5
+    rwa [show ((5 + 1 : ℕ) : ZMod 2) = 0 by decide] at h
+  have _ := bCore_degP_of_split (K := ZMod 5) 5 (by decide) (k := 2) (r := 2)
+    (by decide) (by decide) (by decide) (Or.inl (by decide)) (Or.inl (by decide))
+  have _ := bCore_degP_sq_sub (K := ZMod 5) 5 (by decide) (w := 3) (by decide)
+  have _ := bCore_degP_sq_add (K := ZMod 5) 5 (by decide) (w := 3) (by decide)
+  have _ := hasParity_extMap_jordanBlock_level2_settled (K := ZMod 5) 5 (by decide)
+    (k := 2) (r := 2) (by decide) (by decide) (by decide) ⟨6, rfl⟩
+    (Or.inl (by decide)) (Or.inl (by decide)) 5
+  have h18 : HasParity 5 (extMap 5 (jordanBlock (ZMod 5) 18)) 0 := by
+    have h := hasParity_extMap_jordanBlock_level2_settled (K := ZMod 5) 5 (by decide)
+      (k := 3) (r := 3) (by decide) (by decide) (by decide) ⟨9, rfl⟩
+      (Or.inl (by decide)) (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, by decide⟩)))) 5
+    rwa [show ((5 + 1 : ℕ) : ZMod 2) = 0 by decide] at h
+  have h24 : HasParity 7 (extMap 7 (jordanBlock (ZMod 7) 24)) 0 := by
+    have h := hasParity_extMap_jordanBlock_char7_24 (K := ZMod 7) 7
+    rwa [show ((7 + 1 : ℕ) : ZMod 2) = 0 by decide] at h
+  have h22 : HasParity 5 (extMap 5 (jordanBlock (ZMod 5) 22)) 0 := by
+    have h := hasParity_extMap_jordanBlock_sq_sub (K := ZMod 5) 5 (by decide) (w := 3)
+      (by decide) ⟨11, rfl⟩ 5
+    rw [show ((5 + 1 : ℕ) : ZMod 2) = 0 by decide] at h
+    exact h
+  have h28 : HasParity 5 (extMap 5 (jordanBlock (ZMod 5) 28)) 0 := by
+    have h := hasParity_extMap_jordanBlock_sq_add (K := ZMod 5) 5 (by decide) (w := 3)
+      (by decide) ⟨14, rfl⟩ 5
+    rw [show ((5 + 1 : ℕ) : ZMod 2) = 0 by decide] at h
+    exact h
+  have hext3 := solve_thm69_extended (K := ZMod 3) 3 (by decide) (d := ![14, 16, 42])
+    (by decide) (fun i ↦ by
+      fin_cases i
+      · exact ⟨0, 14, ⟨7, rfl⟩, by decide, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, by decide⟩)))⟩
+      · exact ⟨0, 16, ⟨8, rfl⟩, by decide, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, by decide⟩)))⟩
+      · exact ⟨1, 14, ⟨7, rfl⟩, by decide, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, by decide⟩)))⟩)
+  have hext7 := solve_thm69_extended (K := ZMod 7) 7 (by decide) (d := ![24, 40, 44, 52])
+    (by decide) (fun i ↦ by
+      fin_cases i
+      · exact ⟨0, 24, ⟨12, rfl⟩, by decide,
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            ⟨3, 3, by decide, by decide, by decide, by decide,
+              Or.inl (by decide), Or.inl (by decide)⟩)))))⟩
+      · exact ⟨0, 40, ⟨20, rfl⟩, by decide,
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            ⟨5, 5, by decide, by decide, by decide, by decide,
+              Or.inl (by decide), Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, by decide⟩)))⟩)))))⟩
+      · exact ⟨0, 44, ⟨22, rfl⟩, by decide,
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨5, by decide, by decide⟩))))⟩
+      · exact ⟨0, 52, ⟨26, rfl⟩, by decide,
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨3, by decide, by decide⟩)))))⟩)
+  exact ⟨hsym2, hsym5, hsmf5, hb3_42, h14, h18, h24, h22, h28, hext3.2.2.2, hext7.2.2.2⟩
 
 end OddPJordan.Sanity

@@ -17,8 +17,10 @@ public import OddPJordan.CommutingCC
 public import OddPJordan.NormalForm
 public import OddPJordan.ExtContraction
 public import OddPJordan.DegreePStrand
+public import OddPJordan.SymPKoszul
 public import OddPJordan.HookCheck
 public import OddPJordan.CharZeroAndConnecting
+public import OddPJordan.BCoreFamilies
 
 set_option linter.style.header false
 
@@ -223,9 +225,12 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
     * `OddPJordan.kgen_phi_theoremA`, `OddPJordan.kgen_phi_corollaryB`,
       `OddPJordan.kgen_phi_lemma41`, `OddPJordan.sdimSP_outerTensor`,
       `OddPJordan.sdimSPPoly_prodMap`, `OddPJordan.kgen_phi_corollaryC_general`,
+      `OddPJordan.pSplit_jordanBlock_equiv`,
       `OddPJordan.kgen_phi_corollaryC`, `OddPJordan.kgen_phi_corollaryC_Q3a`
       (Theorems A, B, C & `Q3a`; Layer Formula N3 is `OddPJordan.sdim_eq_sum_bottomLayer` in §1).
-    * `OddPJordan.kgen_phi_factcheck_sec31_CC_c_eq_p`, `OddPJordan.sdimLambdaPoly_palindromic`,
+    * `OddPJordan.blockCount_bottomLayerMap_baseChange`,
+      `OddPJordan.blockCount_bottomLayer_extMap_jordanBlock_prime`,
+      `OddPJordan.kgen_phi_factcheck_sec31_CC_c_eq_p`, `OddPJordan.sdimLambdaPoly_palindromic`,
       `OddPJordan.ar_referee_sec34_CC_low_high`, `OddPJordan.ar_referee_sec34_CC_lt_two_mul`,
       `OddPJordan.kgen_phi_theoremD`, `OddPJordan.lambda_sdim_unconditional_lt_two_mul`,
       `OddPJordan.kgen_phi_factcheck_sec32_Q3a_r_eq_p`,
@@ -273,6 +278,54 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
       `OddPJordan.solve_thm31_charZero_half_spin_sep`
     * `OddPJordan.n1_contra_prop81_connecting_map`, `OddPJordan.n1_extend_r2_lemma32_exp_action`.
 
+14. **Exact Degree-`p` Symmetric Powers, Koszul Resolution, and Frobenius Quotient**
+    (`OddPJordan/SymPKoszul.lean`, proved completely from first principles with zero external
+    citations):
+    * `OddPJordan.koszulSub_exact`: exactness and equivariance of the degree-`r` symmetric–exterior
+      Koszul complex on a split subspace `0 → K^m → K^(m + w) → K^w → 0`.
+    * `OddPJordan.polyDeg_jordanBlock_prime_pow_free`,
+      `OddPJordan.polyDeg_jordanBlock_prime_pow_deg_p`: orbit-freeness of `S^k(J_{p^N})` for
+      `1 ≤ k < p` and exact degree-`p` cyclic splitting `S^p(J_{p^N}) ≅ J_{p^{N-1}} ⊕ F`.
+    * `OddPJordan.bottomLayer_heller_equiv`: `(P, A)`-equivariant Heller-layer isomorphism
+      `F_c^P(Y) ≃ₗ F_{p - c}^P(X)` across a `P`-free short exact sequence.
+    * `OddPJordan.symP_jordanBlock_le_prime`, `OddPJordan.symP_jordanBlock_blockCount`: exact
+      degree-`p` Symonds Jordan-block decomposition of `S^p(J_w)` (`1 ≤ w ≤ p` for all primes `p`
+      including `p = 2`, and `p^{N-1} ≤ w ≤ p^N` for all odd primes `p`).
+    * `OddPJordan.frobSub_invariant`, `OddPJordan.frob_kernel_gen_mem_range_pow`,
+      `OddPJordan.symP_mod_frob_jordanBlock_blockCount`,
+      `OddPJordan.symP_mod_frob_jordanBlock_le_prime`: invariance of the Frobenius submodule
+      `V^(1) ⊂ S^p(J_w)`, integral lifting of the top Frobenius-kernel generator
+      (`V^(1) ∩ ker ψ`), and exact Jordan-block multiplicities of `S^p(J_w) / V^(1)` (in particular
+      `S^p(J_w) / V^(1) ≡ J_{p + 1 - w} (mod I_p)` for `1 ≤ w ≤ p`).
+
+15. **Unconditional `(B_core)` Families and Extended Multi-Block `solve_thm69`**
+    (`OddPJordan/BCoreFamilies.lean`, proved from first principles by combining `SymPKoszul`,
+    `CommutingCC`, `LayerSplitting`, `VerPAndGreenRecurrence`, and `Theorem3And67`):
+    * `OddPJordan.bottomLayer_extMap_p_sub_one`: exact `c = p - 1` degree-`p` `P`-layer theorem
+      (`F_{c'}^P(Λ^p(J_w ⊠ J_{p - 1}^P)) = 0` for `1 ≤ c' ≤ p - 2` and
+      `F_{p - 1}^P(Λ^p(J_w ⊠ J_{p - 1}^P)) ≃ₗ[K] SymPModFrob K w p` intertwining `x`).
+    * `OddPJordan.extMap_tensor_jordanBlock_dual_equiv`: `(1 + D, x)`-equivariant exterior duality
+      `Λ^r(J_w ⊠ J_c^P) ≃ₗ[K] Λ^{w c - r}(J_w ⊠ J_c^P)`.
+    * `OddPJordan.hasParity_extMap_jordanBlock_of_layerSplit`: general `P`-layer parity criterion
+      for `Λ^n(J_{k p^i + r})`.
+    * `OddPJordan.bCore_deg3_all_d`: unconditional degree-3 `(B_core)` for **all** `d : ℕ` in
+      characteristic `3` (both even and odd `d`).
+    * `OddPJordan.hasParity_extMap_jordanBlock_of_degP_lt_two_sq`,
+      `OddPJordan.hasParity_extMap_jordanBlock_char3_lt_18`: full `P(d)` for all even `d < 18` at
+      `p = 3` (settling `d = 14, 16` and all `3^k e`).
+    * `OddPJordan.bCore_degP_of_split`, `OddPJordan.bCore_degP_sq_sub`,
+      `OddPJordan.bCore_degP_sq_add`: unconditional degree-`p` `(B_core)` for all odd primes `p` on
+      settled splits `k p + r`, `p^2 - w` (`w ≤ p`), and `p^2 + w` (`w < p`).
+    * `OddPJordan.hasParity_extMap_jordanBlock_level2_settled`,
+      `OddPJordan.hasParity_extMap_jordanBlock_sq_sub`,
+      `OddPJordan.hasParity_extMap_jordanBlock_sq_add`,
+      `OddPJordan.hasParity_extMap_jordanBlock_char7_24`: unconditional full `P(d)` for all settled
+      even blocks `d < 2 * p^2` (including `d = 12, 18, 22, 28` at `p = 5` and
+      `d = 16, 18, 24, 40, 44, 46, 52, 54` at `p = 7`).
+    * `OddPJordan.solve_thm69_extended`: unconditional multi-block `solve_thm69` (full parity `(B)`,
+      `n_1(Λ^odd L) = 0`, `2 ≤ n_1(Λ^ev L)`, and `S⁺ ≇ S⁻`) for every very even Lagrangian
+      `L = ⨁ J_{p^{k_i} e_i}` whose even base blocks `e_i` satisfy `IsSettledEvenBlock p e_i`.
+
 ## Explicitly Excluded and External-Theory Archive Results
 
 The following items from the investigation are intentionally excluded from formalization:
@@ -289,10 +342,13 @@ The following items from the investigation are intentionally excluded from forma
     `a7f8d69`, `results/half-spin-oddp-gauss-reduction.md` Thm. 4.1, `57de803`): reduction to
     Bryant–Johnson (2011) Thm. 4.8 (`ψ^n_Λ` periodicity), `φ(δ(V)) ≥ 0`, and the collapsed
     Adams criterion.
-  - **Symonds `S^r(J_m) ≅ Ω^{-r} Λ^r(J_{q - m})` reduction**
+  - **Symonds `S^r(J_m) ≅ Ω^{-r} Λ^r(J_{q - m})` for general `r ≠ p`**
     (`papers/oddp-parity-note/oddp-parity-note.md` §7 "Level 2, and every level", `a392de0`):
-    reduction to Symonds (2007) Cor. 3.11 + `(H)` (the exact `(ZMod p)[X]` Level-2 coefficient
-    equivalence IS formalized in `OddPJordan.parity_note_sec7_level2_equiv`).
+    reduction to Symonds (2007) Cor. 3.11 + `(H)` (the exact degree-`p` Symonds theorem
+    `symP_jordanBlock_blockCount` and Frobenius-quotient theorem
+    `symP_mod_frob_jordanBlock_blockCount` ARE formalized from first principles in §14, and the
+    exact `(ZMod p)[X]` Level-2 coefficient equivalence IS formalized in
+    `OddPJordan.parity_note_sec7_level2_equiv`).
   - **Complex `FPdim` / `σ` closed forms and `(C-Z)` root-of-unity reductions**
     (`results/half-spin-oddp-quiet-referee.md` §3 C1, C5 & §3.3, `4134ee2`;
     `results/half-spin-oddp-n1-extend-r2.md` Props. 1.1, 1.2, 2.3 & Lemma 2.4, `6347a20`;
@@ -303,13 +359,14 @@ The following items from the investigation are intentionally excluded from forma
     (`results/half-spin-oddp-adams-extend.md` Props. E1–E4, Lemma E5, `3bb4c16`;
     `results/half-spin-oddp-moves-check.md` §3 Prop. 3.1, `d2c434d`): depend on rational Adams
     operations in `A(G) ⊗ ℚ` and Bryant–Johnson (2010) Props. 2.1–2.2.
-  - **Rational `GL_c` / `SL_2` hook linkage & symmetric-power tilting**
+  - **Rational `GL_c` / `SL_2` hook linkage & general `S^r(J_c)` tilting**
     (`results/half-spin-oddp-hook-check.md` §3.1–§3.2, `84d4eac` / `a392de0`;
-    `results/half-spin-oddp-pairing-check.md` §2 Step 1 `SL_2`-tilting trace for `S^r(J_c)` and
-    `S^p(J_p)` permutation-orbit freeness, `cd55087` / `a392de0`): depend on rational `GL_c`
-    linkage / `SL_2` tilting character theory (Claim 1 for `c = 2`, Step 2 reduction, and Step 3
-    norm splitting ARE formalized in §13).
-* **Open global conjectures**: `P(d)` for general even `d ≥ 2p` with `p ∤ d`, full `(B_core)`,
+    `results/half-spin-oddp-pairing-check.md` §2 Step 1 `SL_2`-tilting trace for general `S^r(J_c)`,
+    `cd55087` / `a392de0`): depend on rational `GL_c` linkage / `SL_2` tilting character theory
+    (Claim 1 for `c = 2`, Step 2 reduction, and Step 3 norm splitting ARE formalized in §13, and
+    `S^k(J_{p^N})` orbit-freeness / degree-`p` splitting ARE formalized in §14).
+* **Open global conjectures**: `P(d)` for general even `d ≥ 2p` with `p ∤ d` outside
+  `IsSettledEvenBlock`, full `(B_core)` beyond degree `3` at `p = 3` and settled Level-2 families,
   full `(Λ-sdim)` / `(CC)` in degrees `p ≤ j ≤ cd - p`, `(C-Z)` / `Q4`, and `Δ_0 = χ` / `Δ_b = 0`.
 See `results/oddp-lean-fidelity-check.md` (`548c87f`) for the baseline fidelity audit.
 -/

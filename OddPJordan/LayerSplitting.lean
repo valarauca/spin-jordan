@@ -1002,8 +1002,8 @@ private lemma singleBlock_rad_extMap_isNegligible (p : ℕ) [Fact p.Prime] [Char
       rw [h0]
       exact isNegligible_zero _ _
 
-/-- Helper: `(extMap n (1 + D) - 1) ^ p = 0` from `D ^ p = 0`. -/
-private lemma extMap_one_add_sub_one_pow_prime (p : ℕ) [Fact p.Prime] [CharP K p]
+/-- `(extMap n (1 + D) - 1) ^ p = 0` from `D ^ p = 0`. -/
+lemma extMap_one_add_sub_one_pow_prime (p : ℕ) [Fact p.Prime] [CharP K p]
     {D : Module.End K M} (hD : D ^ p = 0) (n : ℕ) :
     (extMap n (1 + D) - 1) ^ p = 0 := by
   have h1D : (1 + D) ^ p = 1 := by
@@ -1105,8 +1105,8 @@ private lemma isNegligible_pi_of_blocks {ι : Type*} [Finite ι] [DecidableEq ι
       exact hinner_neg Finset.univ
   exact hsum_neg Finset.univ
 
-/-- Helper: `extMap n (1 + prodMap DM DN)` intertwines with `1 + tensorDiff` on `extProdEquiv`. -/
-private lemma extProdEquiv_diff [FiniteDimensional K M] [FiniteDimensional K N]
+/-- `extMap n (1 + prodMap DM DN)` intertwines with `1 + tensorDiff` on `extProdEquiv`. -/
+lemma extProdEquiv_diff [FiniteDimensional K M] [FiniteDimensional K N]
     (DM : Module.End K M) (DN : Module.End K N) (n : ℕ)
     (w : ∀ i : Fin (n + 1), (⋀[K]^i.1 M) ⊗[K] (⋀[K]^(n - i.1) N)) :
     (extMap n (1 + LinearMap.prodMap DM DN) - 1) (extProdEquiv K M N n w) =
@@ -3024,29 +3024,26 @@ theorem kgen_phi_corollaryC_general [FiniteDimensional K M] (p : ℕ) [Fact p.Pr
   rw [hconj0]
   exact sdimSP_extMap_pSplit p hD_p (commute_pow_sub_one u (p ^ i)) hu_unit n
 
-/-- **Corollary C (split formula for `J_{k*s + r}` and `Q3a ⇔ Q_r`)**
-(`results/half-spin-oddp-kgen-phi-extend.md` §4 Cor. C, `25a6757`). -/
-theorem kgen_phi_corollaryC (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
-    {i : ℕ} (hi : 1 ≤ i) {k r : ℕ} (hk1 : 1 ≤ k) (hkp : k ≤ p - 1)
-    (hr1 : 1 ≤ r) (hrs : r ≤ p ^ i) :
+/-- Explicit `P`-split equivalence for a Jordan block `J_{k*s + r}` (`s = p^i`, `1 ≤ k ≤ p - 1`,
+`r ≤ s`): `PSplitSpace p (J_m^s - 1) ≃ₗ[K] (J_{s - r} ⊠ J_k^P) × (J_r ⊠ J_{k + 1}^P)`
+intertwining both `pSplitDiff` and `pSplitOp`. -/
+theorem pSplit_jordanBlock_equiv (p : ℕ) [Fact p.Prime] [CharP K p]
+    {i k r : ℕ} (hk1 : 1 ≤ k) (hkp : k ≤ p - 1) (hrs : r ≤ p ^ i) :
     let s := p ^ i
-    sdimLambdaPoly p (jordanBlock K (k * s + r)) =
-      commutingCCPoly p (jordanBlock K (s - r)) k *
-        commutingCCPoly p (jordanBlock K r) (k + 1) := by
+    let m := k * s + r
+    ∃ eAll : PSplitSpace p (jordanBlock K m ^ s - 1) ≃ₗ[K]
+        (((Fin (s - r) → K) ⊗[K] (Fin k → K)) × ((Fin r → K) ⊗[K] (Fin (k + 1) → K))),
+      (∀ v, eAll (pSplitDiff p (jordanBlock K m ^ s - 1) v) =
+        LinearMap.prodMap (LinearMap.lTensor (Fin (s - r) → K) (shift K k))
+          (LinearMap.lTensor (Fin r → K) (shift K (k + 1))) (eAll v)) ∧
+      (∀ v, eAll (pSplitOp p (jordanBlock K m ^ s - 1) (jordanBlock K m)
+          (commute_pow_sub_one (jordanBlock K m) s) v) =
+        LinearMap.prodMap (LinearMap.rTensor (Fin k → K) (jordanBlock K (s - r)))
+          (LinearMap.rTensor (Fin (k + 1) → K) (jordanBlock K r)) (eAll v)) := by
   dsimp only
   have hp : Nat.Prime p := Fact.out
   set s := p ^ i with hs_def
-  have hs_pos : 0 < s := pow_pos hp.pos i
   set m := k * s + r with hm_def
-  have hm_le : m ≤ p * s := by
-    have : (k + 1) * s ≤ p * s := Nat.mul_le_mul_right s (by omega)
-    rw [add_mul, one_mul] at this; omega
-  have hu : (jordanBlock K m - 1) ^ (p * s) = 0 := by
-    rw [jordanBlock_sub_one, show p * s = m + (p * s - m) by omega, pow_add, shift_pow_self,
-      zero_mul]
-  rw [kgen_phi_corollaryC_general p hp_odd hi hu]
-  -- Identify `BottomLayer (J_m^s - 1) c` on `PSplitSpace`: `J_{s-r}` at `c = k`,
-  -- `J_r` at `c = k + 1`, and `0` at all other `c ∈ {1, …, p}`.
   have hlayer_len : ∀ c : Fin p,
       min s (m - c.1 * s) - min s (m - (c.1 + 1) * s) =
         if c.1 + 1 = k then s - r else if c.1 + 1 = k + 1 then r else 0 := fun c ↦ by
@@ -3083,7 +3080,6 @@ theorem kgen_phi_corollaryC (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p
             have : (k + 1) * s ≤ (c.1 + 1) * s := Nat.mul_le_mul_right s (by omega)
             rw [add_mul, one_mul] at this; omega
           rw [h1, h2, Nat.min_zero, Nat.sub_self]
-  -- Explicit isomorphism of `BottomLayer (J_m^s - 1) (c + 1)` with `Fin (L c) → K`.
   have hD_eq : jordanBlock K m ^ s - 1 = shift K m ^ s := by
     have h := sub_one_pow_prime_pow p (jordanBlock K m) i
     rw [jordanBlock_sub_one] at h; exact h.symm
@@ -3132,7 +3128,6 @@ theorem kgen_phi_corollaryC (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p
     · have ht' : ¬ t.1 + 1 < min s (m - (c.1 + 1 - 1) * s) - min s (m - (c.1 + 1) * s) := by omega
       simp only [finCongr_apply, Fin.val_cast, ht, ht', ↓reduceDIte]
   choose eLayer heLayer using hlayer_equiv
-  -- Build equivalence `PSplitSpace p (J_m^s - 1) ≃ₗ[K] (J_{s-r} ⊗ J_k) × (J_r ⊗ J_{k+1})`.
   let cK : Fin p := ⟨k - 1, by omega⟩
   let cK1 : Fin p := ⟨k, by omega⟩
   have hcK_eq : cK.1 + 1 = k := by dsimp [cK]; omega
@@ -3193,10 +3188,8 @@ theorem kgen_phi_corollaryC (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p
       LinearEquiv.funCongrLeft K K (finCongr hab.symm) (jordanBlock K a v) =
         jordanBlock K b (LinearEquiv.funCongrLeft K K (finCongr hab.symm) v) := by
     rintro a _ rfl v; rfl
-  have heAll_D : ∀ v, eAll (pSplitDiff p (jordanBlock K m ^ s - 1) v) =
-      LinearMap.prodMap (LinearMap.lTensor (Fin (s - r) → K) (shift K k))
-        (LinearMap.lTensor (Fin r → K) (shift K (k + 1))) (eAll v) := fun v ↦ by
-    refine Prod.ext ?_ ?_
+  refine ⟨eAll, fun v ↦ ?_, fun v ↦ ?_⟩
+  · refine Prod.ext ?_ ?_
     · change eK (LinearMap.lTensor _ (shift K (cK.1 + 1)) (v cK)) =
         LinearMap.lTensor _ (shift K k) (eK (v cK))
       induction v cK using TensorProduct.inductionOn with
@@ -3211,11 +3204,7 @@ theorem kgen_phi_corollaryC (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p
         simp only [eK1, LinearMap.lTensor_tmul, TensorProduct.congr_tmul, eK1_P,
           hfunCongr_shift hcK1_eq]
       | add a b ha hb => simp [map_add, ha, hb]
-  have heAll_x : ∀ v, eAll (pSplitOp p (jordanBlock K m ^ s - 1) (jordanBlock K m)
-      (commute_pow_sub_one (jordanBlock K m) s) v) =
-      LinearMap.prodMap (LinearMap.rTensor (Fin k → K) (jordanBlock K (s - r)))
-        (LinearMap.rTensor (Fin (k + 1) → K) (jordanBlock K r)) (eAll v) := fun v ↦ by
-    refine Prod.ext ?_ ?_
+  · refine Prod.ext ?_ ?_
     · change eK (LinearMap.rTensor _ (bottomLayerMap _ _ _ (cK.1 + 1)) (v cK)) =
         LinearMap.rTensor _ (jordanBlock K (s - r)) (eK (v cK))
       induction v cK using TensorProduct.inductionOn with
@@ -3233,6 +3222,28 @@ theorem kgen_phi_corollaryC (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p
         congr 1
         exact hfunCongr_jb (by simp [hcK1_eq]) _
       | add a b ha hb => simp [map_add, ha, hb]
+
+/-- **Corollary C (split formula for `J_{k*s + r}` and `Q3a ⇔ Q_r`)**
+(`results/half-spin-oddp-kgen-phi-extend.md` §4 Cor. C, `25a6757`). -/
+theorem kgen_phi_corollaryC (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
+    {i : ℕ} (hi : 1 ≤ i) {k r : ℕ} (hk1 : 1 ≤ k) (hkp : k ≤ p - 1)
+    (_hr1 : 1 ≤ r) (hrs : r ≤ p ^ i) :
+    let s := p ^ i
+    sdimLambdaPoly p (jordanBlock K (k * s + r)) =
+      commutingCCPoly p (jordanBlock K (s - r)) k *
+        commutingCCPoly p (jordanBlock K r) (k + 1) := by
+  dsimp only
+  have hp : Nat.Prime p := Fact.out
+  set s := p ^ i with hs_def
+  set m := k * s + r with hm_def
+  have hm_le : m ≤ p * s := by
+    have : (k + 1) * s ≤ p * s := Nat.mul_le_mul_right s (by omega)
+    rw [add_mul, one_mul] at this; omega
+  have hu : (jordanBlock K m - 1) ^ (p * s) = 0 := by
+    rw [jordanBlock_sub_one, show p * s = m + (p * s - m) by omega, pow_add, shift_pow_self,
+      zero_mul]
+  rw [kgen_phi_corollaryC_general p hp_odd hi hu]
+  obtain ⟨eAll, heAll_D, heAll_x⟩ := pSplit_jordanBlock_equiv (K := K) p hk1 hkp hrs
   have hD_k : (LinearMap.lTensor (Fin (s - r) → K) (shift K k)) ^ p = 0 := by
     have hlpow : ∀ t, (LinearMap.lTensor (Fin (s - r) → K) (shift K k)) ^ t =
         LinearMap.lTensor (Fin (s - r) → K) (shift K k ^ t) := fun t ↦ by

@@ -17,8 +17,10 @@ public import OddPJordan.CommutingCC
 public import OddPJordan.NormalForm
 public import OddPJordan.ExtContraction
 public import OddPJordan.DegreePStrand
+public import OddPJordan.SymPKoszul
 public import OddPJordan.HookCheck
 public import OddPJordan.CharZeroAndConnecting
+public import OddPJordan.BCoreFamilies
 public import OddPJordan.Statements
 public import OddPJordan.Sanity
 

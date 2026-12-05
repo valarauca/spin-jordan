@@ -619,7 +619,7 @@ private lemma strandWedgeE_anticomm (d b : ℕ) (i j : Fin d) (ω : ⋀[K]^b (Fi
     simp
   exact LinearMap.congr_fun hlin ω
 
-private lemma polyAct_linForm {d : ℕ} (u : Module.End K (Fin d → K)) (v : Fin d → K) :
+lemma polyAct_linForm {d : ℕ} (u : Module.End K (Fin d → K)) (v : Fin d → K) :
     polyAct K u (linForm K d v).1 = (linForm K d (u v)).1 := by
   have hv : v = ∑ i : Fin d, v i • Pi.single i 1 := by
     funext k; simp [Finset.sum_apply, Pi.single_apply]
@@ -1346,11 +1346,11 @@ theorem strandT_sq (p d b : ℕ) [Fact p.Prime] [CharP K p] (hbp : b < p) :
     rw [hkk, map_zero, map_zero, neg_zero]
 
 /-- Monomial basis of `PolyDeg K d n`. -/
-private noncomputable def polyDegBasis (d n : ℕ) :
+noncomputable def polyDegBasis (d n : ℕ) :
     Basis {α : Fin d → Fin (n + 1) // ∑ i : Fin d, (α i).1 = n} K (PolyDeg K d n) :=
   (Pi.basisFun K _).map (polyDegEquivFun K d n).symm
 
-private lemma polyDegBasis_val (d n : ℕ)
+lemma polyDegBasis_val (d n : ℕ)
     (α : {α : Fin d → Fin (n + 1) // ∑ i : Fin d, (α i).1 = n}) :
     (polyDegBasis K d n α).1 =
       MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm fun i ↦ (α.1 i).1) (1 : K) := by
@@ -1406,23 +1406,23 @@ private lemma strandMultiDeg_supp_nonempty {p d b : ℕ} (hp : 1 ≤ p) (hbp : b
   have hsum := sum_strandMultiDeg hbp α S
   simp [h0] at hsum; omega
 
-private lemma powersetCard_card {d k : ℕ} (S : Set.powersetCard (Fin d) k) : S.1.card = k := S.2
+lemma powersetCard_card {d k : ℕ} (S : Set.powersetCard (Fin d) k) : S.1.card = k := S.2
 
-private lemma orderEmb_mem {d k : ℕ} (S : Set.powersetCard (Fin d) k) (t : Fin k) :
+lemma orderEmb_mem {d k : ℕ} (S : Set.powersetCard (Fin d) k) (t : Fin k) :
     Set.powersetCard.ofFinEmbEquiv.symm S t ∈ S.1 := by
   rw [Set.powersetCard.ofFinEmbEquiv_symm_apply]
   exact Finset.orderEmbOfFin_mem S.1 (powersetCard_card S) t
 
-private lemma exists_orderEmbOfFin_eq {d k : ℕ} (S : Set.powersetCard (Fin d) k) {x : Fin d}
+lemma exists_orderEmbOfFin_eq {d k : ℕ} (S : Set.powersetCard (Fin d) k) {x : Fin d}
     (hx : x ∈ S.1) : ∃ t : Fin k, Set.powersetCard.ofFinEmbEquiv.symm S t = x :=
   (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem S x).mpr hx
 
-private def powersetErase {d b : ℕ} (S : Set.powersetCard (Fin d) (b + 1)) {x : Fin d}
+def powersetErase {d b : ℕ} (S : Set.powersetCard (Fin d) (b + 1)) {x : Fin d}
     (hx : x ∈ S.1) : Set.powersetCard (Fin d) b :=
   ⟨S.1.erase x, show (S.1.erase x).card = b by
     rw [Finset.card_erase_of_mem hx, powersetCard_card S]; omega⟩
 
-private def powersetInsert {d b : ℕ} (S : Set.powersetCard (Fin d) b) {x : Fin d}
+def powersetInsert {d b : ℕ} (S : Set.powersetCard (Fin d) b) {x : Fin d}
     (hx : x ∉ S.1) : Set.powersetCard (Fin d) (b + 1) :=
   ⟨insert x S.1, show (insert x S.1).card = b + 1 by
     rw [Finset.card_insert_of_notMem hx, powersetCard_card S]⟩
@@ -1480,7 +1480,7 @@ private lemma strandMultiDeg_addOne_erase {p d b : ℕ} (hbp : b < p)
   · subst hi; simp [hx]
   · simp [hi]
 
-private lemma extBasis_erase_eq {d b : ℕ} (S : Set.powersetCard (Fin d) (b + 1))
+lemma extBasis_erase_eq {d b : ℕ} (S : Set.powersetCard (Fin d) (b + 1))
     (t : Fin (b + 1)) :
     let eS := Set.powersetCard.ofFinEmbEquiv.symm S
     have hmem : eS t ∈ S.1 := orderEmb_mem S t
@@ -5306,7 +5306,7 @@ theorem pairing_check_c_lt_p_reduction (p : ℕ) [Fact p.Prime] (hp_odd : Odd p)
   rw [hsum_mid]
   ring
 
-private lemma polyAct_mul {d : ℕ} (v w : Module.End K (Fin d → K)) (g : MvPolynomial (Fin d) K) :
+lemma polyAct_mul {d : ℕ} (v w : Module.End K (Fin d → K)) (g : MvPolynomial (Fin d) K) :
     polyAct K (v * w) g = polyAct K v (polyAct K w g) := by
   have hcomp : polyAct K (v * w) = (polyAct K v).comp (polyAct K w) := by
     apply MvPolynomial.algHom_ext; intro i
@@ -5325,7 +5325,7 @@ private lemma polyAct_mul {d : ℕ} (v w : Module.End K (Fin d → K)) (g : MvPo
     refine Finset.sum_congr rfl fun j _ ↦ by rw [smul_smul]
   exact AlgHom.congr_fun hcomp g
 
-private lemma polyAct_one {d : ℕ} (g : MvPolynomial (Fin d) K) :
+lemma polyAct_one {d : ℕ} (g : MvPolynomial (Fin d) K) :
     polyAct K (1 : Module.End K (Fin d → K)) g = g := by
   have hid : polyAct K (1 : Module.End K (Fin d → K)) = AlgHom.id K _ := by
     apply MvPolynomial.algHom_ext; intro i
@@ -5336,7 +5336,7 @@ private lemma polyAct_one {d : ℕ} (g : MvPolynomial (Fin d) K) :
     · intro h; exact (h (Finset.mem_univ i)).elim
   exact AlgHom.congr_fun hid g
 
-private lemma polyDegAct_pow {d : ℕ} (u : Module.End K (Fin d → K)) (n k : ℕ) :
+lemma polyDegAct_pow {d : ℕ} (u : Module.End K (Fin d → K)) (n k : ℕ) :
     (polyDegAct K u n) ^ k = polyDegAct K (u ^ k) n := by
   induction k with
   | zero =>
@@ -5349,7 +5349,7 @@ private lemma polyDegAct_pow {d : ℕ} (u : Module.End K (Fin d → K)) (n k : �
     change polyAct K u (polyAct K (u ^ k) f.1) = polyAct K (u * u ^ k) f.1
     exact (polyAct_mul K u (u ^ k) f.1).symm
 
-private lemma isUnipotent_polyDegAct (p : ℕ) [Fact p.Prime] [CharP K p] {d : ℕ}
+lemma isUnipotent_polyDegAct (p : ℕ) [Fact p.Prime] [CharP K p] {d : ℕ}
     {u : Module.End K (Fin d → K)} (hu : IsUnipotent u) (n : ℕ) :
     IsUnipotent (polyDegAct K u n) := by
   obtain ⟨e, he⟩ := (isUnipotent_iff_exists_pow_prime_pow_eq_one p u).mp hu
@@ -5574,7 +5574,8 @@ theorem pairing_check_symP_norm_splitting (p : ℕ) [Fact p.Prime] [CharP K p]
       (isUnipotent_restrict hp_unip hF'_inv), hspan_eq_one, sdim_one, hspan_dim, Nat.cast_one]
   exact ⟨hF'_inv, N, hN_inv, hN_coeff, hcompl, hsdim_eq⟩
 
-private noncomputable def purePSubmodule (p d : ℕ) : Submodule K (PolyDeg K d p) :=
+/-- The Frobenius submodule `V^(1) ⊂ S^p(V)` spanned by `{X_j ^ p : j : Fin d}`. -/
+noncomputable def purePSubmodule (p d : ℕ) : Submodule K (PolyDeg K d p) :=
   Submodule.span K (Set.range fun j : Fin d ↦
     (⟨MvPolynomial.X j ^ p, (MvPolynomial.mem_homogeneousSubmodule _ _).mpr
       (by simpa using (MvPolynomial.isHomogeneous_X K j).pow p)⟩ : PolyDeg K d p))

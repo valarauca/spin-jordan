@@ -173,8 +173,11 @@ library target.
 #print axioms OddPJordan.sdimSP_outerTensor
 #print axioms OddPJordan.sdimSPPoly_prodMap
 #print axioms OddPJordan.kgen_phi_corollaryC_general
+#print axioms OddPJordan.pSplit_jordanBlock_equiv
 #print axioms OddPJordan.kgen_phi_corollaryC
 #print axioms OddPJordan.kgen_phi_corollaryC_Q3a
+#print axioms OddPJordan.blockCount_bottomLayerMap_baseChange
+#print axioms OddPJordan.blockCount_bottomLayer_extMap_jordanBlock_prime
 #print axioms OddPJordan.kgen_phi_factcheck_sec31_CC_c_eq_p
 #print axioms OddPJordan.sdimLambdaPoly_palindromic
 #print axioms OddPJordan.ar_referee_sec34_CC_low_high
@@ -220,7 +223,35 @@ library target.
 #print axioms OddPJordan.n1_contra_prop81_connecting_map
 #print axioms OddPJordan.n1_extend_r2_lemma32_exp_action
 
--- 14. Non-vacuity / sanity witnesses
+-- 14. Exact degree-p symmetric powers, Koszul resolution, and Frobenius quotient
+#print axioms OddPJordan.koszulSub_exact
+#print axioms OddPJordan.polyDeg_jordanBlock_prime_pow_free
+#print axioms OddPJordan.polyDeg_jordanBlock_prime_pow_deg_p
+#print axioms OddPJordan.bottomLayer_heller_equiv
+#print axioms OddPJordan.symP_jordanBlock_le_prime
+#print axioms OddPJordan.symP_jordanBlock_blockCount
+#print axioms OddPJordan.frobSub_invariant
+#print axioms OddPJordan.frob_kernel_gen_mem_range_pow
+#print axioms OddPJordan.symP_mod_frob_jordanBlock_blockCount
+#print axioms OddPJordan.symP_mod_frob_jordanBlock_le_prime
+
+-- 15. Unconditional (B_core) families and extended multi-block solve_thm69
+#print axioms OddPJordan.bottomLayer_extMap_p_sub_one
+#print axioms OddPJordan.extMap_tensor_jordanBlock_dual_equiv
+#print axioms OddPJordan.hasParity_extMap_jordanBlock_of_layerSplit
+#print axioms OddPJordan.bCore_deg3_all_d
+#print axioms OddPJordan.hasParity_extMap_jordanBlock_of_degP_lt_two_sq
+#print axioms OddPJordan.hasParity_extMap_jordanBlock_char3_lt_18
+#print axioms OddPJordan.bCore_degP_of_split
+#print axioms OddPJordan.bCore_degP_sq_sub
+#print axioms OddPJordan.bCore_degP_sq_add
+#print axioms OddPJordan.hasParity_extMap_jordanBlock_level2_settled
+#print axioms OddPJordan.hasParity_extMap_jordanBlock_sq_sub
+#print axioms OddPJordan.hasParity_extMap_jordanBlock_sq_add
+#print axioms OddPJordan.hasParity_extMap_jordanBlock_char7_24
+#print axioms OddPJordan.solve_thm69_extended
+
+-- 16. Non-vacuity / sanity witnesses
 #print axioms OddPJordan.Sanity.sanity_layerFunctors
 #print axioms OddPJordan.Sanity.sanity_K2
 #print axioms OddPJordan.Sanity.sanity_K1_and_theorem1
@@ -231,3 +262,4 @@ library target.
 #print axioms OddPJordan.Sanity.sanity_verP_and_theorems367
 #print axioms OddPJordan.Sanity.sanity_kgen_normalForm_strand
 #print axioms OddPJordan.Sanity.sanity_normalForm_lefschetz_strand
+#print axioms OddPJordan.Sanity.sanity_symPKoszul_and_bCoreFamilies
