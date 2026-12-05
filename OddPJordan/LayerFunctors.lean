@@ -2179,4 +2179,299 @@ theorem inIp_iff_deltaLayer_free (p : ℕ) [Fact p.Prime] [CharP K p] [FiniteDim
 
 end DeltaAdicLayers
 
+/-! ### 8. Shared Linear-Algebra, Unipotence, and Zero-Differential Layer Utilities -/
+
+section SharedUtilities
+
+variable {K M N : Type*} [Field K]
+variable [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+
+/-- Conjugating `(f - 1) ^ k` along a linear equivalence. -/
+lemma pow_sub_one_conj (e : M ≃ₗ[K] N) {f : Module.End K M} {g : Module.End K N}
+    (he : ∀ x, e (f x) = g (e x)) :
+    ∀ (k : ℕ) (x : M), e (((f - 1) ^ k) x) = ((g - 1) ^ k) (e x) := by
+  intro k
+  induction k with
+  | zero => intro x; rfl
+  | succ k ih =>
+    intro x
+    rw [pow_succ' (f - 1), pow_succ' (g - 1), Module.End.mul_apply, Module.End.mul_apply]
+    simp only [LinearMap.sub_apply, Module.End.one_apply, map_sub, he, ih]
+
+/-- Unipotence transfers backwards along a linear equivalence. -/
+lemma isUnipotent_of_conj (e : M ≃ₗ[K] N) {f : Module.End K M} {g : Module.End K N}
+    (he : ∀ x, e (f x) = g (e x)) (hg : IsUnipotent g) : IsUnipotent f := by
+  obtain ⟨k, hk⟩ := hg
+  refine ⟨k, ?_⟩
+  apply LinearMap.ext; intro x
+  apply e.injective
+  rw [pow_sub_one_conj e he k x, hk, LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
+
+/-- Every unipotent endomorphism is a unit (explicit geometric-series inverse). -/
+lemma isUnit_of_isUnipotent {f : Module.End K M} (hf : IsUnipotent f) : IsUnit f := by
+  rcases hf with ⟨k, hk⟩
+  let g : Module.End K M := ∑ t ∈ Finset.range k, (-(f - 1)) ^ t
+  have hneg : (-(f - 1)) ^ k = 0 := by rw [neg_pow, hk, mul_zero]
+  have hgl : g * f = 1 := by
+    have h := geom_sum_mul (-(f - 1)) k
+    rw [hneg, zero_sub] at h
+    have h1 : g * f = -(g * (-(f - 1) - 1)) := by
+      rw [← mul_neg]; congr 1; abel
+    rw [h1, h, neg_neg]
+  have hgr : f * g = 1 := by
+    have h := mul_geom_sum (-(f - 1)) k
+    rw [hneg, zero_sub] at h
+    have h1 : f * g = -((-(f - 1) - 1) * g) := by
+      rw [← neg_mul]; congr 1; abel
+    rw [h1, h, neg_neg]
+  exact ⟨⟨f, g, hgr, hgl⟩, rfl⟩
+
+/-- The inverse of a unipotent linear automorphism is unipotent. -/
+lemma isUnipotent_inv (gE : M ≃ₗ[K] M) (hg : IsUnipotent gE.toLinearMap) :
+    IsUnipotent gE.symm.toLinearMap := by
+  obtain ⟨r, hr⟩ := hg
+  refine ⟨r, ?_⟩
+  have hsub : gE.symm.toLinearMap - 1 = (-gE.symm.toLinearMap) * (gE.toLinearMap - 1) := by
+    apply LinearMap.ext; intro x
+    simp only [LinearMap.sub_apply, Module.End.one_apply, Module.End.mul_apply,
+      LinearMap.neg_apply, LinearEquiv.coe_coe]
+    rw [map_sub, gE.symm_apply_apply]
+    abel
+  have hcomm : Commute (-gE.symm.toLinearMap) (gE.toLinearMap - 1) := by
+    apply LinearMap.ext; intro x
+    simp only [Module.End.mul_apply, LinearMap.neg_apply, LinearMap.sub_apply,
+      Module.End.one_apply, LinearEquiv.coe_coe, map_sub, map_neg]
+    rw [gE.symm_apply_apply, gE.apply_symm_apply]
+    abel
+  rw [hsub, hcomm.mul_pow, hr, mul_zero]
+
+/-- `(jordanBlock K m - 1) ^ p = 0` whenever `m ≤ p`. -/
+lemma jordanBlock_sub_one_pow_eq_zero {m p : ℕ} (hmp : m ≤ p) :
+    (jordanBlock K m - 1) ^ p = 0 := by
+  rw [jordanBlock_sub_one]
+  exact shift_pow_eq_zero_of_le K hmp
+
+/-- Powers of `LinearMap.prodMap` act componentwise. -/
+lemma prodMap_pow_eq (f : Module.End K M) (g : Module.End K N) (k : ℕ) :
+    LinearMap.prodMap f g ^ k = LinearMap.prodMap (f ^ k) (g ^ k) := by
+  induction k with
+  | zero => apply LinearMap.ext; rintro ⟨x, y⟩; rfl
+  | succ k ih =>
+    apply LinearMap.ext; rintro ⟨x, y⟩
+    rw [pow_succ', pow_succ', pow_succ', Module.End.mul_apply, ih]
+    rfl
+
+/-- `(LinearMap.prodMap f g - 1) ^ k = 0` when `(f - 1) ^ k = 0` and `(g - 1) ^ k = 0`. -/
+lemma prodMap_sub_one_pow_eq_zero {f : Module.End K M} {g : Module.End K N} (k : ℕ)
+    (hf : (f - 1) ^ k = 0) (hg : (g - 1) ^ k = 0) :
+    (LinearMap.prodMap f g - 1) ^ k = 0 := by
+  have hsub : LinearMap.prodMap f g - 1 = LinearMap.prodMap (f - 1) (g - 1) := by
+    apply LinearMap.ext; rintro ⟨x, y⟩; simp
+  rw [hsub, prodMap_pow_eq, hf, hg]
+  apply LinearMap.ext; rintro ⟨x, y⟩; simp
+
+/-- Jordan block counts add over complementary `f`-invariant submodules. -/
+lemma blockCount_add_of_isCompl [FiniteDimensional K M]
+    {f : Module.End K M} {W₁ W₂ : Submodule K M} (hc : IsCompl W₁ W₂)
+    (h1 : W₁.map f ≤ W₁) (h2 : W₂.map f ≤ W₂) (d : ℕ) :
+    blockCount f d =
+      blockCount (f.restrict (fun x hx ↦ h1 ⟨x, hx, rfl⟩)) d +
+      blockCount (f.restrict (fun x hx ↦ h2 ⟨x, hx, rfl⟩)) d := by
+  let e : (W₁ × W₂) ≃ₗ[K] M := Submodule.prodEquivOfIsCompl W₁ W₂ hc
+  let f1 := f.restrict (fun x hx ↦ h1 ⟨x, hx, rfl⟩)
+  let f2 := f.restrict (fun x hx ↦ h2 ⟨x, hx, rfl⟩)
+  have hconj : ∀ p : W₁ × W₂, e (LinearMap.prodMap f1 f2 p) = f (e p) := fun p ↦ by
+    simp [e, f1, f2, Submodule.coe_prodEquivOfIsCompl']
+  rw [← blockCount_conj' (LinearMap.prodMap f1 f2) f e hconj d]
+  exact blockCount_prodMap f1 f2 d
+
+/-- An invertible endomorphism and its inverse have identical Jordan block counts. -/
+lemma blockCount_inv_eq [FiniteDimensional K M] (gE : M ≃ₗ[K] M) (m : ℕ) :
+    blockCount gE.symm.toLinearMap m = blockCount gE.toLinearMap m := by
+  have hrank : ∀ r, rankSeq gE.symm.toLinearMap r = rankSeq gE.toLinearMap r := fun r ↦ by
+    rw [rankSeq, rankSeq]
+    have hsub : gE.symm.toLinearMap - 1 = (-gE.symm.toLinearMap) * (gE.toLinearMap - 1) := by
+      apply LinearMap.ext; intro x
+      simp only [LinearMap.sub_apply, Module.End.one_apply, Module.End.mul_apply,
+        LinearMap.neg_apply, LinearEquiv.coe_coe]
+      rw [map_sub, gE.symm_apply_apply]
+      abel
+    have hcomm : Commute (-gE.symm.toLinearMap) (gE.toLinearMap - 1) := by
+      apply LinearMap.ext; intro x
+      simp only [Module.End.mul_apply, LinearMap.neg_apply, LinearMap.sub_apply,
+        Module.End.one_apply, LinearEquiv.coe_coe, map_sub, map_neg]
+      rw [gE.symm_apply_apply, gE.apply_symm_apply]
+      abel
+    rw [hsub, hcomm.mul_pow]
+    have hbij : Function.Bijective ((-gE.symm.toLinearMap) ^ r) := by
+      induction r with
+      | zero => exact Function.bijective_id
+      | succ r ih =>
+        rw [pow_succ']
+        have hneg : Function.Bijective (-gE.symm.toLinearMap) := by
+          have : ⇑(-gE.symm.toLinearMap) = (fun x ↦ -x) ∘ ⇑gE.symm := rfl
+          rw [this]
+          exact neg_involutive.bijective.comp gE.symm.bijective
+        exact hneg.comp ih
+    let eu : M ≃ₗ[K] M := LinearEquiv.ofBijective ((-gE.symm.toLinearMap) ^ r) hbij
+    have hrange : LinearMap.range (((-gE.symm.toLinearMap) ^ r) * (gE.toLinearMap - 1) ^ r) =
+        (LinearMap.range ((gE.toLinearMap - 1) ^ r)).map eu.toLinearMap := by
+      ext v
+      simp only [LinearMap.mem_range, Module.End.mul_apply, Submodule.mem_map,
+        LinearEquiv.coe_coe, eu, LinearEquiv.ofBijective_apply]
+      constructor
+      · rintro ⟨x, rfl⟩; exact ⟨((gE.toLinearMap - 1) ^ r) x, ⟨x, rfl⟩, rfl⟩
+      · rintro ⟨_, ⟨x, rfl⟩, rfl⟩; exact ⟨x, rfl⟩
+    rw [hrange, LinearEquiv.finrank_map_eq]
+  simp only [blockCount, hrank]
+
+/-- The contragredient `(g⁻¹)*` of an invertible endomorphism has the same Jordan block counts
+as `g`. -/
+lemma blockCount_dual_inv_eq [FiniteDimensional K M] (gE : M ≃ₗ[K] M) (m : ℕ) :
+    blockCount (Module.Dual.transpose (R := K) gE.symm.toLinearMap) m =
+      blockCount gE.toLinearMap m := by
+  rw [← blockCount_inv_eq gE m]
+  exact blockCount_dualMap gE.symm.toLinearMap m
+
+/-- Any unipotent endomorphism on a space of `finrank ≤ 1` equals `1`. -/
+lemma eq_one_of_isUnipotent_of_finrank_le_one [FiniteDimensional K M]
+    {u : Module.End K M} (hu : IsUnipotent u) (hdim : finrank K M ≤ 1) : u = 1 := by
+  by_cases h0 : finrank K M = 0
+  · have : Subsingleton M := Module.finrank_zero_iff.mp h0
+    apply LinearMap.ext; intro x; exact Subsingleton.elim _ _
+  · have h1 : finrank K M = 1 := by omega
+    have hsum : blockCount u 1 = 1 := by
+      have hbc := finrank_eq_sum_blockCount_of_isUnipotent hu
+      rw [h1] at hbc
+      have hIcc : Finset.Icc 1 1 = {1} := by decide
+      rw [hIcc, Finset.sum_singleton, one_mul] at hbc
+      exact hbc.symm
+    have hker : finrank K (LinearMap.ker (u - 1)) = 1 := by
+      have hbl := finrank_bottomLayer_eq_blockCount u le_rfl
+      have hle : finrank K (LinearMap.ker (u - 1)) ≤ 1 := by
+        rw [← h1]; exact Submodule.finrank_le _
+      have hge : 1 ≤ finrank K (LinearMap.ker (u - 1)) := by
+        have h1' : finrank K (BottomLayer (u - 1) 1) = 1 := by rw [hbl, hsum]
+        have hq : finrank K (BottomLayer (u - 1) 1) ≤ finrank K (layerNum (u - 1) 1) :=
+          Submodule.finrank_quotient_le _
+        have hln : layerNum (u - 1) 1 ≤ LinearMap.ker (u - 1) := fun _ hx ↦ hx.1
+        have h2 := Submodule.finrank_mono hln
+        omega
+      omega
+    have htop : LinearMap.ker (u - 1) = ⊤ :=
+      Submodule.eq_top_of_finrank_eq (by rw [hker, h1])
+    apply LinearMap.ext; intro x
+    have hx : x ∈ LinearMap.ker (u - 1) := htop ▸ Submodule.mem_top
+    exact sub_eq_zero.mp (LinearMap.mem_ker.mp hx)
+
+/-- `sdim p f = 0` on any subsingleton module. -/
+lemma sdim_eq_zero_of_subsingleton [FiniteDimensional K M] (hsub : Subsingleton M)
+    (p : ℕ) (f : Module.End K M) : sdim p f = 0 := by
+  rw [sdim, (Module.finrank_zero_iff (R := K) (M := M)).mpr hsub]
+  simp
+
+/-- Canonical equivalence `BottomLayer (0 : End K M) 1 ≃ₗ[K] M`. -/
+def bottomLayerZeroOneEquiv : BottomLayer (0 : Module.End K M) 1 ≃ₗ[K] M :=
+  have hnum : layerNum (0 : Module.End K M) 1 = ⊤ := by
+    dsimp [layerNum]
+    rw [LinearMap.ker_zero, pow_zero]
+    change ⊤ ⊓ LinearMap.range (LinearMap.id : M →ₗ[K] M) = ⊤
+    rw [LinearMap.range_id, top_inf_eq]
+  have hden : layerDen (0 : Module.End K M) 1 = ⊥ := by
+    ext v
+    change v.1 ∈ LinearMap.ker (0 : Module.End K M) ⊓ LinearMap.range (0 ^ 1) ↔ v = 0
+    rw [pow_one, LinearMap.range_zero, inf_bot_eq, Submodule.mem_bot, ← Submodule.coe_eq_zero]
+  (Submodule.quotEquivOfEq _ _ hden).trans
+    ((Submodule.quotEquivOfEqBot _ rfl).trans
+      ((LinearEquiv.ofEq _ _ hnum).trans Submodule.topEquiv))
+
+/-- `bottomLayerZeroOneEquiv` intertwines `bottomLayerMap 0 f _ 1` with `f`. -/
+lemma bottomLayerZeroOneEquiv_map (f : Module.End K M) (hcomm : Commute (0 : Module.End K M) f)
+    (z : BottomLayer (0 : Module.End K M) 1) :
+    bottomLayerZeroOneEquiv (bottomLayerMap (0 : Module.End K M) f hcomm 1 z) =
+      f (bottomLayerZeroOneEquiv z) := by
+  induction z using Submodule.Quotient.induction_on with
+  | H v => rfl
+
+/-- All higher layers `BottomLayer 0 k` (`2 ≤ k`) vanish. -/
+lemma blockCount_bottomLayerMap_zero_of_two_le (f : Module.End K M)
+    (hcomm : Commute (0 : Module.End K M) f) {k : ℕ} (hk2 : 2 ≤ k) (d : ℕ) :
+    blockCount (bottomLayerMap (0 : Module.End K M) f hcomm k) d = 0 := by
+  have hnum : layerNum (0 : Module.End K M) k = ⊥ := by
+    dsimp [layerNum]
+    rw [zero_pow (by omega : k - 1 ≠ 0), LinearMap.range_zero, inf_bot_eq]
+  have : Subsingleton (BottomLayer (0 : Module.End K M) k) := by
+    refine ⟨fun x y ↦ ?_⟩
+    induction x using Submodule.Quotient.induction_on with
+    | H v =>
+      induction y using Submodule.Quotient.induction_on with
+      | H w =>
+        have hv : v = 0 := Subtype.ext (by simpa [hnum] using v.2)
+        have hw : w = 0 := Subtype.ext (by simpa [hnum] using w.2)
+        rw [hv, hw]
+  exact blockCount_of_subsingleton _ d
+
+/-- If `(ι, π)` is a `(D, x)`-equivariant retraction (`π ∘ ι = id`), then every `BottomLayer`
+Jordan block count of `M` is bounded above by that of `N`. -/
+lemma blockCount_bottomLayerMap_of_retract [FiniteDimensional K M] [FiniteDimensional K N]
+    {DM xM : Module.End K M} {DN xN : Module.End K N}
+    (hM : Commute DM xM) (hN : Commute DN xN)
+    (ι : M →ₗ[K] N) (π : N →ₗ[K] M) (hπι : π.comp ι = LinearMap.id)
+    (hιD : ∀ v, ι (DM v) = DN (ι v)) (hπD : ∀ w, π (DN w) = DM (π w))
+    (hιx : ∀ v, ι (xM v) = xN (ι v)) (hπx : ∀ w, π (xN w) = xM (π w))
+    (c' d : ℕ) :
+    blockCount (bottomLayerMap DM xM hM c') d ≤ blockCount (bottomLayerMap DN xN hN c') d := by
+  let ιL : BottomLayer DM c' →ₗ[K] BottomLayer DN c' := bottomLayerHom DM DN ι hιD c'
+  let πL : BottomLayer DN c' →ₗ[K] BottomLayer DM c' := bottomLayerHom DN DM π hπD c'
+  have hπιL : πL.comp ιL = LinearMap.id := by
+    apply LinearMap.ext; intro z
+    rcases Submodule.Quotient.mk_surjective _ z with ⟨⟨v, hv⟩, rfl⟩
+    simp only [LinearMap.comp_apply, LinearMap.id_apply, ιL, πL, bottomLayerHom_mkQ]
+    congr 1; apply Subtype.ext
+    exact LinearMap.congr_fun hπι v
+  have hιL_x : ∀ z, ιL (bottomLayerMap DM xM hM c' z) = bottomLayerMap DN xN hN c' (ιL z) := by
+    intro z
+    rcases Submodule.Quotient.mk_surjective _ z with ⟨⟨v, hv⟩, rfl⟩
+    simp only [ιL, bottomLayerHom_mkQ, bottomLayerMap_mkQ]
+    congr 1; exact Subtype.ext (hιx v)
+  have hπL_x : ∀ w, πL (bottomLayerMap DN xN hN c' w) = bottomLayerMap DM xM hM c' (πL w) := by
+    intro w
+    rcases Submodule.Quotient.mk_surjective _ w with ⟨⟨v, hv⟩, rfl⟩
+    simp only [πL, bottomLayerHom_mkQ, bottomLayerMap_mkQ]
+    congr 1; exact Subtype.ext (hπx v)
+  let Kker := LinearMap.ker πL
+  have hker_inv : ∀ w ∈ Kker, bottomLayerMap DN xN hN c' w ∈ Kker := fun w hw ↦ by
+    rw [LinearMap.mem_ker] at hw ⊢
+    rw [hπL_x, hw, map_zero]
+  let fKer : Module.End K Kker := (bottomLayerMap DN xN hN c').restrict hker_inv
+  have hπιL_app : ∀ z, πL (ιL z) = z := fun z ↦ LinearMap.congr_fun hπιL z
+  let eSplit : (BottomLayer DM c' × Kker) ≃ₗ[K] BottomLayer DN c' :=
+    LinearEquiv.ofBijective (ιL.coprod Kker.subtype)
+      ⟨fun ⟨z₁, k₁⟩ ⟨z₂, k₂⟩ hab ↦ by
+          change ιL z₁ + k₁.1 = ιL z₂ + k₂.1 at hab
+          have hz : z₁ = z₂ := by
+            have h := congrArg πL hab
+            rw [map_add, map_add, hπιL_app, hπιL_app, LinearMap.mem_ker.mp k₁.2,
+              LinearMap.mem_ker.mp k₂.2, add_zero, add_zero] at h
+            exact h
+          subst hz
+          exact Prod.ext rfl (Subtype.ext (add_left_cancel hab)),
+        fun w ↦ by
+          have hk : w - ιL (πL w) ∈ Kker := by
+            rw [LinearMap.mem_ker, map_sub, hπιL_app, sub_self]
+          exact ⟨(πL w, ⟨w - ιL (πL w), hk⟩), by
+            change ιL (πL w) + (w - ιL (πL w)) = w; abel⟩⟩
+  have heSplit_x : ∀ p0 : BottomLayer DM c' × Kker,
+      eSplit (LinearMap.prodMap (bottomLayerMap DM xM hM c') fKer p0) =
+        bottomLayerMap DN xN hN c' (eSplit p0) := by
+    rintro ⟨z, ⟨k, hk⟩⟩
+    change ιL (bottomLayerMap DM xM hM c' z) + bottomLayerMap DN xN hN c' k =
+      bottomLayerMap DN xN hN c' (ιL z + k)
+    rw [map_add, hιL_x]
+  have hbc := blockCount_conj' _ _ eSplit heSplit_x d
+  rw [blockCount_prodMap] at hbc
+  omega
+
+end SharedUtilities
+
 end OddPJordan

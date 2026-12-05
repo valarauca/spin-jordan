@@ -32,12 +32,6 @@ universe u
 
 variable (K : Type u) [Field K]
 
-private lemma sdim_eq_zero_of_subsingleton {V : Type*} [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] (hsub : Subsingleton V) (p : ℕ) (f : Module.End K V) :
-    sdim p f = 0 := by
-  rw [sdim, (Module.finrank_zero_iff (R := K) (M := V)).mpr hsub]
-  simp
-
 /-- First nilpotent operator `D₁` on `Fin (p + 1) → K`:
 Jordan shift on `0 .. p - 1`, zero on `p`. -/
 def doubleSemisimpD1 (p : ℕ) : Module.End K (Fin (p + 1) → K) where
@@ -79,6 +73,19 @@ lemma doubleSemisimpD1_pow_prime (p : ℕ) (hp : 1 ≤ p) : doubleSemisimpD1 K p
   have hnot : ¬ i.1 + p < p := by omega
   simp [hnot]
 
+lemma doubleSemisimpD1_pow_sub_one_ne_zero (p : ℕ) (hp2 : 2 ≤ p) :
+    doubleSemisimpD1 K p ^ (p - 1) ≠ 0 := by
+  intro hzero
+  have hval := congrFun (LinearMap.congr_fun hzero (Pi.single ⟨p - 1, by omega⟩ (1 : K)))
+    ⟨0, by omega⟩
+  rw [doubleSemisimpD1_pow_apply K p (p - 1) (by omega)] at hval
+  have hlt : 0 + (p - 1) < p := by omega
+  simp only [hlt, ↓reduceDIte, LinearMap.zero_apply, Pi.zero_apply] at hval
+  have heq : (⟨0 + (p - 1), by omega⟩ : Fin (p + 1)) = ⟨p - 1, by omega⟩ :=
+    Fin.ext (by dsimp; omega)
+  rw [heq, Pi.single_eq_same] at hval
+  exact one_ne_zero hval
+
 lemma doubleSemisimpD2_sq (p : ℕ) (hp : 1 ≤ p) : doubleSemisimpD2 K p hp ^ 2 = 0 := by
   apply LinearMap.ext; intro v; funext i
   rw [sq, Module.End.mul_apply]
@@ -87,6 +94,14 @@ lemma doubleSemisimpD2_sq (p : ℕ) (hp : 1 ≤ p) : doubleSemisimpD2 K p hp ^ 2
   · omega
   · rfl
   · rfl
+
+lemma doubleSemisimpD2_ne_zero (p : ℕ) (hp : 1 ≤ p) : doubleSemisimpD2 K p hp ≠ 0 := by
+  intro hzero
+  have hval := congrFun (LinearMap.congr_fun hzero (Pi.single ⟨p - 1, by omega⟩ (1 : K)))
+    ⟨p, by omega⟩
+  simp only [doubleSemisimpD2, LinearMap.coe_mk, AddHom.coe_mk, ↓reduceIte,
+    Pi.single_eq_same, LinearMap.zero_apply, Pi.zero_apply] at hval
+  exact one_ne_zero hval
 
 lemma doubleSemisimpD2_pow_prime (p : ℕ) (hp2 : 2 ≤ p) :
     doubleSemisimpD2 K p (by omega) ^ p = 0 := by
@@ -214,7 +229,7 @@ theorem sdimSP_doubleSemisimp_order1 (p : ℕ) (hp3 : 3 ≤ p) :
           · simp [hlt, hi0]
           · simp [hlt]
       exact Submodule.sub_mem _ (hpow_mem u hu1 hu2) (hpow_mem v hv1 hv2)
-    rw [sdim_eq_zero_of_subsingleton K hsub, mul_zero]
+    rw [sdim_eq_zero_of_subsingleton hsub, mul_zero]
   rw [sdimSP, Finset.sum_eq_single 1]
   · let evalP : layerNum D1 1 →ₗ[K] (Fin 1 → K) :=
       { toFun := fun v _ ↦ v.1 ⟨p, by omega⟩
@@ -311,7 +326,7 @@ theorem sdimSP_doubleSemisimp_order2 (p : ℕ) (hp_odd : Odd p) (hp3 : 3 ≤ p) 
       rcases hu2 with ⟨_, rfl⟩
       rcases hv2 with ⟨_, rfl⟩
       rfl
-    rw [sdim_eq_zero_of_subsingleton K hsub, mul_zero]
+    rw [sdim_eq_zero_of_subsingleton hsub, mul_zero]
   have hterm1 : sdimNat p 1 * sdim p (bottomLayerMap D2 (1 + D1) hcomm 1) = 1 := by
     let proj : layerNum D2 1 →ₗ[K] (Fin (p - 1) → K) :=
       { toFun := fun v j ↦ v.1 ⟨j.1, by omega⟩
@@ -440,14 +455,17 @@ theorem sdimSP_doubleSemisimp_order2 (p : ℕ) (hp_odd : Odd p) (hp3 : 3 ≤ p) 
 
 /-- **Barrier Theorem (`barrier_sdimSP_noncomm`)**: for every odd prime `p` and every field `K`
 (in particular, any field of characteristic `p`), iterated `sdimSP` does **not** commute on
-`C_p × C_p`-modules: there exists a finite-dimensional `(p + 1)`-dimensional module with commuting
-nilpotent operators `D₁, D₂` (`D₁^p = 0`, `D₂^p = 0`) such that
+`C_p × C_p`-modules: there exists a `(p + 1)`-dimensional module (`K[D₁, D₂]/(D₁^p, D₂^2, D₁ D₂)`)
+with commuting nilpotent operators `D₁, D₂` (`D₁^p = 0`, `D₁^(p - 1) ≠ 0`, `D₂^2 = 0`, `D₂ ≠ 0`,
+`D₂^p = 0`, `D₁ D₂ = D₂ D₁ = 0`) such that
 `sdimSP p D₁ (1 + D₂) ≠ sdimSP p D₂ (1 + D₁)`. -/
 theorem barrier_sdimSP_noncomm (p : ℕ) [Fact p.Prime] (hp_odd : Odd p) :
     ∃ (M : Type u) (_ : AddCommGroup M) (_ : Module K M) (_ : FiniteDimensional K M)
       (D₁ D₂ : Module.End K M)
       (h12 : Commute D₁ (1 + D₂)) (h21 : Commute D₂ (1 + D₁)),
-      D₁ ^ p = 0 ∧ D₂ ^ p = 0 ∧ Commute D₁ D₂ ∧
+      finrank K M = p + 1 ∧
+      D₁ ^ p = 0 ∧ D₁ ^ (p - 1) ≠ 0 ∧ D₂ ^ 2 = 0 ∧ D₂ ≠ 0 ∧ D₂ ^ p = 0 ∧
+      D₁ * D₂ = 0 ∧ D₂ * D₁ = 0 ∧ Commute D₁ D₂ ∧
       sdimSP p D₁ (1 + D₂) h12 ≠ sdimSP p D₂ (1 + D₁) h21 := by
   have hp : p.Prime := Fact.out
   have hp3 : 3 ≤ p := by obtain ⟨t, ht⟩ := hp_odd; have := hp.two_le; omega
@@ -455,8 +473,14 @@ theorem barrier_sdimSP_noncomm (p : ℕ) [Fact p.Prime] (hp_odd : Odd p) :
     doubleSemisimpD1 K p, doubleSemisimpD2 K p (by omega),
     commute_doubleSemisimpD1_one_add_D2 K p (by omega),
     commute_doubleSemisimpD2_one_add_D1 K p (by omega),
+    Module.finrank_fin_fun K,
     doubleSemisimpD1_pow_prime K p (by omega),
+    doubleSemisimpD1_pow_sub_one_ne_zero K p (by omega),
+    doubleSemisimpD2_sq K p (by omega),
+    doubleSemisimpD2_ne_zero K p (by omega),
     doubleSemisimpD2_pow_prime K p (by omega),
+    doubleSemisimpD1_mul_D2 K p (by omega),
+    doubleSemisimpD2_mul_D1 K p (by omega),
     by rw [Commute, SemiconjBy, doubleSemisimpD1_mul_D2, doubleSemisimpD2_mul_D1], ?_⟩
   rw [sdimSP_doubleSemisimp_order1 K p hp3, sdimSP_doubleSemisimp_order2 K p hp_odd hp3]
   intro hEq

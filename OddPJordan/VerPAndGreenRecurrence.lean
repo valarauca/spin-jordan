@@ -72,6 +72,17 @@ theorem tensorDiff_pow_prime (p : ℕ) [Fact p.Prime] [CharP K p]
   simp only [pow_one] at h
   rw [tensorDiff, h, hpow, sub_self]
 
+theorem tensorMap_sub_one_pow_prime (p : ℕ) [Fact p.Prime] [CharP K p]
+    {u : Module.End K M} {v : Module.End K Z}
+    (hu : (u - 1) ^ p = 0) (hv : (v - 1) ^ p = 0) :
+    (TensorProduct.map u v - 1) ^ p = 0 := by
+  have htd : TensorProduct.map u v - 1 = tensorDiff (u - 1) (v - 1) := by
+    have h1 := one_add_tensorDiff (u - 1) (v - 1)
+    simp only [add_sub_cancel] at h1
+    rw [← h1, add_sub_cancel_left]
+  rw [htd]
+  exact tensorDiff_pow_prime p hu hv
+
 theorem commute_tensorDiff_tensorMap {DM xM : Module.End K M} {DN xN : Module.End K N}
     (hM : Commute DM xM) (hN : Commute DN xN) :
     Commute (tensorDiff DM DN) (TensorProduct.map xM xN) := by
@@ -3601,30 +3612,6 @@ private lemma green_recurrence_top_layer (p : ℕ) [Fact p.Prime] [CharP K p]
         exact Subtype.ext hz.symm
       rw [h0 u₁, h0 u₂]
     exact blockCount_of_subsingleton _ d
-
-private lemma prodMap_sub_one_pow_eq_zero {A B : Type*} [AddCommGroup A] [Module K A]
-    [AddCommGroup B] [Module K B] {f : Module.End K A} {g : Module.End K B} (k : ℕ)
-    (hf : (f - 1) ^ k = 0) (hg : (g - 1) ^ k = 0) :
-    (LinearMap.prodMap f g - 1) ^ k = 0 := by
-  have hp_act : ∀ (n : ℕ) (x : A × B),
-      ((LinearMap.prodMap f g - 1) ^ n) x = (((f - 1) ^ n) x.1, ((g - 1) ^ n) x.2) := fun n ↦ by
-    induction n with
-    | zero => intro x; rfl
-    | succ n ih =>
-      intro x
-      change ((LinearMap.prodMap f g - 1) ^ n) ((LinearMap.prodMap f g - 1) x) = _
-      rw [ih]; rfl
-  apply LinearMap.ext; intro x; rw [hp_act, hf, hg]; rfl
-
-private lemma prodMap_pow_eq {A B : Type*} [AddCommGroup A] [Module K A]
-    [AddCommGroup B] [Module K B] (f : Module.End K A) (g : Module.End K B) (k : ℕ) :
-    LinearMap.prodMap f g ^ k = LinearMap.prodMap (f ^ k) (g ^ k) := by
-  induction k with
-  | zero => apply LinearMap.ext; rintro ⟨x, y⟩; rfl
-  | succ k ih =>
-    apply LinearMap.ext; rintro ⟨x, y⟩
-    change (LinearMap.prodMap f g ^ k) (f x, g y) = _
-    rw [ih]; rfl
 
 private lemma blockCount_jordanBlock_ite {P : Prop} [Decidable P] (m n d : ℕ) :
     blockCount (jordanBlock K (if P then m else n)) d =

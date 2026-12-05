@@ -12,6 +12,7 @@ public import OddPJordan.QuietSpeciesAndSdim
 public import OddPJordan.VerPAndGreenRecurrence
 public import OddPJordan.Theorem3And67
 public import OddPJordan.GreenRingAndQ12
+public import OddPJordan.ExpAlgSplitting
 public import OddPJordan.LayerSplitting
 public import OddPJordan.CommutingCC
 public import OddPJordan.NormalForm
@@ -28,6 +29,7 @@ public import OddPJordan.TruncSym
 public import OddPJordan.TruncSymSplitting
 public import OddPJordan.Char3Complete
 public import OddPJordan.VerlindeObstruction
+public import OddPJordan.SpinHalfSpinBridge
 public import OddPJordan.Statements
 public import OddPJordan.Sanity
 

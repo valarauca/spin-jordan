@@ -1605,47 +1605,6 @@ private lemma shift_eq_aOp_add_bOp_add_cOp {q : ℕ} (hq : 3 ≤ q) :
         simp only [hlt, ↓reduceDIte, LinearMap.zero_apply, hy0, ↓reduceIte, eq_false h1, hlast,
           add_zero]
 
-/-- Helper: `BottomLayer 0 1 ≃ₗ[K] M` intertwining `bottomLayerMap 0 f _ 1` with `f`. -/
-private def bottomLayerZeroOneEquiv {M : Type*} [AddCommGroup M] [Module K M] :
-    BottomLayer (0 : Module.End K M) 1 ≃ₗ[K] M :=
-  have hnum : layerNum (0 : Module.End K M) 1 = ⊤ := by
-    dsimp [layerNum]
-    rw [LinearMap.ker_zero, pow_zero]
-    change ⊤ ⊓ LinearMap.range (LinearMap.id : M →ₗ[K] M) = ⊤
-    rw [LinearMap.range_id, top_inf_eq]
-  have hden : layerDen (0 : Module.End K M) 1 = ⊥ := by
-    ext v
-    change v.1 ∈ LinearMap.ker (0 : Module.End K M) ⊓ LinearMap.range (0 ^ 1) ↔ v = 0
-    rw [pow_one, LinearMap.range_zero, inf_bot_eq, Submodule.mem_bot, ← Submodule.coe_eq_zero]
-  (Submodule.quotEquivOfEq _ _ hden).trans
-    ((Submodule.quotEquivOfEqBot _ rfl).trans
-      ((LinearEquiv.ofEq _ _ hnum).trans Submodule.topEquiv))
-
-private lemma bottomLayerZeroOneEquiv_map {M : Type*} [AddCommGroup M] [Module K M]
-    (f : Module.End K M) (hcomm : Commute (0 : Module.End K M) f)
-    (z : BottomLayer (0 : Module.End K M) 1) :
-    bottomLayerZeroOneEquiv (bottomLayerMap (0 : Module.End K M) f hcomm 1 z) =
-      f (bottomLayerZeroOneEquiv z) := by
-  induction z using Submodule.Quotient.induction_on with
-  | H v => rfl
-
-private lemma blockCount_bottomLayerMap_zero_of_two_le {M : Type*} [AddCommGroup M] [Module K M]
-    (f : Module.End K M) (hcomm : Commute (0 : Module.End K M) f) {k : ℕ} (hk2 : 2 ≤ k) (d : ℕ) :
-    blockCount (bottomLayerMap (0 : Module.End K M) f hcomm k) d = 0 := by
-  have hnum : layerNum (0 : Module.End K M) k = ⊥ := by
-    dsimp [layerNum]
-    rw [zero_pow (by omega : k - 1 ≠ 0), LinearMap.range_zero, inf_bot_eq]
-  have : Subsingleton (BottomLayer (0 : Module.End K M) k) := by
-    refine ⟨fun x y ↦ ?_⟩
-    induction x using Submodule.Quotient.induction_on with
-    | H v =>
-      induction y using Submodule.Quotient.induction_on with
-      | H w =>
-        have hv : v = 0 := Subtype.ext (by simpa [hnum] using v.2)
-        have hw : w = 0 := Subtype.ext (by simpa [hnum] using w.2)
-        rw [hv, hw]
-  exact blockCount_of_subsingleton _ d
-
 /-- Helper: `BottomLayer (LinearMap.piMap (fun _ : Fin p ↦ D)) k ≃ₗ[K] (Fin p → BottomLayer D k)`
 intertwining `twistedCyclicOp K p A` with
 `twistedCyclicOp K p (fun t ↦ bottomLayerMap D (A t) _ k)`. -/

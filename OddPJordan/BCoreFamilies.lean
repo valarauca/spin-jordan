@@ -666,19 +666,6 @@ private noncomputable def prodSubOpA (K : Type*) [Field K] (w p : ℕ) (hp2 : 2 
     Module.End K (Fin (w * (p - 1)) → K) :=
   (prodSubEquiv K w p hp2).conj (TensorProduct.map (jordanBlock K w) 1)
 
-/-- Helper: conjugating `(f - 1) ^ k` along a linear equivalence. -/
-private lemma pow_sub_one_conj {M N : Type*} [AddCommGroup M] [Module K M]
-    [AddCommGroup N] [Module K N] (e : M ≃ₗ[K] N)
-    {f : Module.End K M} {g : Module.End K N} (he : ∀ x, e (f x) = g (e x)) :
-    ∀ (k : ℕ) (x : M), e (((f - 1) ^ k) x) = ((g - 1) ^ k) (e x) := by
-  intro k
-  induction k with
-  | zero => intro x; rfl
-  | succ k ih =>
-    intro x
-    rw [pow_succ' (f - 1), pow_succ' (g - 1), Module.End.mul_apply, Module.End.mul_apply]
-    simp only [LinearMap.sub_apply, Module.End.one_apply, map_sub, he, ih]
-
 /-- Helper: `polyAct` is multiplicative in `Module.End`. -/
 private lemma polyAct_comp_end {n : ℕ} (u₁ u₂ : Module.End K (Fin n → K)) :
     (polyAct K u₁).comp (polyAct K u₂) = polyAct K (u₁ * u₂) := by
@@ -2391,99 +2378,6 @@ section CommutingLayerParity
 variable {K M N : Type*} [Field K]
 variable [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
 
-/-- Commuting layer-parity property `HasLayerParity p D x hDx ε`: for every non-free `P`-layer
-`1 ≤ c' ≤ p - 1`, `bottomLayerMap D x hDx c'` has parity `ε + c' + 1` modulo `2`. -/
-def HasLayerParity [FiniteDimensional K M] (p : ℕ)
-    (D x : Module.End K M) (hDx : Commute D x) (ε : ZMod 2) : Prop :=
-  ∀ c', 1 ≤ c' → c' ≤ p - 1 → HasParity p (bottomLayerMap D x hDx c') (ε + (c' : ZMod 2) + 1)
-
-/-- Conjugacy invariance of `HasLayerParity`. -/
-lemma hasLayerParity_conj [FiniteDimensional K M] [FiniteDimensional K N]
-    {p : ℕ} {DM xM : Module.End K M} {DN xN : Module.End K N}
-    (hM : Commute DM xM) (hN : Commute DN xN) (e : M ≃ₗ[K] N)
-    (heD : ∀ v, e (DM v) = DN (e v)) (hex : ∀ v, e (xM v) = xN (e v))
-    {ε : ZMod 2} (h : HasLayerParity p DN xN hN ε) :
-    HasLayerParity p DM xM hM ε := fun c' hc1 hcp d hd hne ↦ by
-  refine h c' hc1 hcp d hd ?_
-  rwa [← blockCount_conj' _ _ (bottomLayerEquiv DM DN e heD c')
-    (bottomLayerEquiv_map hM hN e heD hex c') d]
-
-/-- Operator-equality congruence for `HasLayerParity`. -/
-lemma hasLayerParity_congr_ops [FiniteDimensional K M] {p : ℕ}
-    {D₁ D₂ x₁ x₂ : Module.End K M} (hD : D₁ = D₂) (hx : x₁ = x₂)
-    (h₁ : Commute D₁ x₁) (h₂ : Commute D₂ x₂) {ε : ZMod 2}
-    (h : HasLayerParity p D₂ x₂ h₂ ε) :
-    HasLayerParity p D₁ x₁ h₁ ε := by
-  subst hD; subst hx; exact h
-
-/-- `HasLayerParity` holds vacuously on any subsingleton space. -/
-lemma hasLayerParity_of_subsingleton [FiniteDimensional K M] [Subsingleton M]
-    (p : ℕ) (D x : Module.End K M) (hDx : Commute D x) (ε : ZMod 2) :
-    HasLayerParity p D x hDx ε := fun c' _ _ d _ hne ↦ by
-  have _ : Subsingleton (BottomLayer D c') := by
-    refine ⟨fun a b ↦ ?_⟩
-    rcases Submodule.Quotient.mk_surjective _ a with ⟨⟨u, hu⟩, rfl⟩
-    rcases Submodule.Quotient.mk_surjective _ b with ⟨⟨v, hv⟩, rfl⟩
-    congr 1; exact Subtype.ext (Subsingleton.elim u v)
-  exact absurd (blockCount_of_subsingleton _ d) hne
-
-/-- `HasLayerParity` is preserved by finite direct sums (`LinearMap.piMap`). -/
-lemma hasLayerParity_piMap {ι : Type*} [Finite ι] {Q : ι → Type*}
-    [∀ i, AddCommGroup (Q i)] [∀ i, Module K (Q i)] [∀ i, FiniteDimensional K (Q i)]
-    {p : ℕ} {D x : ∀ i, Module.End K (Q i)} (hDx : ∀ i, Commute (D i) (x i))
-    {ε : ZMod 2} (h : ∀ i, HasLayerParity p (D i) (x i) (hDx i) ε) :
-    HasLayerParity p (LinearMap.piMap D) (LinearMap.piMap x) (commute_piMap hDx) ε := by
-  have : Fintype ι := Fintype.ofFinite ι
-  intro c' hc1 hcp d hd hne
-  rw [blockCount_bottomLayerMap_piMap hDx c' d] at hne
-  have hex : ∃ i : ι, blockCount (bottomLayerMap (D i) (x i) (hDx i) c') d ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    exact hne (Finset.sum_eq_zero fun i _ ↦ hall i)
-  obtain ⟨i, hi⟩ := hex
-  exact h i c' hc1 hcp d hd hi
-
-/-- `HasLayerParity` is multiplicative under tensor products (shifts parity by `ε₁ + ε₂ + 1`). -/
-lemma hasLayerParity_tensor [FiniteDimensional K M] [FiniteDimensional K N]
-    (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
-    {DM xM : Module.End K M} {DN xN : Module.End K N}
-    (hDM : DM ^ p = 0) (hDN : DN ^ p = 0)
-    (hM : Commute DM xM) (hN : Commute DN xN)
-    (hxM : IsUnipotent xM) (hxN : IsUnipotent xN)
-    {ε₁ ε₂ : ZMod 2} (h₁ : HasLayerParity p DM xM hM ε₁) (h₂ : HasLayerParity p DN xN hN ε₂) :
-    HasLayerParity p (tensorDiff DM DN) (TensorProduct.map xM xN)
-      (commute_tensorDiff_tensorMap hM hN) (ε₁ + ε₂ + 1) := by
-  have hp : p.Prime := Fact.out
-  have hp2 : p ≠ 2 := by obtain ⟨t, ht⟩ := hp_odd; omega
-  have hlaw := tensorParityLaw_unconditional (K := K) p hp_odd
-  intro c hc1 hcp d hd hne
-  rw [blockCount_bottomLayerMap_tensor p hDM hDN hM hN hc1 hcp d] at hne
-  have hex : ∃ a ∈ Finset.Icc 1 (p - 1), ∃ b ∈ Finset.Icc 1 (p - 1),
-      blockCount (TensorProduct.map (jordanBlock K a) (jordanBlock K b)) c *
-        blockCount (TensorProduct.map (bottomLayerMap DM xM hM a)
-          (bottomLayerMap DN xN hN b)) d ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    exact hne (Finset.sum_eq_zero fun a ha ↦ Finset.sum_eq_zero fun b hb ↦ hall a ha b hb)
-  obtain ⟨a, ha, b, hb, hprod⟩ := hex
-  rw [Finset.mem_Icc] at ha hb
-  have h1pos : 0 < blockCount (TensorProduct.map (jordanBlock K a) (jordanBlock K b)) c :=
-    Nat.pos_of_ne_zero (left_ne_zero_of_mul hprod)
-  have h2ne : blockCount (TensorProduct.map (bottomLayerMap DM xM hM a)
-      (bottomLayerMap DN xN hN b)) d ≠ 0 := right_ne_zero_of_mul hprod
-  have handvd : ¬ p ∣ a := Nat.not_dvd_of_pos_of_lt ha.1 (by omega)
-  have hbndvd : ¬ p ∣ b := Nat.not_dvd_of_pos_of_lt hb.1 (by omega)
-  have hcndvd : ¬ p ∣ c := Nat.not_dvd_of_pos_of_lt hc1 (by omega)
-  have hc_par : (c : ZMod 2) = ((a + b - 1 : ℕ) : ZMod 2) :=
-    hlaw a b c handvd hbndvd hcndvd h1pos
-  have hd_par := hasParity_tensor_unconditional p hp2
-    (isUnipotent_bottomLayerMap hM hxM a) (isUnipotent_bottomLayerMap hN hxN b)
-    (h₁ a ha.1 ha.2) (h₂ b hb.1 hb.2) d hd h2ne
-  rw [hd_par, hc_par, Nat.cast_sub (by omega : 1 ≤ a + b), Nat.cast_add, Nat.cast_one]
-  have hsub : ∀ z : ZMod 2, z - 1 = z + 1 := fun z ↦ by fin_cases z <;> rfl
-  rw [hsub]
-  ring
-
 /-- `HasLayerParity` on exterior powers of a direct sum `M × N` sharing a common slope `σ`. -/
 lemma hasLayerParity_extMap_prodMap [FiniteDimensional K M] [FiniteDimensional K N]
     (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
@@ -2498,103 +2392,15 @@ lemma hasLayerParity_extMap_prodMap [FiniteDimensional K M] [FiniteDimensional K
       (commute_extMap_diff hN b) ((b : ZMod 2) * σ + 1)) :
     HasLayerParity p (extMap n (1 + LinearMap.prodMap DM DN) - 1)
       (extMap n (LinearMap.prodMap xM xN))
-      (commute_extMap_diff (commute_prodMap hM hN) n) ((n : ZMod 2) * σ + 1) := by
-  let Q := fun i : Fin (n + 1) ↦ (⋀[K]^i.1 M) ⊗[K] (⋀[K]^(n - i.1) N)
-  let DQ : ∀ i, Module.End K (Q i) := fun i ↦
-    tensorDiff (extMap i.1 (1 + DM) - 1) (extMap (n - i.1) (1 + DN) - 1)
-  let xQ : ∀ i, Module.End K (Q i) := fun i ↦
-    TensorProduct.map (extMap i.1 xM) (extMap (n - i.1) xN)
-  have hQ_comm : ∀ i, Commute (DQ i) (xQ i) := fun i ↦
-    commute_tensorDiff_tensorMap (commute_extMap_diff hM i.1) (commute_extMap_diff hN (n - i.1))
-  have hpi : HasLayerParity p (LinearMap.piMap DQ) (LinearMap.piMap xQ)
-      (commute_piMap hQ_comm) ((n : ZMod 2) * σ + 1) := by
-    refine hasLayerParity_piMap hQ_comm fun i ↦ ?_
-    have hi_le : i.1 ≤ n := Nat.lt_succ_iff.mp i.2
-    have hten := hasLayerParity_tensor p hp_odd
-      (extMap_one_add_sub_one_pow_prime p hDM i.1)
-      (extMap_one_add_sub_one_pow_prime p hDN (n - i.1))
-      (commute_extMap_diff hM i.1) (commute_extMap_diff hN (n - i.1))
-      (isUnipotent_extMap p hxM i.1) (isUnipotent_extMap p hxN (n - i.1))
-      (hExtM i.1 hi_le) (hExtN (n - i.1) (Nat.sub_le n i.1))
-    have hpar : (i.1 : ZMod 2) * σ + 1 + ((n - i.1 : ℕ) : ZMod 2) * σ + 1 + 1 =
-        (n : ZMod 2) * σ + 1 := by
-      have hsum : ((i.1 : ZMod 2) + ((n - i.1 : ℕ) : ZMod 2)) = (n : ZMod 2) := by
-        rw [← Nat.cast_add, Nat.add_sub_of_le hi_le]
-      have h2 : (1 + 1 : ZMod 2) = 0 := by decide
-      calc (i.1 : ZMod 2) * σ + 1 + ((n - i.1 : ℕ) : ZMod 2) * σ + 1 + 1
-          = ((i.1 : ZMod 2) + ((n - i.1 : ℕ) : ZMod 2)) * σ + 1 + (1 + 1) := by ring
-        _ = (n : ZMod 2) * σ + 1 := by rw [hsum, h2, add_zero]
-    have hpar' : ((i.1 : ZMod 2) * σ + 1) + (((n - i.1 : ℕ) : ZMod 2) * σ + 1) + 1 =
-        (n : ZMod 2) * σ + 1 := by
-      simpa [add_assoc] using hpar
-    rwa [hpar'] at hten
-  refine hasLayerParity_conj (commute_extMap_diff (commute_prodMap hM hN) n)
-    (commute_piMap hQ_comm) (extProdEquiv K M N n).symm (fun z ↦ ?_) (fun z ↦ ?_) hpi
-  · apply (extProdEquiv K M N n).injective
-    rw [LinearEquiv.apply_symm_apply, ← extProdEquiv_diff DM DN n, LinearEquiv.apply_symm_apply]
-  · apply (extProdEquiv K M N n).injective
-    rw [LinearEquiv.apply_symm_apply, extProdEquiv_naturality, LinearEquiv.apply_symm_apply]
-
-/-- Helper: if `(ι, π)` is a `(D, x)`-equivariant retraction (`π ∘ ι = id`), then every
-`BottomLayer` block count of `M` is bounded above by that of `N`. -/
-private lemma blockCount_bottomLayerMap_of_retract [FiniteDimensional K M] [FiniteDimensional K N]
-    {DM xM : Module.End K M} {DN xN : Module.End K N}
-    (hM : Commute DM xM) (hN : Commute DN xN)
-    (ι : M →ₗ[K] N) (π : N →ₗ[K] M) (hπι : π.comp ι = LinearMap.id)
-    (hιD : ∀ v, ι (DM v) = DN (ι v)) (hπD : ∀ w, π (DN w) = DM (π w))
-    (hιx : ∀ v, ι (xM v) = xN (ι v)) (hπx : ∀ w, π (xN w) = xM (π w))
-    (c' d : ℕ) :
-    blockCount (bottomLayerMap DM xM hM c') d ≤ blockCount (bottomLayerMap DN xN hN c') d := by
-  let ιL : BottomLayer DM c' →ₗ[K] BottomLayer DN c' := bottomLayerHom DM DN ι hιD c'
-  let πL : BottomLayer DN c' →ₗ[K] BottomLayer DM c' := bottomLayerHom DN DM π hπD c'
-  have hπιL : πL.comp ιL = LinearMap.id := by
-    apply LinearMap.ext; intro z
-    rcases Submodule.Quotient.mk_surjective _ z with ⟨⟨v, hv⟩, rfl⟩
-    simp only [LinearMap.comp_apply, LinearMap.id_apply, ιL, πL, bottomLayerHom_mkQ]
-    congr 1; apply Subtype.ext
-    exact LinearMap.congr_fun hπι v
-  have hιL_x : ∀ z, ιL (bottomLayerMap DM xM hM c' z) = bottomLayerMap DN xN hN c' (ιL z) := by
-    intro z
-    rcases Submodule.Quotient.mk_surjective _ z with ⟨⟨v, hv⟩, rfl⟩
-    simp only [ιL, bottomLayerHom_mkQ, bottomLayerMap_mkQ]
-    congr 1; exact Subtype.ext (hιx v)
-  have hπL_x : ∀ w, πL (bottomLayerMap DN xN hN c' w) = bottomLayerMap DM xM hM c' (πL w) := by
-    intro w
-    rcases Submodule.Quotient.mk_surjective _ w with ⟨⟨v, hv⟩, rfl⟩
-    simp only [πL, bottomLayerHom_mkQ, bottomLayerMap_mkQ]
-    congr 1; exact Subtype.ext (hπx v)
-  let Kker := LinearMap.ker πL
-  have hker_inv : ∀ w ∈ Kker, bottomLayerMap DN xN hN c' w ∈ Kker := fun w hw ↦ by
-    rw [LinearMap.mem_ker] at hw ⊢
-    rw [hπL_x, hw, map_zero]
-  let fKer : Module.End K Kker := (bottomLayerMap DN xN hN c').restrict hker_inv
-  have hπιL_app : ∀ z, πL (ιL z) = z := fun z ↦ LinearMap.congr_fun hπιL z
-  let eSplit : (BottomLayer DM c' × Kker) ≃ₗ[K] BottomLayer DN c' :=
-    LinearEquiv.ofBijective (ιL.coprod Kker.subtype)
-      ⟨fun ⟨z₁, k₁⟩ ⟨z₂, k₂⟩ hab ↦ by
-          change ιL z₁ + k₁.1 = ιL z₂ + k₂.1 at hab
-          have hz : z₁ = z₂ := by
-            have h := congrArg πL hab
-            rw [map_add, map_add, hπιL_app, hπιL_app, LinearMap.mem_ker.mp k₁.2,
-              LinearMap.mem_ker.mp k₂.2, add_zero, add_zero] at h
-            exact h
-          subst hz
-          exact Prod.ext rfl (Subtype.ext (add_left_cancel hab)),
-        fun w ↦ by
-          have hk : w - ιL (πL w) ∈ Kker := by
-            rw [LinearMap.mem_ker, map_sub, hπιL_app, sub_self]
-          exact ⟨(πL w, ⟨w - ιL (πL w), hk⟩), by
-            change ιL (πL w) + (w - ιL (πL w)) = w; abel⟩⟩
-  have heSplit_x : ∀ p0 : BottomLayer DM c' × Kker,
-      eSplit (LinearMap.prodMap (bottomLayerMap DM xM hM c') fKer p0) =
-        bottomLayerMap DN xN hN c' (eSplit p0) := by
-    rintro ⟨z, ⟨k, hk⟩⟩
-    change ιL (bottomLayerMap DM xM hM c' z) + bottomLayerMap DN xN hN c' k =
-      bottomLayerMap DN xN hN c' (ιL z + k)
-    rw [map_add, hιL_x]
-  have hbc := blockCount_conj' _ _ eSplit heSplit_x d
-  rw [blockCount_prodMap] at hbc
-  omega
+      (commute_extMap_diff (commute_prodMap hM hN) n) ((n : ZMod 2) * σ + 1) :=
+  hasLayerParity_expProd p hp_odd σ n
+    (fun a _ ↦ extMap_one_add_sub_one_pow_prime p hDM a)
+    (fun b _ ↦ extMap_one_add_sub_one_pow_prime p hDN b)
+    (fun a ↦ commute_extMap_diff hM a) (fun b ↦ commute_extMap_diff hN b)
+    (commute_extMap_diff (commute_prodMap hM hN) n)
+    (fun a _ ↦ isUnipotent_extMap p hxM a) (fun b _ ↦ isUnipotent_extMap p hxN b)
+    (extProdEquiv K M N n) (fun z ↦ (extProdEquiv_diff DM DN n z).symm)
+    (fun z ↦ extProdEquiv_naturality xM xN n z) hExtM hExtN
 
 /-- `HasLayerParity` on `TenPow K M r` follows from `HasLayerParity` on `M` by induction on `r`. -/
 lemma hasLayerParity_tenPow [FiniteDimensional K M]
@@ -2728,23 +2534,6 @@ lemma hasLayerParity_extMap_lt_prime [FiniteDimensional K M]
         (LinearMap.congr_fun (tensorPowToExt_naturality r xM) w).symm)
     c' d
   omega
-
-/-- Standard commuting pair `(1 ⊗ shift K c, jordanBlock K w ⊗ 1)` on `J_w ⊠ J_c^P`. -/
-lemma commute_tensor_jordanBlock (w c : ℕ) :
-    Commute (LinearMap.lTensor (Fin w → K) (shift K c))
-      (LinearMap.rTensor (Fin c → K) (jordanBlock K w)) := by
-  rw [Commute, SemiconjBy]; apply TensorProduct.ext'; intro a b; simp
-
-/-- `(1 ⊗ shift K c) ^ p = 0` whenever `c ≤ p`. -/
-lemma lTensor_shift_pow_prime (p w c : ℕ) (hcp : c ≤ p) :
-    (LinearMap.lTensor (Fin w → K) (shift K c)) ^ p = 0 := by
-  have hlpow : ∀ t, (LinearMap.lTensor (Fin w → K) (shift K c)) ^ t =
-      LinearMap.lTensor (Fin w → K) (shift K c ^ t) := fun t ↦ by
-    induction t with
-    | zero => ext a b; simp
-    | succ t iht => ext a b; simp [pow_succ, Module.End.mul_apply, iht]
-  rw [hlpow, show p = c + (p - c) by omega, pow_add, shift_pow_self, zero_mul,
-    LinearMap.lTensor_zero]
 
 /-- Degree-1 `HasLayerParity` for `J_w ⊠ J_c^P` (`c ≤ p`) with slope `w + c`. -/
 lemma hasLayerParity_tensor_jordanBlock_one (p : ℕ) [Fact p.Prime] [CharP K p]
@@ -3159,9 +2948,7 @@ lemma hasLayerParity_extMap_tensor_c_one (p : ℕ) [Fact p.Prime] [CharP K p]
       (extMap r (LinearMap.rTensor (Fin 1 → K) (jordanBlock K w)))
       (commute_extMap_diff (commute_tensor_jordanBlock w 1) r)
       ((r : ZMod 2) * ((w + 1 : ℕ) : ZMod 2) + 1) := by
-  have hsh0 : shift K 1 = 0 := by
-    apply LinearMap.ext; intro v; funext i
-    simp [shift]
+  have hsh0 : shift K 1 = 0 := by apply LinearMap.ext; intro v; funext i; simp [shift]
   have hD0 : extMap r (1 + LinearMap.lTensor (Fin w → K) (shift K 1)) - 1 = 0 := by
     rw [hsh0, LinearMap.lTensor_zero, add_zero]
     have h1 : extMap r (1 : Module.End K ((Fin w → K) ⊗[K] (Fin 1 → K))) = 1 := by
@@ -3175,53 +2962,9 @@ lemma hasLayerParity_extMap_tensor_c_one (p : ℕ) [Fact p.Prime] [CharP K p]
     induction z using TensorProduct.inductionOn with
     | tmul a b => simp [e1]
     | add u v hu hv => simp [map_add, hu, hv]
-  let eExt := extMapLinearEquiv r e1
-  have heExt_x : ∀ z, eExt (extMap r (LinearMap.rTensor (Fin 1 → K) (jordanBlock K w)) z) =
-      extMap r (jordanBlock K w) (eExt z) := fun z ↦ by
-    have hlin : (exteriorPower.map r e1.toLinearMap).comp
-        (exteriorPower.map r (LinearMap.rTensor (Fin 1 → K) (jordanBlock K w))) =
-        (exteriorPower.map r (jordanBlock K w)).comp (exteriorPower.map r e1.toLinearMap) := by
-      rw [← exteriorPower.map_comp, ← exteriorPower.map_comp]
-      congr 1; apply LinearMap.ext; exact he1_x
-    exact LinearMap.congr_fun hlin z
-  refine hasLayerParity_conj _ (Commute.zero_left _) eExt
-    (fun z ↦ by rw [hD0]; simp) heExt_x ?_
-  intro c' hc1 hcp d hd hne
-  by_cases hc1' : c' = 1
-  · subst hc1'
-    let D0 : Module.End K (⋀[K]^r (Fin w → K)) := 0
-    let mkL : (⋀[K]^r (Fin w → K)) →ₗ[K] layerNum D0 1 :=
-      LinearMap.codRestrict (layerNum D0 1) LinearMap.id fun v ↦ ⟨by simp [D0], ⟨v, by simp [D0]⟩⟩
-    let eBL : (⋀[K]^r (Fin w → K)) ≃ₗ[K] BottomLayer D0 1 :=
-      LinearEquiv.ofBijective ((layerDen D0 1).mkQ.comp mkL)
-        ⟨fun a b hab ↦ by
-            have h0 : mkL (a - b) ∈ layerDen D0 1 := by
-              rw [← Submodule.Quotient.mk_eq_zero]
-              change (layerDen D0 1).mkQ (mkL (a - b)) = 0
-              rw [map_sub, map_sub]
-              exact sub_eq_zero.mpr hab
-            obtain ⟨u, hu⟩ := h0.2
-            change (D0 ^ 1) u = a - b at hu
-            simp only [D0, pow_one, LinearMap.zero_apply] at hu
-            exact sub_eq_zero.mp hu.symm,
-          fun z ↦ by
-            rcases Submodule.Quotient.mk_surjective _ z with ⟨⟨v, hv⟩, rfl⟩
-            exact ⟨v, rfl⟩⟩
-    have heBL_x : ∀ v, eBL (extMap r (jordanBlock K w) v) =
-        bottomLayerMap D0 (extMap r (jordanBlock K w)) (Commute.zero_left _) 1 (eBL v) :=
-      fun _ ↦ rfl
-    rw [← blockCount_conj' _ _ eBL heBL_x d] at hne
-    have hres := hJw d hd hne
-    have h2 : (1 + 1 : ZMod 2) = 0 := by decide
-    rw [hres, Nat.cast_one, add_assoc, h2, add_zero]
-  · have hfin : finrank K (BottomLayer (0 : Module.End K (⋀[K]^r (Fin w → K))) c') = 0 := by
-      have hbl := finrank_bottomLayer_eq_blockCount (K := K)
-        (u := (1 : Module.End K (⋀[K]^r (Fin w → K)))) hc1
-      rw [sub_self] at hbl
-      rw [hbl, blockCount_one]; simp [hc1']
-    have _ : Subsingleton (BottomLayer (0 : Module.End K (⋀[K]^r (Fin w → K))) c') :=
-      Module.finrank_zero_iff.mp hfin
-    exact absurd (blockCount_of_subsingleton _ d) hne
+  exact hasLayerParity_of_zero_equiv (commute_extMap_diff (commute_tensor_jordanBlock w 1) r)
+    (extMapLinearEquiv r e1) (fun z ↦ by rw [hD0]; simp)
+    (fun z ↦ extMapLinearEquiv_naturality r e1 he1_x z) hJw
 
 /-- Degree-`p` `HasLayerParity` on `J_w ⊠ J_p^P` holds unconditionally for every `w : ℕ`. -/
 lemma hasLayerParity_extMap_tensor_c_prime (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
@@ -3371,72 +3114,6 @@ lemma hasLayerParity_extMap_tensor_c_p_sub_one_le_prime (p : ℕ) [Fact p.Prime]
     exact absurd (blockCount_extMap_of_finrank_lt (jordanBlock K (p ^ 1 - w))
       (by rw [finrank_fin_fun]; exact hlt) c) hne
 
-/-- Helper: `HasLayerParity` on `⋀^n` transfers across a `(D, x)`-equivariant equivalence. -/
-private lemma hasLayerParity_extMap_conj [FiniteDimensional K M] [FiniteDimensional K N]
-    {p : ℕ} {DM xM : Module.End K M} {DN xN : Module.End K N}
-    (hM : Commute DM xM) (hN : Commute DN xN) (e : M ≃ₗ[K] N)
-    (heD : ∀ v, e (DM v) = DN (e v)) (hex : ∀ v, e (xM v) = xN (e v))
-    (n : ℕ) {ε : ZMod 2}
-    (h : HasLayerParity p (extMap n (1 + DN) - 1) (extMap n xN) (commute_extMap_diff hN n) ε) :
-    HasLayerParity p (extMap n (1 + DM) - 1) (extMap n xM) (commute_extMap_diff hM n) ε := by
-  let eExt := extMapLinearEquiv n e
-  refine hasLayerParity_conj (commute_extMap_diff hM n) (commute_extMap_diff hN n) eExt
-    (fun z ↦ ?_) (fun z ↦ ?_) h
-  · have hlin : (exteriorPower.map n e.toLinearMap).comp (exteriorPower.map n (1 + DM)) =
-        (exteriorPower.map n (1 + DN)).comp (exteriorPower.map n e.toLinearMap) := by
-      rw [← exteriorPower.map_comp, ← exteriorPower.map_comp]
-      congr 1; apply LinearMap.ext; intro v
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.add_apply,
-        Module.End.one_apply, map_add, heD]
-    simp only [LinearMap.sub_apply, Module.End.one_apply, map_sub]
-    congr 1; exact LinearMap.congr_fun hlin z
-  · have hlin : (exteriorPower.map n e.toLinearMap).comp (exteriorPower.map n xM) =
-        (exteriorPower.map n xN).comp (exteriorPower.map n e.toLinearMap) := by
-      rw [← exteriorPower.map_comp, ← exteriorPower.map_comp]
-      congr 1; apply LinearMap.ext; exact hex
-    exact LinearMap.congr_fun hlin z
-
-/-- Helper: `HasParity` on `Λ^n u` follows from `HasLayerParity` on `Λ^n(M^split)` for
-`D = u^(p^i) - 1` when `(u - 1)^(p * p^i) = 0`. -/
-private lemma hasParity_extMap_of_pSplit_layerParity [FiniteDimensional K M]
-    (p : ℕ) [Fact p.Prime] [CharP K p] (hp_odd : Odd p)
-    {i n : ℕ} (hi : 1 ≤ i) {u : Module.End K M} (hu : (u - 1) ^ (p * p ^ i) = 0)
-    (ε : ZMod 2)
-    (hsplit : HasLayerParity p
-      (extMap n (1 + pSplitDiff p (u ^ (p ^ i) - 1)) - 1)
-      (extMap n (pSplitOp p (u ^ (p ^ i) - 1) u (commute_pow_sub_one u (p ^ i))))
-      (commute_extMap_diff (commute_pSplitDiff_pSplitOp p _ _ _) n) ε) :
-    HasParity p (extMap n u) ε := by
-  have hp2 : p ≠ 2 := by obtain ⟨t, ht⟩ := hp_odd; omega
-  have hps_eq : p * p ^ i = p ^ (i + 1) := by rw [pow_succ']
-  have hext_pow : (extMap n u - 1) ^ (p * p ^ i) = 0 := by
-    have hu1 : u ^ (p ^ (i + 1)) = 1 := by
-      have h := sub_one_pow_prime_pow p u (i + 1)
-      rw [← hps_eq, hu, hps_eq] at h
-      exact sub_eq_zero.mp h.symm
-    rw [hps_eq, sub_one_pow_prime_pow p _ (i + 1), extMap_pow, hu1]
-    have h1 : extMap n (1 : Module.End K M) = 1 := by
-      rw [extMap, Module.End.one_eq_id, exteriorPower.map_id]; rfl
-    rw [h1, sub_self]
-  have hD_p : (u ^ (p ^ i) - 1) ^ p = 0 := by
-    have h1 := sub_one_pow_prime_pow p u i
-    rw [← h1, ← pow_mul, mul_comm (p ^ i) p]
-    exact hu
-  have hu_unit : IsUnit u := isUnit_of_isUnipotent ⟨p * p ^ i, hu⟩
-  rw [layer_parity_criterion p hp2 hi hext_pow]
-  intro c' hc1 hc'p d hd hne
-  have hpow_eq : extMap n u ^ (p ^ i) - 1 = extMap n (1 + (u ^ (p ^ i) - 1)) - 1 := by
-    rw [add_sub_cancel, extMap_pow]
-  have hcongr : ∀ {D₁ D₂ : Module.End K (⋀[K]^n M)} (hD : D₁ = D₂)
-      (h₁ : Commute D₁ (extMap n u)) (h₂ : Commute D₂ (extMap n u)),
-      blockCount (bottomLayerMap D₁ (extMap n u) h₁ c') d =
-        blockCount (bottomLayerMap D₂ (extMap n u) h₂ c') d := by
-    rintro D₁ _ rfl _ _; rfl
-  rw [hcongr hpow_eq _ (commute_extMap_diff (commute_pow_sub_one u (p ^ i)) n),
-    blockCount_bottomLayerMap_extMap_pSplit p hD_p
-      (commute_pow_sub_one u (p ^ i)) hu_unit n hc1 hc'p d] at hne
-  exact hsplit c' hc1 hc'p d hd hne
-
 /-- **Layer-Split Parity Bridge**: if `m = k * p^i + r` (`i ≥ 1`, `1 ≤ k ≤ p - 1`, `r ≤ p^i`)
 and both split summands `J_{s - r} ⊠ J_k^P` and `J_r ⊠ J_{k + 1}^P` satisfy `HasLayerParity`
 in all degrees `≤ n`, then `Λ^n(J_m)` satisfies `HasParity` with parity `n * (m - 1) + 1`. -/
@@ -3455,53 +3132,18 @@ theorem hasParity_extMap_jordanBlock_of_layerSplit (p : ℕ) [Fact p.Prime] [Cha
       ((b : ZMod 2) * ((r + (k + 1) : ℕ) : ZMod 2) + 1)) :
     HasParity p (extMap n (jordanBlock K (k * p ^ i + r)))
       ((n * (k * p ^ i + r - 1) + 1 : ℕ) : ZMod 2) := by
-  have hp : p.Prime := Fact.out
-  have hp_zmod : (p : ZMod 2) = 1 := by
-    obtain ⟨t, ht⟩ := hp_odd; rw [ht]; push_cast
-    have h2 : (2 : ZMod 2) = 0 := by decide
-    simp [h2]
-  have hs_pos : 0 < p ^ i := pow_pos hp.pos i
-  have hs_zmod : ((p ^ i : ℕ) : ZMod 2) = 1 := by rw [Nat.cast_pow, hp_zmod, one_pow]
-  have hm_pos : 1 ≤ k * p ^ i + r := by
-    have : 1 * p ^ i ≤ k * p ^ i := Nat.mul_le_mul_right (p ^ i) hk1
-    omega
-  have hm_le : k * p ^ i + r ≤ p * p ^ i := by
-    have : (k + 1) * p ^ i ≤ p * p ^ i := Nat.mul_le_mul_right (p ^ i) (by omega)
-    rw [add_mul, one_mul] at this; omega
-  have hu_pow : (jordanBlock K (k * p ^ i + r) - 1) ^ (p * p ^ i) = 0 := by
-    rw [jordanBlock_sub_one, show p * p ^ i = (k * p ^ i + r) + (p * p ^ i - (k * p ^ i + r))
-      by omega, pow_add, shift_pow_self, zero_mul]
-  obtain ⟨eAll, heAll_D, heAll_x⟩ := pSplit_jordanBlock_equiv (K := K) p hk1 hkp hrs
-  let σ : ZMod 2 := ((k * p ^ i + r - 1 : ℕ) : ZMod 2)
-  have hσ_left : (((p ^ i - r) + k : ℕ) : ZMod 2) = σ := by
-    dsimp only [σ]
-    rw [Nat.cast_add, Nat.cast_sub hrs, Nat.cast_sub hm_pos, Nat.cast_add, Nat.cast_mul,
-      hs_zmod, mul_one, Nat.cast_one]
-    have hneg : ∀ z : ZMod 2, -z = z := fun z ↦ by fin_cases z <;> rfl
-    simp only [sub_eq_add_neg, hneg]; ring
-  have hσ_right : ((r + (k + 1) : ℕ) : ZMod 2) = σ := by
-    dsimp only [σ]
-    rw [Nat.cast_add, Nat.cast_add, Nat.cast_sub hm_pos, Nat.cast_add, Nat.cast_mul,
-      hs_zmod, mul_one, Nat.cast_one]
-    have hneg : ∀ z : ZMod 2, -z = z := fun z ↦ by fin_cases z <;> rfl
-    simp only [sub_eq_add_neg, hneg]; ring
-  have hprod := hasLayerParity_extMap_prodMap p hp_odd
-    (lTensor_shift_pow_prime p (p ^ i - r) k (by omega))
-    (lTensor_shift_pow_prime p r (k + 1) (by omega))
-    (commute_tensor_jordanBlock (p ^ i - r) k) (commute_tensor_jordanBlock r (k + 1))
-    (IsUnipotent.tensorMap (isUnipotent_jordanBlock K (p ^ i - r)) (isUnipotent_one (K := K)))
-    (IsUnipotent.tensorMap (isUnipotent_jordanBlock K r) (isUnipotent_one (K := K)))
-    σ n
-    (fun a ha ↦ by rw [← hσ_left]; exact hLeft a ha)
-    (fun b hb ↦ by rw [← hσ_right]; exact hRight b hb)
-  have hcast_eq : ((n * (k * p ^ i + r - 1) + 1 : ℕ) : ZMod 2) = (n : ZMod 2) * σ + 1 := by
-    dsimp only [σ]; rw [Nat.cast_add, Nat.cast_mul, Nat.cast_one]
-  rw [hcast_eq]
-  exact hasParity_extMap_of_pSplit_layerParity p hp_odd hi hu_pow _
-    (hasLayerParity_extMap_conj (commute_pSplitDiff_pSplitOp p _ _ _)
-      (commute_prodMap (commute_tensor_jordanBlock (p ^ i - r) k)
-        (commute_tensor_jordanBlock r (k + 1)))
-      eAll heAll_D heAll_x n hprod)
+  have h := (extExpAlgData K).hasParity_jordanBlock_of_layerSplit_of_singleBlock p hp_odd
+    (extExpAlgData_singleBlockSubOne p) (extExpAlgData_singleBlockMap p) hi hk1 hkp hrs
+    (fun a ha ↦ by
+      exact hasLayerParity_congr_ops (by rw [extExpAlgData_hom]; rfl)
+        (by rw [extExpAlgData_hom]; rfl) _ _ (hLeft a ha))
+    (fun b hb ↦ by
+      exact hasLayerParity_congr_ops (by rw [extExpAlgData_hom]; rfl)
+        (by rw [extExpAlgData_hom]; rfl) _ _ (hRight b hb))
+  have heq : (extExpAlgData K).hom n (jordanBlock K (k * p ^ i + r)) =
+      extMap n (jordanBlock K (k * p ^ i + r)) := extExpAlgData_hom n _
+  intro d hd hne
+  exact h d hd (by rwa [heq])
 
 end CommutingLayerParity
 

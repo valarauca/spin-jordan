@@ -12,6 +12,7 @@ public import OddPJordan.QuietSpeciesAndSdim
 public import OddPJordan.VerPAndGreenRecurrence
 public import OddPJordan.Theorem3And67
 public import OddPJordan.GreenRingAndQ12
+public import OddPJordan.ExpAlgSplitting
 public import OddPJordan.LayerSplitting
 public import OddPJordan.CommutingCC
 public import OddPJordan.NormalForm
@@ -28,6 +29,7 @@ public import OddPJordan.TruncSym
 public import OddPJordan.TruncSymSplitting
 public import OddPJordan.Char3Complete
 public import OddPJordan.VerlindeObstruction
+public import OddPJordan.SpinHalfSpinBridge
 
 set_option linter.style.header false
 
@@ -72,6 +74,9 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
    * `OddPJordan.deltaLayer_blockCount`, `OddPJordan.inIp_iff_deltaLayer_free` (Lemma R2.1,
      `results/half-spin-oddp-adams-extend-r2.md` §2, verified in
      `results/half-spin-oddp-adams-factcheck-extend-r2.md` row 1, `3bb4c16`).
+   * Shared unipotency, `blockCount`, and retraction utilities (`OddPJordan.isUnit_of_isUnipotent`,
+     `OddPJordan.blockCount_bottomLayerMap_of_retract`, `OddPJordan.blockCount_inv_eq`,
+     `OddPJordan.blockCount_dual_inv_eq`, `OddPJordan.eq_one_of_isUnipotent_of_finrank_le_one`).
 
 2. **Kouwenhoven `(K2)` Module Decomposition** (`OddPJordan/K2.lean`,
    `results/half-spin-oddp-n1-extend.md` Thm. 4.3, fact-checked in
@@ -181,7 +186,7 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
    `results/half-spin-oddp-kgen-phi-extend.md` §1, `25a6757`):
    * `OddPJordan.isNegligible_tensor_right`, `OddPJordan.isNegligible_tensor_left`,
      `OddPJordan.isNegligible_iff_bottomLayerHom_zero`, `OddPJordan.exists_pSplit_equiv`,
-     `OddPJordan.blockCount_bottomLayerMap_tensor`
+     `OddPJordan.blockCount_bottomLayerMap_tensor`, `OddPJordan.tensorMap_sub_one_pow_prime`
    * `OddPJordan.hasParity_tensor_unconditional`: unconditional proof of the Tensor Parity Law
      `(A)` for ALL odd primes `p` and ALL unipotent operators `u, v`.
    * `OddPJordan.sdim_tensorMap`: unconditional multiplicativity
@@ -223,12 +228,23 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
     * `OddPJordan.n1_contra_prop62`, `OddPJordan.n1_contra_cor63` (Prop. 6.2 & Cor. 6.3 / `Q12`)
     * `OddPJordan.n1_contra_sec72_hereditary`, `OddPJordan.n1_contra_sec72_mid_even`.
 
-11. **`kgen-phi` Theorems A–D, `(CC)` Identities, Surviving Thm. E Cases, and Lemma M**
-    (`OddPJordan/LayerSplitting.lean`, `OddPJordan/CommutingCC.lean`,
+11. **Generic Exponential-Algebra Splitting Engine, `kgen-phi` Theorems A–D, `(CC)` Identities,
+    Surviving Thm. E Cases, and Lemma M**
+    (`OddPJordan/ExpAlgSplitting.lean`, `OddPJordan/LayerSplitting.lean`,
+    `OddPJordan/CommutingCC.lean`,
     `results/half-spin-oddp-kgen-phi-extend.md`,
     `results/half-spin-oddp-kgen-phi-factcheck-extend.md`, `25a6757`;
     `results/half-spin-oddp-ar-referee.md`, `4e66299`;
     `results/half-spin-oddp-level72-check.md`, `88c314b` / `a392de0`):
+    * Generic `ExpAlgData` LDU radical-splitting and layer-parity engine
+      (`OddPJordan.ExpAlgData.piMap_rad_sub_one_isNegligible`, `OddPJordan.theoremA_of_expAlg`,
+      `OddPJordan.corollaryB_of_theoremA`,
+      `OddPJordan.ExpAlgData.hasParity_jordanBlock_of_layerSplit_of_singleBlock`,
+      `OddPJordan.ExpAlgData.hasLayerParity_prodMap`,
+      `OddPJordan.ExpAlgData.hasLayerParity_tensor_one`, `OddPJordan.hasLayerParity_expProd`,
+      `OddPJordan.hasLayerParity_of_zero_equiv`, `OddPJordan.rad_jordanBlock_strictUpper`),
+      instantiated by `OddPJordan.extExpAlgData` (`ExteriorAlgebra`) and
+      `OddPJordan.truncSymExpAlgData` (`TruncAlg`).
     * `OddPJordan.kgen_phi_theoremA`, `OddPJordan.kgen_phi_corollaryB`,
       `OddPJordan.kgen_phi_lemma41`, `OddPJordan.sdimSP_outerTensor`,
       `OddPJordan.sdimSPPoly_prodMap`, `OddPJordan.kgen_phi_corollaryC_general`,
@@ -411,11 +427,21 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
 21. **Barrier: Non-Commutativity of Iterated `sdimSP` on `C_p × C_p`**
     (`OddPJordan/DoubleSemisimpBarrier.lean`, refuting the untested double-semisimplification
     commutativity hypothesis from `results/half-spin-oddp-kgen-phi-extend.md` §8):
+    * Explicit `(p + 1)`-dimensional `K[D₁, D₂]/(D₁^p, D₂^2, D₁ D₂)` counterexample
+      (`OddPJordan.doubleSemisimpD1`, `OddPJordan.doubleSemisimpD2`) with power formula
+      `OddPJordan.doubleSemisimpD1_pow_apply`, verified defining relations and non-vanishing
+      `OddPJordan.doubleSemisimpD1_pow_prime` (`D₁^p = 0`),
+      `OddPJordan.doubleSemisimpD1_pow_sub_one_ne_zero` (`D₁^(p - 1) ≠ 0`),
+      `OddPJordan.doubleSemisimpD2_sq` (`D₂^2 = 0`),
+      `OddPJordan.doubleSemisimpD2_ne_zero` (`D₂ ≠ 0`),
+      `OddPJordan.doubleSemisimpD2_pow_prime` (`D₂^p = 0`),
+      `OddPJordan.doubleSemisimpD1_mul_D2` (`D₁ D₂ = 0`),
+      `OddPJordan.doubleSemisimpD2_mul_D1` (`D₂ D₁ = 0`), and commutativity helpers
+      `OddPJordan.commute_doubleSemisimpD1_one_add_D2`,
+      `OddPJordan.commute_doubleSemisimpD2_one_add_D1`.
     * `OddPJordan.sdimSP_doubleSemisimp_order1`, `OddPJordan.sdimSP_doubleSemisimp_order2`, and
-      `OddPJordan.barrier_sdimSP_noncomm`: for every odd prime `p` and every field `K`, an explicit
-      `(p + 1)`-dimensional `C_p × C_p`-module with commuting nilpotents `D₁, D₂`
-      (`D₁^p = D₂^p = 0`) satisfying `sdimSP p D₁ (1 + D₂) = 1 ≠ -1 = sdimSP p D₂ (1 + D₁)` in
-      `ZMod p`.
+      `OddPJordan.barrier_sdimSP_noncomm`: for every odd prime `p` and every field `K`,
+      `sdimSP p D₁ (1 + D₂) = 1 ≠ -1 = sdimSP p D₂ (1 + D₁)` in `ZMod p`.
 
 22. **Barriers: Verlinde-Shaped Obstructions for `p ≥ 5`**
     (`OddPJordan/VerlindeObstruction.lean`, formalizing the four exact structural obstructions
@@ -453,13 +479,55 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
       `dim F_1(T^{(p - 1)^2}(J_1 ⊠ J_{p - 1}^P)) = 1` while every `⋀^{b₁}(J_1) ⊗ ⋀^{b₂}(J_1)`
       with `b₁ + p b₂ = (p - 1)^2` vanishes).
 
+23. **Spin Group and Half-Spin Lagrangian Bridge (`solve.md` Propositions 2.1 & 2.2 → `Spin(Q)`)**
+    (`OddPJordan/SpinHalfSpinBridge.lean`, formalizing `results/half-spin-oddp-solve.md` §2
+    Propositions 2.1 & 2.2, `f21407e`, connecting `CliffordAlgebra.spinGroup Q` and
+    `TauCeti.spinPlus` / `TauCeti.spinMinus` to `OddPBarrier.ExtEven` / `OddPBarrier.ExtOdd` of
+    `⨁ J_{d_i}`):
+    * **Exterior parity grading bridge** (characteristic-free):
+      `OddPJordan.exteriorAlgebra_map_mem_evenOdd`, `OddPJordan.extEvenToEvenOdd_bijective`,
+      `OddPJordan.extOddToEvenOdd_bijective`, `OddPJordan.evenOddZeroEquivExtEven_map`,
+      `OddPJordan.evenOddZeroEquivExtOdd_map`, `OddPJordan.extEvenCongr_map`, and
+      `OddPJordan.extOddCongr_map`.
+    * **Cayley transform & Proposition 2.1 (`solve_prop21_lagrangian_normalForm`)**:
+      `OddPJordan.isUnit_one_add_of_isUnipotent`, `OddPJordan.cayleyNilpotent_mul_one_add`,
+      `OddPJordan.one_add_mul_cayleyNilpotent`, `OddPJordan.isNilpotent_cayleyNilpotent`,
+      `OddPJordan.cayleyNilpotent_pow_eq`, `OddPJordan.blockCount_one_add_cayleyNilpotent`,
+      `OddPJordan.submodule_map_le_iff_cayley`, `OddPJordan.cayleyNilpotent_skewAdjoint`,
+      `OddPJordan.solve_prop21_lagrangian_normalForm` (over any field with `[Invertible (2 : K)]`,
+      every orthogonal unipotent with all Jordan blocks even stabilizes a hyperbolic polarization
+      `P : TauCeti.SpinPolarizationData Q` with `P.line = ⊥` and `g|_{P.W} ≃ ⨁ J_{d_i}`), and
+      `OddPJordan.even_blockCount_of_orthogonal_veryEven` (even multiplicity of every block size).
+    * **Proposition 2.2 & Siegel lifts (`solve_prop22_spinGroup_halfSpin_model`)**:
+      `OddPJordan.spinRep_eq_smul_exteriorAlgebra_map` (`TauCeti.spinRep Q P u = c • ⋀(g|_{P.W})`
+      with `c ^ 2 * det(g|_{P.W}) = 1` via the Chevalley reversal form, and
+      `c = 1 ↔ IsUnipotent (spinRep Q P u)`),
+      `OddPJordan.spinHalfSpin_equiv_of_polarizations` (polarization independence of the unordered
+      pair `{spinPlus, spinMinus}` of `CliffordAlgebra.even Q`-modules via
+      `evenCliffordEquivProdEnd` and Skolem–Noether),
+      `OddPJordan.solve_prop22_spinGroup_halfSpin_model` (conjugacy of
+      `{spinPlusAction u, spinMinusAction u}` to `{c • extEven (⨁ J_{d_i}), c • extOdd (⨁ J_{d_i})}`
+      for ANY polarization `P` with `P.line = ⊥` and `2 ≤ finrank K V`),
+      `OddPJordan.siegelTransvection_mem_spinGroup`, and
+      `OddPJordan.exists_unipotent_spinGroup_of_partition` (explicit unipotent very-even lifts in
+      `CliffordAlgebra.spinGroup (TauCeti.splitEvenForm K (∑ i, d i))`).
+    * **End-to-end unconditional `Spin(Q)` half-spin separation theorems (`S⁺ ≇ S⁻`)**:
+      `OddPJordan.solve_thm31_charZero_spinGroup` and
+      `OddPJordan.solve_thm31_charZero_spinGroup_ofNondegenerate` (unconditional characteristic-`0`
+      half-spin separation directly on `CliffordAlgebra.spinGroup Q` and
+      `TauCeti.spinPlus` / `TauCeti.spinMinus`),
+      `OddPJordan.solve_thm69_char3_spinGroup` (unconditional characteristic-`3` separation on
+      `CliffordAlgebra.spinGroup Q`), and
+      `OddPJordan.solve_thm69_tower_spinGroup` (tower-settled general odd-`p` separation on
+      `CliffordAlgebra.spinGroup Q`).
+
 ## Explicitly Excluded and External-Theory Archive Results
 
 The following items from the investigation are intentionally excluded from formalization:
 * **Refuted / overclaimed / unsupported claims**:
-  - `results/half-spin-oddp-kgen-phi-extend.md` Prop. 2.1 (product-tilting `(SPLIT)`) and the
-    general proof of `Thm E` (`25a6757`), refuted in `results/half-spin-oddp-ar-referee.md`
-    (`4e66299`). The surviving proven cases of `Thm E` ARE formalized in
+  - `results/half-spin-oddp-kgen-phi-extend.md` §6 "Input 1" (product-tilting `(SPLIT)`, refuted
+    as Prop. 2.1 in `results/half-spin-oddp-ar-referee.md`, `4e66299`) and the general proof of
+    `Thm E` (`25a6757`). The surviving proven cases of `Thm E` ARE formalized in
     `OddPJordan.ar_referee_sec34_surviving_thmE`.
   - In `results/proof-barrier-investigation.md` and `results/proof-barrier-investigation-check.md`
     (`c8db08b`, `C1–C15`): `OVERCLAIM` Rows 1 & 6, `CORRECTED` Row 2 mixed terms and Row 5 general
@@ -492,12 +560,16 @@ The following items from the investigation are intentionally excluded from forma
     `cd55087` / `a392de0`): depend on rational `GL_c` linkage / `SL_2` tilting character theory
     (Claim 1 for `c = 2`, Step 2 reduction, and Step 3 norm splitting ARE formalized in §13, and
     `S^k(J_{p^N})` orbit-freeness / degree-`p` splitting ARE formalized in §14).
-* **Open global conjectures**: Characteristic `p = 3` is now **completely settled unconditionally**
-  (`solve_thm69_char3_unconditional`, `hasParity_extMap_jordanBlock_char3_all`,
-  `hasParity_truncSym_jordanBlock_char3_all`, `lambda_sdim_char3_all`). For general odd primes
-  `p ≥ 5`, `IsTowerSettledBlock` (`TowerLifting.lean`) settles all levels `p ^ N - w` (`w ≤ p + 2`,
-  `N ≥ 2`), `p ^ N + w` (`w < p`, `N ≥ 1`), and all `p ^ k * e` for tower-settled `e`, while `P(d)`
-  for general even `d ≥ 2p` outside `IsTowerSettledBlock`, full `(B_core)` beyond settled families,
+* **Open global conjectures**: Characteristic `0` (`solve_thm31_charZero_spinGroup`,
+  `solve_thm31_charZero_spinGroup_ofNondegenerate`) and characteristic `p = 3`
+  (`solve_thm69_char3_spinGroup`, `solve_thm69_char3_unconditional`,
+  `hasParity_extMap_jordanBlock_char3_all`, `hasParity_truncSym_jordanBlock_char3_all`,
+  `lambda_sdim_char3_all`) are now **completely settled unconditionally** directly on
+  `CliffordAlgebra.spinGroup Q` and `TauCeti.spinPlus` / `TauCeti.spinMinus`. For general odd
+  primes `p ≥ 5`, `IsTowerSettledBlock` (`TowerLifting.lean`, lifted to `Spin(Q)` in
+  `solve_thm69_tower_spinGroup`) settles all levels `p ^ N - w` (`w ≤ p + 2`, `N ≥ 2`),
+  `p ^ N + w` (`w < p`, `N ≥ 1`), and all `p ^ k * e` for tower-settled `e`, while `P(d)` for
+  general even `d ≥ 2p` outside `IsTowerSettledBlock`, full `(B_core)` beyond settled families,
   full `(Λ-sdim)` / `(CC)` in degrees `p ≤ j ≤ cd - p`, `(C-Z)` / `Q4`, and `Δ_0 = χ` / `Δ_b = 0`
   remain open.
 See `results/oddp-lean-fidelity-check.md` (`548c87f`) for the baseline fidelity audit.

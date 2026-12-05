@@ -481,65 +481,6 @@ theorem wedge_retract_of_choose_ne_zero_forall
   · intro f x
     simp only [LinearMap.smul_apply, map_smul, hΔ_nat]
 
-/-- Helper: `(D, x)`-equivariant retraction bounds `BottomLayer` block counts from above. -/
-private lemma blockCount_bottomLayerMap_of_retract' [FiniteDimensional K M] [FiniteDimensional K N]
-    {DM xM : Module.End K M} {DN xN : Module.End K N}
-    (hM : Commute DM xM) (hN : Commute DN xN)
-    (ι : M →ₗ[K] N) (π : N →ₗ[K] M) (hπι : π.comp ι = LinearMap.id)
-    (hιD : ∀ v, ι (DM v) = DN (ι v)) (hπD : ∀ w, π (DN w) = DM (π w))
-    (hιx : ∀ v, ι (xM v) = xN (ι v)) (hπx : ∀ w, π (xN w) = xM (π w))
-    (c' d : ℕ) :
-    blockCount (bottomLayerMap DM xM hM c') d ≤ blockCount (bottomLayerMap DN xN hN c') d := by
-  let ιL : BottomLayer DM c' →ₗ[K] BottomLayer DN c' := bottomLayerHom DM DN ι hιD c'
-  let πL : BottomLayer DN c' →ₗ[K] BottomLayer DM c' := bottomLayerHom DN DM π hπD c'
-  have hπιL : πL.comp ιL = LinearMap.id := by
-    apply LinearMap.ext; intro z
-    rcases Submodule.Quotient.mk_surjective _ z with ⟨⟨v, hv⟩, rfl⟩
-    simp only [LinearMap.comp_apply, LinearMap.id_apply, ιL, πL, bottomLayerHom_mkQ]
-    congr 1; apply Subtype.ext; exact LinearMap.congr_fun hπι v
-  have hιL_x : ∀ z, ιL (bottomLayerMap DM xM hM c' z) = bottomLayerMap DN xN hN c' (ιL z) := by
-    intro z
-    rcases Submodule.Quotient.mk_surjective _ z with ⟨⟨v, hv⟩, rfl⟩
-    simp only [ιL, bottomLayerHom_mkQ, bottomLayerMap_mkQ]
-    congr 1; exact Subtype.ext (hιx v)
-  have hπL_x : ∀ w, πL (bottomLayerMap DN xN hN c' w) = bottomLayerMap DM xM hM c' (πL w) := by
-    intro w
-    rcases Submodule.Quotient.mk_surjective _ w with ⟨⟨v, hv⟩, rfl⟩
-    simp only [πL, bottomLayerHom_mkQ, bottomLayerMap_mkQ]
-    congr 1; exact Subtype.ext (hπx v)
-  let Kker := LinearMap.ker πL
-  have hker_inv : ∀ w ∈ Kker, bottomLayerMap DN xN hN c' w ∈ Kker := fun w hw ↦ by
-    rw [LinearMap.mem_ker] at hw ⊢
-    rw [hπL_x, hw, map_zero]
-  let fKer : Module.End K Kker := (bottomLayerMap DN xN hN c').restrict hker_inv
-  have hπιL_app : ∀ z, πL (ιL z) = z := fun z ↦ LinearMap.congr_fun hπιL z
-  let eSplit : (BottomLayer DM c' × Kker) ≃ₗ[K] BottomLayer DN c' :=
-    LinearEquiv.ofBijective (ιL.coprod Kker.subtype)
-      ⟨fun ⟨z₁, k₁⟩ ⟨z₂, k₂⟩ hab ↦ by
-          change ιL z₁ + k₁.1 = ιL z₂ + k₂.1 at hab
-          have hz : z₁ = z₂ := by
-            have h := congrArg πL hab
-            rw [map_add, map_add, hπιL_app, hπιL_app, LinearMap.mem_ker.mp k₁.2,
-              LinearMap.mem_ker.mp k₂.2, add_zero, add_zero] at h
-            exact h
-          subst hz
-          exact Prod.ext rfl (Subtype.ext (add_left_cancel hab)),
-        fun w ↦ by
-          have hk : w - ιL (πL w) ∈ Kker := by
-            rw [LinearMap.mem_ker, map_sub, hπιL_app, sub_self]
-          exact ⟨(πL w, ⟨w - ιL (πL w), hk⟩), by
-            change ιL (πL w) + (w - ιL (πL w)) = w; abel⟩⟩
-  have heSplit_x : ∀ p0 : BottomLayer DM c' × Kker,
-      eSplit (LinearMap.prodMap (bottomLayerMap DM xM hM c') fKer p0) =
-        bottomLayerMap DN xN hN c' (eSplit p0) := by
-    rintro ⟨z, ⟨k, hk⟩⟩
-    change ιL (bottomLayerMap DM xM hM c' z) + bottomLayerMap DN xN hN c' k =
-      bottomLayerMap DN xN hN c' (ιL z + k)
-    rw [map_add, hιL_x]
-  have hbc := blockCount_conj' _ _ eSplit heSplit_x d
-  rw [blockCount_prodMap] at hbc
-  omega
-
 /-- **Equivariant Lucas Closure Step on `HasLayerParity`**: if `b ≤ a`, `¬ p ∣ a.choose b`, and
 both `⋀^b M` and `⋀^(a - b) M` satisfy `HasLayerParity` with common slope `σ`, then `⋀^a M`
 satisfies `HasLayerParity` with slope `σ`. -/
@@ -581,7 +522,7 @@ theorem hasLayerParity_extMap_of_choose_not_dvd [FiniteDimensional K M]
       hπ_nat (1 + DM)]
   intro c' hc1 hcp d hd hne
   refine hten c' hc1 hcp d hd ?_
-  have hle := blockCount_bottomLayerMap_of_retract'
+  have hle := blockCount_bottomLayerMap_of_retract
     (commute_extMap_diff hM a)
     (commute_tensorDiff_tensorMap (commute_extMap_diff hM b) (commute_extMap_diff hM (a - b)))
     ι π (LinearMap.ext hπι) hιD hπD (hι_nat xM) (hπ_nat xM) c' d

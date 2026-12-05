@@ -909,76 +909,12 @@ lemma gradedVer3Proj₂_mul_odd_even {R₁ R₂ R : Type*}
 
 end Char3GradedVer3
 
-/-- Coercion of `exteriorPower.map n f` to `ExteriorAlgebra K N` equals `ExteriorAlgebra.map f`. -/
-lemma exteriorPower_map_coe {M N : Type*} [AddCommGroup M] [Module K M]
-    [AddCommGroup N] [Module K N] (f : M →ₗ[K] N) (n : ℕ) (x : ⋀[K]^n M) :
-    (exteriorPower.map n f x : ExteriorAlgebra K N) = ExteriorAlgebra.map f x.1 := by
-  let L₁ : (⋀[K]^n M) →ₗ[K] ExteriorAlgebra K N :=
-    (⋀[K]^n N).subtype.comp (exteriorPower.map n f)
-  let L₂ : (⋀[K]^n M) →ₗ[K] ExteriorAlgebra K N :=
-    (ExteriorAlgebra.map f).toLinearMap.comp (⋀[K]^n M).subtype
-  have heq : L₁ = L₂ := by
-    apply exteriorPower.linearMap_ext
-    apply AlternatingMap.ext; intro u
-    simp only [L₁, L₂, LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
-      Submodule.coe_subtype, exteriorPower.map_apply_ιMulti, exteriorPower.ιMulti_apply_coe,
-      AlgHom.toLinearMap_apply, ExteriorAlgebra.map_apply_ιMulti]
-  exact LinearMap.congr_fun heq x
-
-/-- `ExteriorAlgebra.map f` preserves every exterior power `⋀[K]^n`. -/
-lemma exteriorAlgebra_map_mem {M N : Type*} [AddCommGroup M] [Module K M]
-    [AddCommGroup N] [Module K N] (f : M →ₗ[K] N) (n : ℕ) (x : ⋀[K]^n M) :
-    ExteriorAlgebra.map f x.1 ∈ ⋀[K]^n N := by
-  rw [← exteriorPower_map_coe]
-  exact (exteriorPower.map n f x).2
-
 lemma gradedEnd_exteriorAlgebra_eq_extMap {M : Type*} [AddCommGroup M] [Module K M]
     (f : Module.End K M) (n : ℕ) :
     gradedEnd (fun i ↦ ⋀[K]^i M) (ExteriorAlgebra.map f) (exteriorAlgebra_map_mem f) n =
       extMap n f := by
   apply LinearMap.ext; intro x; apply Subtype.ext
   exact (exteriorPower_map_coe f n x).symm
-
-/-- Coercion of `extProdSummand` to `ExteriorAlgebra K (M × N)` is the product of `inl` and `inr`
-images. -/
-lemma extProdSummand_coe {M N : Type*} [AddCommGroup M] [Module K M]
-    [AddCommGroup N] [Module K N] (r : ℕ) (i : Fin (r + 1))
-    (x : ⋀[K]^i.1 M) (y : ⋀[K]^(r - i.1) N) :
-    (extProdSummand K M N r i (x ⊗ₜ[K] y) : ExteriorAlgebra K (M × N)) =
-      ExteriorAlgebra.map (LinearMap.inl K M N) x.1 *
-        ExteriorAlgebra.map (LinearMap.inr K M N) y.1 := by
-  let L₁ : (⋀[K]^i.1 M) →ₗ[K] (⋀[K]^(r - i.1) N) →ₗ[K] ExteriorAlgebra K (M × N) :=
-    LinearMap.mk₂ K (fun a b ↦ (extProdSummand K M N r i (a ⊗ₜ[K] b) : ExteriorAlgebra K (M × N)))
-      (fun _ _ _ ↦ by rw [TensorProduct.add_tmul, map_add, Submodule.coe_add])
-      (fun _ _ _ ↦ by rw [← TensorProduct.smul_tmul', map_smul, SetLike.val_smul])
-      (fun _ _ _ ↦ by rw [TensorProduct.tmul_add, map_add, Submodule.coe_add])
-      (fun _ _ _ ↦ by rw [TensorProduct.tmul_smul, map_smul, SetLike.val_smul])
-  let L₂ : (⋀[K]^i.1 M) →ₗ[K] (⋀[K]^(r - i.1) N) →ₗ[K] ExteriorAlgebra K (M × N) :=
-    LinearMap.mk₂ K
-      (fun a b ↦ ExteriorAlgebra.map (LinearMap.inl K M N) a.1 *
-        ExteriorAlgebra.map (LinearMap.inr K M N) b.1)
-      (fun _ _ _ ↦ by rw [Submodule.coe_add, map_add, add_mul])
-      (fun _ _ _ ↦ by rw [SetLike.val_smul, map_smul, smul_mul_assoc])
-      (fun _ _ _ ↦ by rw [Submodule.coe_add, map_add, mul_add])
-      (fun _ _ _ ↦ by rw [SetLike.val_smul, map_smul, mul_smul_comm])
-  have heq : L₁ = L₂ := by
-    apply exteriorPower.linearMap_ext; apply AlternatingMap.ext; intro u
-    apply exteriorPower.linearMap_ext; apply AlternatingMap.ext; intro v
-    change (extProdSummand K M N r i
-      (exteriorPower.ιMulti K i.1 u ⊗ₜ[K] exteriorPower.ιMulti K (r - i.1) v) :
-        ExteriorAlgebra K (M × N)) =
-      ExteriorAlgebra.map (LinearMap.inl K M N) (exteriorPower.ιMulti K i.1 u).1 *
-        ExteriorAlgebra.map (LinearMap.inr K M N) (exteriorPower.ιMulti K (r - i.1) v).1
-    rw [extProdSummand_tmul_ιMulti]
-    have hofEq : ∀ {a b : ℕ} (h : a = b) (z : ⋀[K]^a (M × N)),
-        (LinearEquiv.ofEq _ _ (congrArg (fun d ↦ ⋀[K]^d (M × N)) h) z :
-          ExteriorAlgebra K (M × N)) = z.1 := by
-      rintro a _ rfl z; rfl
-    rw [hofEq (by have := i.2; omega), exteriorPower.ιMulti_apply_coe,
-      exteriorPower.ιMulti_apply_coe, exteriorPower.ιMulti_apply_coe,
-      ExteriorAlgebra.map_apply_ιMulti, ExteriorAlgebra.map_apply_ιMulti,
-      ExteriorAlgebra.ιMulti_mul_ιMulti]
-  exact LinearMap.congr_fun (LinearMap.congr_fun heq x) y
 
 /-- Graded anti-commutativity of homogeneous elements in `ExteriorAlgebra K M`. -/
 lemma exteriorAlgebra_mul_anticomm {M : Type*} [AddCommGroup M] [Module K M]
@@ -4858,19 +4794,10 @@ variable {K : Type*} [Field K]
 private lemma hasParity_one_of_finrank_le_one (p : ℕ) {V : Type*} [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] {u : Module.End K V} (hu : IsUnipotent u) (hdim : finrank K V ≤ 1) :
     HasParity p u 1 := by
-  intro c hc hne
-  obtain ⟨m, hm⟩ := hu
-  have hc0 : c ≠ 0 := fun h ↦ by subst h; exact hc (dvd_zero p)
-  have hcm : c ≤ m := by
-    by_contra hgt
-    exact hne (blockCount_eq_zero_of_sub_one_pow_eq_zero hm (by omega))
-  have hsum := finrank_eq_sum_blockCount_of_pow_eq_zero hm
-  have hc_pos : 1 ≤ c := Nat.pos_of_ne_zero hc0
-  have hle : c * blockCount u c ≤ ∑ j ∈ Finset.Icc 1 m, j * blockCount u j :=
-    Finset.single_le_sum (f := fun j ↦ j * blockCount u j) (fun _ _ ↦ Nat.zero_le _)
-      (Finset.mem_Icc.mpr ⟨hc_pos, hcm⟩)
-  have hbc1 : 1 ≤ blockCount u c := Nat.pos_of_ne_zero hne
-  have hc1 : c = 1 := by nlinarith
+  rw [eq_one_of_isUnipotent_of_finrank_le_one hu hdim]
+  intro c _ hne
+  rw [blockCount_one] at hne
+  have hc1 : c = 1 := by by_contra h; simp [h] at hne
   rw [hc1, Nat.cast_one]
 
 /-- `c = p`: `HasLayerParity` on `⋀^a(J_w ⊠ J_p^P)` from `HasParity` on `⋀^{a / p}(J_w)`

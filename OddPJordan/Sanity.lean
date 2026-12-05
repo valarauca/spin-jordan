@@ -2,6 +2,7 @@ module
 
 public import OddPJordan.Statements
 public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 set_option linter.style.header false
 
@@ -1603,6 +1604,14 @@ theorem sanity_towerLifting_and_doubleSemisimpBarrier :
         Or.inr (Or.inl ⟨3, 5, by omega, by omega, by decide⟩)⟩
     · exact ⟨0, 346, ⟨173, rfl⟩, by simp,
         Or.inr (Or.inr (Or.inr (Or.inl ⟨3, 3, by omega, by omega, by decide⟩)))⟩
+  have _ := doubleSemisimpD1_pow_apply (ZMod 3) 3 2 (by decide) 0 0
+  have _ := doubleSemisimpD1_pow_prime (ZMod 3) 3 (by decide)
+  have _ := doubleSemisimpD1_pow_sub_one_ne_zero (ZMod 3) 3 (by decide)
+  have _ := doubleSemisimpD2_sq (ZMod 3) 3 (by decide)
+  have _ := doubleSemisimpD2_ne_zero (ZMod 3) 3 (by decide)
+  have _ := doubleSemisimpD2_pow_prime (ZMod 3) 3 (by decide)
+  have _ := doubleSemisimpD1_mul_D2 (ZMod 3) 3 (by decide)
+  have _ := doubleSemisimpD2_mul_D1 (ZMod 3) 3 (by decide)
   have hb3 : sdimSP 3 (doubleSemisimpD1 (ZMod 3) 3) (1 + doubleSemisimpD2 (ZMod 3) 3 (by omega))
         (commute_doubleSemisimpD1_one_add_D2 (ZMod 3) 3 (by omega)) ≠
       sdimSP 3 (doubleSemisimpD2 (ZMod 3) 3 (by omega)) (1 + doubleSemisimpD1 (ZMod 3) 3)
@@ -1687,5 +1696,387 @@ theorem sanity_verlindeObstruction :
     rw [show (7 - 1 : ℕ) ^ 2 = 36 by decide, show (7 - 1 : ℕ) = 6 by decide] at h
     exact h
   exact ⟨hcheb5, hnoS5, hnoS5X, hnp5.2.1, hnf5.2.1, hts5.1, hts5.2, htt5.1, htt5.2, htt7_1⟩
+
+section SpinHalfSpinSanity
+
+open CliffordAlgebra TauCeti
+
+private lemma finrank_splitEvenSpace (K : Type*) [Field K] (n : ℕ) :
+    finrank K (SplitEvenSpace K n) = 2 * n := by
+  rw [Module.finrank_prod, Subspace.dual_finrank_eq, Module.finrank_fin_fun]
+  omega
+
+private lemma blockCount_odd_eq_zero_of_even_partition {K V : Type*} [Field K]
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] {k : ℕ} {d : Fin k → ℕ}
+    (hd : ∀ i, Even (d i)) {f : Module.End K V}
+    (hbc : ∀ m, blockCount f m = 2 * ∑ i : Fin k, if m = d i then 1 else 0) :
+    ∀ m, Odd m → blockCount f m = 0 := by
+  intro m hm
+  rw [hbc m]
+  have h0 : ∀ i : Fin k, m ≠ d i := fun i heq ↦ by
+    subst heq; exact (Nat.not_even_iff_odd.mpr hm) (hd i)
+  simp [h0]
+
+private lemma sanity_spinBridge_charZero :
+    ∃ u : spinGroup (splitEvenForm ℚ (∑ i : Fin 2, (![2, 4] : Fin 2 → ℕ) i)),
+      IsUnipotent (spinVectorAction _ u).toLinearMap ∧
+      ¬ ∃ e : spinPlus (splitEvenForm ℚ _) (splitEvenPolarization ℚ _) ≃ₗ[ℚ]
+          spinMinus (splitEvenForm ℚ _) (splitEvenPolarization ℚ _),
+        ∀ s, e (spinPlusAction _ _ (splitEvenPolarization_line ℚ _) (spinGroupToEven _ u) s) =
+          spinMinusAction _ _ (splitEvenPolarization_line ℚ _) (spinGroupToEven _ u) (e s) := by
+  have _ := extEvenToEvenOdd_bijective (K := ℚ) (M := Fin 2 → ℚ)
+  have _ := extOddToEvenOdd_bijective (K := ℚ) (M := Fin 2 → ℚ)
+  have _ := fun s ↦ evenOddZeroEquivExtEven_map (jordanBlock ℚ 2) s
+  have _ := fun s ↦ evenOddZeroEquivExtOdd_map (jordanBlock ℚ 2) s
+  have _ := fun z ↦ extEvenCongr_map (LinearEquiv.refl ℚ (Fin 2 → ℚ))
+    (f := jordanBlock ℚ 2) (g := jordanBlock ℚ 2) (fun _ ↦ rfl) z
+  have _ := fun z ↦ extOddCongr_map (LinearEquiv.refl ℚ (Fin 2 → ℚ))
+    (f := jordanBlock ℚ 2) (g := jordanBlock ℚ 2) (fun _ ↦ rfl) z
+  have _ := fun (s : CliffordAlgebra.evenOdd (0 : QuadraticForm ℚ (Fin 2 → ℚ)) 0) ↦
+    exteriorAlgebra_map_mem_evenOdd (jordanBlock ℚ 2) s.2
+  have _ := siegelTransvection_mem_spinGroup (splitEvenForm ℚ 2)
+    ((0, Pi.single 0 1) : SplitEvenSpace ℚ 2)
+    ((LinearMap.proj 0, 0) : SplitEvenSpace ℚ 2)
+    ((0, Pi.single 1 1) : SplitEvenSpace ℚ 2)
+    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
+  have hexQ := exists_unipotent_spinGroup_of_partition (K := ℚ) (![2, 4] : Fin 2 → ℕ) (by decide)
+  rcases hexQ with ⟨uQ, huQ_unip, _, huQ_bc⟩
+  have huQ_even : ∀ m, Odd m → blockCount (spinVectorAction _ uQ).toLinearMap m = 0 :=
+    blockCount_odd_eq_zero_of_even_partition
+      (fun i ↦ by fin_cases i <;> decide) huQ_bc
+  have hV2Q : 2 ≤ finrank ℚ (SplitEvenSpace ℚ (∑ i : Fin 2, (![2, 4] : Fin 2 → ℕ) i)) := by
+    rw [finrank_splitEvenSpace]; decide
+  have _ := isUnit_one_add_of_isUnipotent huQ_unip
+  have _ := cayleyNilpotent_mul_one_add huQ_unip
+  have _ := one_add_mul_cayleyNilpotent huQ_unip
+  have _ := isNilpotent_cayleyNilpotent huQ_unip
+  have _ := cayleyNilpotent_pow_eq huQ_unip 2
+  have _ := blockCount_one_add_cayleyNilpotent huQ_unip 2
+  have _ := submodule_map_le_iff_cayley huQ_unip (splitEvenPolarization ℚ _).W
+  have _ := cayleyNilpotent_skewAdjoint (splitEvenForm ℚ _).polarBilin huQ_unip
+    (fun x y ↦ by simp [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar, ← map_add,
+      spinVectorAction_map_app])
+  have hp21Q := solve_prop21_lagrangian_normalForm (splitEvenForm ℚ _)
+    (nondegenerate_splitEvenForm ℚ _) (spinVectorAction _ uQ)
+    (spinVectorAction_map_app _ uQ) huQ_unip huQ_even
+  rcases hp21Q with ⟨PQ', hWQ', hW'Q', _, _, hlineQ', _, _, _, _⟩
+  have _ := even_blockCount_of_orthogonal_veryEven (splitEvenForm ℚ _)
+    (nondegenerate_splitEvenForm ℚ _) (spinVectorAction _ uQ)
+    (spinVectorAction_map_app _ uQ) huQ_unip huQ_even 2
+  have _ := spinRep_eq_smul_exteriorAlgebra_map PQ' hlineQ' uQ hWQ' hW'Q'
+  have _ := spinHalfSpin_equiv_of_polarizations hV2Q (splitEvenPolarization ℚ _) PQ'
+    (splitEvenPolarization_line ℚ _) hlineQ'
+  have _ := solve_prop22_spinGroup_halfSpin_model hV2Q (splitEvenPolarization ℚ _)
+    (splitEvenPolarization_line ℚ _) uQ huQ_unip huQ_even
+  have hsepQ := solve_thm31_charZero_spinGroup hV2Q (splitEvenPolarization ℚ _)
+    (splitEvenPolarization_line ℚ _) uQ huQ_unip huQ_even
+  exact ⟨uQ, huQ_unip, hsepQ⟩
+
+private lemma sanity_spinBridge_algClosure :
+    ∃ u : spinGroup (splitEvenForm (AlgebraicClosure ℚ) (∑ i : Fin 1, (![2] : Fin 1 → ℕ) i)),
+      ¬ ∃ e : spinPlus (splitEvenForm (AlgebraicClosure ℚ) _)
+          (SpinPolarizationData.ofNondegenerate (splitEvenForm (AlgebraicClosure ℚ) _)
+            (nondegenerate_splitEvenForm _ _)) ≃ₗ[AlgebraicClosure ℚ]
+          spinMinus (splitEvenForm (AlgebraicClosure ℚ) _)
+          (SpinPolarizationData.ofNondegenerate (splitEvenForm (AlgebraicClosure ℚ) _)
+            (nondegenerate_splitEvenForm _ _)),
+        ∀ s, e (spinPlusAction _ _
+            ((SpinPolarizationData.ofNondegenerate (splitEvenForm (AlgebraicClosure ℚ) _)
+              (nondegenerate_splitEvenForm _ _)).line_eq_bot_of_even_finrank
+              (by rw [finrank_splitEvenSpace]; exact ⟨_, by ring⟩))
+            (spinGroupToEven _ u) s) =
+          spinMinusAction _ _
+            ((SpinPolarizationData.ofNondegenerate (splitEvenForm (AlgebraicClosure ℚ) _)
+              (nondegenerate_splitEvenForm _ _)).line_eq_bot_of_even_finrank
+              (by rw [finrank_splitEvenSpace]; exact ⟨_, by ring⟩))
+            (spinGroupToEven _ u) (e s) := by
+  let _ : Invertible (2 : AlgebraicClosure ℚ) := invertibleOfNonzero (by norm_num)
+  have hexA := exists_unipotent_spinGroup_of_partition (K := AlgebraicClosure ℚ)
+    (![2] : Fin 1 → ℕ) (by decide)
+  rcases hexA with ⟨uA, huA_unip, _, huA_bc⟩
+  have huA_even : ∀ m, Odd m → blockCount (spinVectorAction _ uA).toLinearMap m = 0 :=
+    blockCount_odd_eq_zero_of_even_partition
+      (fun i ↦ by fin_cases i; decide) huA_bc
+  have hV2A : 2 ≤ finrank (AlgebraicClosure ℚ) (SplitEvenSpace (AlgebraicClosure ℚ)
+      (∑ i : Fin 1, (![2] : Fin 1 → ℕ) i)) := by
+    rw [finrank_splitEvenSpace]; decide
+  have hVevA : Even (finrank (AlgebraicClosure ℚ) (SplitEvenSpace (AlgebraicClosure ℚ)
+      (∑ i : Fin 1, (![2] : Fin 1 → ℕ) i))) := by
+    rw [finrank_splitEvenSpace]; exact ⟨_, by ring⟩
+  exact ⟨uA, solve_thm31_charZero_spinGroup_ofNondegenerate
+    (nondegenerate_splitEvenForm (AlgebraicClosure ℚ) _) hVevA hV2A uA huA_unip huA_even⟩
+
+private lemma sanity_spinBridge_oddP :
+    (∃ u : spinGroup (splitEvenForm (ZMod 3) (∑ i : Fin 2, (![2, 4] : Fin 2 → ℕ) i)),
+      ¬ ∃ e : spinPlus (splitEvenForm (ZMod 3) _) (splitEvenPolarization (ZMod 3) _) ≃ₗ[ZMod 3]
+          spinMinus (splitEvenForm (ZMod 3) _) (splitEvenPolarization (ZMod 3) _),
+        ∀ s, e (spinPlusAction _ _ (splitEvenPolarization_line (ZMod 3) _)
+            (spinGroupToEven _ u) s) =
+          spinMinusAction _ _ (splitEvenPolarization_line (ZMod 3) _)
+            (spinGroupToEven _ u) (e s)) ∧
+    (∃ u : spinGroup (splitEvenForm (ZMod 5) (∑ i : Fin 2, (![2, 4] : Fin 2 → ℕ) i)),
+      ¬ ∃ e : spinPlus (splitEvenForm (ZMod 5) _) (splitEvenPolarization (ZMod 5) _) ≃ₗ[ZMod 5]
+          spinMinus (splitEvenForm (ZMod 5) _) (splitEvenPolarization (ZMod 5) _),
+        ∀ s, e (spinPlusAction _ _ (splitEvenPolarization_line (ZMod 5) _)
+            (spinGroupToEven _ u) s) =
+          spinMinusAction _ _ (splitEvenPolarization_line (ZMod 5) _)
+            (spinGroupToEven _ u) (e s)) ∧
+    (∃ u : spinGroup (splitEvenForm (ZMod 7) (∑ i : Fin 1, (![2] : Fin 1 → ℕ) i)),
+      ¬ ∃ e : spinPlus (splitEvenForm (ZMod 7) _) (splitEvenPolarization (ZMod 7) _) ≃ₗ[ZMod 7]
+          spinMinus (splitEvenForm (ZMod 7) _) (splitEvenPolarization (ZMod 7) _),
+        ∀ s, e (spinPlusAction _ _ (splitEvenPolarization_line (ZMod 7) _)
+            (spinGroupToEven _ u) s) =
+          spinMinusAction _ _ (splitEvenPolarization_line (ZMod 7) _)
+            (spinGroupToEven _ u) (e s)) := by
+  let _ : Invertible (2 : ZMod 3) := invertibleOfNonzero (by decide)
+  have hex3 := exists_unipotent_spinGroup_of_partition (K := ZMod 3) (![2, 4] : Fin 2 → ℕ)
+    (by decide)
+  rcases hex3 with ⟨u3, hu3_unip, _, hu3_bc⟩
+  have hu3_even : ∀ m, Odd m → blockCount (spinVectorAction _ u3).toLinearMap m = 0 :=
+    blockCount_odd_eq_zero_of_even_partition
+      (fun i ↦ by fin_cases i <;> decide) hu3_bc
+  have hV2_3 : 2 ≤ finrank (ZMod 3) (SplitEvenSpace (ZMod 3)
+      (∑ i : Fin 2, (![2, 4] : Fin 2 → ℕ) i)) := by
+    rw [finrank_splitEvenSpace]; decide
+  have hsep3 := solve_thm69_char3_spinGroup hV2_3 (splitEvenPolarization (ZMod 3) _)
+    (splitEvenPolarization_line (ZMod 3) _) u3 hu3_unip hu3_even
+  let _ : Invertible (2 : ZMod 5) := invertibleOfNonzero (by decide)
+  have hex5 := exists_unipotent_spinGroup_of_partition (K := ZMod 5) (![2, 4] : Fin 2 → ℕ)
+    (by decide)
+  rcases hex5 with ⟨u5, hu5_unip, _, hu5_bc⟩
+  have hu5_even : ∀ m, Odd m → blockCount (spinVectorAction _ u5).toLinearMap m = 0 :=
+    blockCount_odd_eq_zero_of_even_partition
+      (fun i ↦ by fin_cases i <;> decide) hu5_bc
+  have hu5_settled : ∀ m, blockCount (spinVectorAction _ u5).toLinearMap m ≠ 0 →
+      ∃ ki ei, Even ei ∧ m = 5 ^ ki * ei ∧ IsTowerSettledBlock 5 ei := by
+    intro m hm
+    rw [hu5_bc m] at hm
+    by_cases h2 : m = 2
+    · subst h2; exact ⟨0, 2, ⟨1, rfl⟩, by simp, Or.inl (Or.inl (by decide))⟩
+    · by_cases h4 : m = 4
+      · subst h4; exact ⟨0, 4, ⟨2, rfl⟩, by simp, Or.inl (Or.inl (by decide))⟩
+      · exfalso; apply hm
+        have h0 : ∀ i : Fin 2, m ≠ (![2, 4] : Fin 2 → ℕ) i := by
+          intro i; fin_cases i <;> assumption
+        simp [h0]
+  have hV2_5 : 2 ≤ finrank (ZMod 5) (SplitEvenSpace (ZMod 5)
+      (∑ i : Fin 2, (![2, 4] : Fin 2 → ℕ) i)) := by
+    rw [finrank_splitEvenSpace]; decide
+  have hsep5 := solve_thm69_tower_spinGroup 5 ⟨2, rfl⟩ hV2_5 (splitEvenPolarization (ZMod 5) _)
+    (splitEvenPolarization_line (ZMod 5) _) u5 hu5_unip hu5_even hu5_settled
+  let _ : Invertible (2 : ZMod 7) := invertibleOfNonzero (by decide)
+  have hex7 := exists_unipotent_spinGroup_of_partition (K := ZMod 7) (![2] : Fin 1 → ℕ) (by decide)
+  rcases hex7 with ⟨u7, hu7_unip, _, hu7_bc⟩
+  have hu7_even : ∀ m, Odd m → blockCount (spinVectorAction _ u7).toLinearMap m = 0 :=
+    blockCount_odd_eq_zero_of_even_partition
+      (fun i ↦ by fin_cases i; decide) hu7_bc
+  have hu7_settled : ∀ m, blockCount (spinVectorAction _ u7).toLinearMap m ≠ 0 →
+      ∃ ki ei, Even ei ∧ m = 7 ^ ki * ei ∧ IsTowerSettledBlock 7 ei := by
+    intro m hm
+    rw [hu7_bc m] at hm
+    by_cases h2 : m = 2
+    · subst h2; exact ⟨0, 2, ⟨1, rfl⟩, by simp, Or.inl (Or.inl (by decide))⟩
+    · exfalso; apply hm; simp [h2]
+  have hV2_7 : 2 ≤ finrank (ZMod 7) (SplitEvenSpace (ZMod 7)
+      (∑ i : Fin 1, (![2] : Fin 1 → ℕ) i)) := by
+    rw [finrank_splitEvenSpace]; decide
+  have hsep7 := solve_thm69_tower_spinGroup 7 ⟨3, rfl⟩ hV2_7 (splitEvenPolarization (ZMod 7) _)
+    (splitEvenPolarization_line (ZMod 7) _) u7 hu7_unip hu7_even hu7_settled
+  exact ⟨⟨u3, hsep3⟩, ⟨u5, hsep5⟩, ⟨u7, hsep7⟩⟩
+
+/-- **Spin group & half-spin Lagrangian bridge witnesses** (`OddPJordan.SpinHalfSpinBridge`) over
+`ℚ`, `AlgebraicClosure ℚ`, `𝔽_3`, `𝔽_5`, and `𝔽_7`, directly instantiating the exterior parity
+grading bridge, Cayley helpers, Propositions 2.1 & 2.2, Siegel transvections, and all four
+unconditional `CliffordAlgebra.spinGroup Q` half-spin separation theorems (`S⁺ ≇ S⁻`). -/
+theorem sanity_spinHalfSpinBridge :
+    (∃ u : spinGroup (splitEvenForm ℚ (∑ i : Fin 2, (![2, 4] : Fin 2 → ℕ) i)),
+      IsUnipotent (spinVectorAction _ u).toLinearMap ∧
+      ¬ ∃ e : spinPlus (splitEvenForm ℚ _) (splitEvenPolarization ℚ _) ≃ₗ[ℚ]
+          spinMinus (splitEvenForm ℚ _) (splitEvenPolarization ℚ _),
+        ∀ s, e (spinPlusAction _ _ (splitEvenPolarization_line ℚ _) (spinGroupToEven _ u) s) =
+          spinMinusAction _ _ (splitEvenPolarization_line ℚ _) (spinGroupToEven _ u) (e s)) ∧
+    (∃ u : spinGroup (splitEvenForm (AlgebraicClosure ℚ) (∑ i : Fin 1, (![2] : Fin 1 → ℕ) i)),
+      ¬ ∃ e : spinPlus (splitEvenForm (AlgebraicClosure ℚ) _)
+          (SpinPolarizationData.ofNondegenerate (splitEvenForm (AlgebraicClosure ℚ) _)
+            (nondegenerate_splitEvenForm _ _)) ≃ₗ[AlgebraicClosure ℚ]
+          spinMinus (splitEvenForm (AlgebraicClosure ℚ) _)
+          (SpinPolarizationData.ofNondegenerate (splitEvenForm (AlgebraicClosure ℚ) _)
+            (nondegenerate_splitEvenForm _ _)),
+        ∀ s, e (spinPlusAction _ _
+            ((SpinPolarizationData.ofNondegenerate (splitEvenForm (AlgebraicClosure ℚ) _)
+              (nondegenerate_splitEvenForm _ _)).line_eq_bot_of_even_finrank
+              (by rw [finrank_splitEvenSpace]; exact ⟨_, by ring⟩))
+            (spinGroupToEven _ u) s) =
+          spinMinusAction _ _
+            ((SpinPolarizationData.ofNondegenerate (splitEvenForm (AlgebraicClosure ℚ) _)
+              (nondegenerate_splitEvenForm _ _)).line_eq_bot_of_even_finrank
+              (by rw [finrank_splitEvenSpace]; exact ⟨_, by ring⟩))
+            (spinGroupToEven _ u) (e s)) ∧
+    (∃ u : spinGroup (splitEvenForm (ZMod 3) (∑ i : Fin 2, (![2, 4] : Fin 2 → ℕ) i)),
+      ¬ ∃ e : spinPlus (splitEvenForm (ZMod 3) _) (splitEvenPolarization (ZMod 3) _) ≃ₗ[ZMod 3]
+          spinMinus (splitEvenForm (ZMod 3) _) (splitEvenPolarization (ZMod 3) _),
+        ∀ s, e (spinPlusAction _ _ (splitEvenPolarization_line (ZMod 3) _)
+            (spinGroupToEven _ u) s) =
+          spinMinusAction _ _ (splitEvenPolarization_line (ZMod 3) _)
+            (spinGroupToEven _ u) (e s)) ∧
+    (∃ u : spinGroup (splitEvenForm (ZMod 5) (∑ i : Fin 2, (![2, 4] : Fin 2 → ℕ) i)),
+      ¬ ∃ e : spinPlus (splitEvenForm (ZMod 5) _) (splitEvenPolarization (ZMod 5) _) ≃ₗ[ZMod 5]
+          spinMinus (splitEvenForm (ZMod 5) _) (splitEvenPolarization (ZMod 5) _),
+        ∀ s, e (spinPlusAction _ _ (splitEvenPolarization_line (ZMod 5) _)
+            (spinGroupToEven _ u) s) =
+          spinMinusAction _ _ (splitEvenPolarization_line (ZMod 5) _)
+            (spinGroupToEven _ u) (e s)) ∧
+    (∃ u : spinGroup (splitEvenForm (ZMod 7) (∑ i : Fin 1, (![2] : Fin 1 → ℕ) i)),
+      ¬ ∃ e : spinPlus (splitEvenForm (ZMod 7) _) (splitEvenPolarization (ZMod 7) _) ≃ₗ[ZMod 7]
+          spinMinus (splitEvenForm (ZMod 7) _) (splitEvenPolarization (ZMod 7) _),
+        ∀ s, e (spinPlusAction _ _ (splitEvenPolarization_line (ZMod 7) _)
+            (spinGroupToEven _ u) s) =
+          spinMinusAction _ _ (splitEvenPolarization_line (ZMod 7) _)
+            (spinGroupToEven _ u) (e s)) :=
+  ⟨sanity_spinBridge_charZero, sanity_spinBridge_algClosure, sanity_spinBridge_oddP⟩
+
+end SpinHalfSpinSanity
+
+section ExpAlgSplittingSanity
+
+/-- **Generic `ExpAlgData` & shared-utility witnesses** over `𝔽_3` with a genuinely nonzero
+radical operator `ρ = shift (ZMod 3) 2 ≠ 0`: directly instantiates `rad_jordanBlock_strictUpper`,
+`ExpAlgData.piMap_rad_sub_one_isNegligible`, `theoremA_of_expAlg`, `corollaryB_of_theoremA`,
+`ExpAlgData.hasLayerParity_prodMap`, `ExpAlgData.hasLayerParity_tensor_one` (at `w = 0` and
+`w = 2`), `ExpAlgData.hasParity_jordanBlock_of_layerSplit_of_singleBlock`,
+`hasLayerParity_expProd`, `hasLayerParity_of_zero_equiv`, `extExpAlgData`, `truncSymExpAlgData`,
+and the consolidated `LayerFunctors` / `VerPAndGreenRecurrence` utilities. -/
+theorem sanity_expAlgSplitting :
+    let Fext := extExpAlgData (ZMod 3)
+    let Fts := truncSymExpAlgData (ZMod 3) 3
+    let D2 := shift (ZMod 3) 2
+    D2 ≠ 0 ∧
+    IsNegligible
+      (Fext.hom 2 (1 + LinearMap.piMap (fun i : Fin 1 ↦ shift (ZMod 3) (![2] i))) - 1)
+      (Fext.hom 2 (1 + LinearMap.piMap (fun i : Fin 1 ↦ shift (ZMod 3) (![2] i))) - 1)
+      (Fext.hom 2 (1 + LinearMap.piMap (fun i : Fin 1 ↦ shift (ZMod 3) (![2] i))) - 1) ∧
+    IsNegligible
+      (Fts.hom 2 (1 + D2) - 1) (Fts.hom 2 (1 + D2) - 1) (Fts.hom 2 (1 + D2) - 1) ∧
+    (∃ e : BottomLayer (Fts.hom 2 (1 + D2) - 1) 1 ≃ₗ[ZMod 3]
+        BottomLayer (Fts.hom 2 (1 + pSplitDiff 3 D2) - 1) 1,
+      ∀ v, e (bottomLayerMap (Fts.hom 2 (1 + D2) - 1) (Fts.hom 2 (1 + D2))
+          (Fts.commute_diff (Commute.add_right (Commute.one_right D2) (Commute.refl D2)) 2) 1 v) =
+        bottomLayerMap (Fts.hom 2 (1 + pSplitDiff 3 D2) - 1)
+          (Fts.hom 2 (pSplitOp 3 D2 (1 + D2)
+            (Commute.add_right (Commute.one_right D2) (Commute.refl D2))))
+          (Fts.commute_diff (commute_pSplitDiff_pSplitOp 3 D2 (1 + D2) _) 2) 1 (e v)) ∧
+    HasLayerParity 3
+      (Fts.hom 2 (1 + LinearMap.lTensor (Fin 0 → ZMod 3) (shift (ZMod 3) 1)) - 1)
+      (Fts.hom 2 (LinearMap.rTensor (Fin 1 → ZMod 3) (jordanBlock (ZMod 3) 0)))
+      (Fts.commute_diff (commute_tensor_jordanBlock 0 1) 2)
+      ((2 : ZMod 2) * ((0 + 1 : ℕ) : ZMod 2) + 1) ∧
+    HasLayerParity 3
+      (Fts.hom 2 (1 + LinearMap.lTensor (Fin 2 → ZMod 3) (shift (ZMod 3) 1)) - 1)
+      (Fts.hom 2 (LinearMap.rTensor (Fin 1 → ZMod 3) (jordanBlock (ZMod 3) 2)))
+      (Fts.commute_diff (commute_tensor_jordanBlock 2 1) 2)
+      ((2 : ZMod 2) * ((2 + 1 : ℕ) : ZMod 2) + 1) ∧
+    HasParity 3 (Fts.hom 2 (jordanBlock (ZMod 3) (1 * 3 ^ 1 + 1)))
+      ((2 * (1 * 3 ^ 1 + 1 - 1) + 1 : ℕ) : ZMod 2) := by
+  dsimp only
+  let Fext := extExpAlgData (ZMod 3)
+  let Fts := truncSymExpAlgData (ZMod 3) 3
+  let D2 : Module.End (ZMod 3) (Fin 2 → ZMod 3) := shift (ZMod 3) 2
+  have hD2_ne : D2 ≠ 0 := fun h0 ↦ by
+    have hval := congrFun (LinearMap.congr_fun h0 (Pi.single 1 1)) 0
+    have h1 : D2 (Pi.single 1 1) 0 = 1 := by simp [D2, shift]
+    rw [h1, LinearMap.zero_apply, Pi.zero_apply] at hval
+    exact one_ne_zero hval
+  have hD2_p : D2 ^ 3 = 0 := shift_pow_eq_zero_of_le (ZMod 3) (by decide : 2 ≤ 3)
+  have hD2_rad : IsInRad 3 D2 D2 D2 := by
+    refine ⟨fun _ ↦ rfl, fun c _ _ ↦ ?_⟩
+    apply LinearMap.ext; intro z
+    rcases Submodule.Quotient.mk_surjective _ z with ⟨⟨v, hv⟩, rfl⟩
+    rw [bottomLayerHom_mkQ, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
+    have hv0 : D2 v = 0 := LinearMap.mem_ker.mp hv.1
+    convert Submodule.zero_mem (layerDen D2 c)
+    exact Subtype.ext hv0
+  have _ := rad_jordanBlock_strictUpper 3 (by decide : 1 ≤ 2) (by decide : 2 ≤ 3) hD2_rad
+  let Dpi : Module.End (ZMod 3) (∀ i : Fin 1, Fin (![2] i) → ZMod 3) :=
+    LinearMap.piMap fun i : Fin 1 ↦ shift (ZMod 3) (![2] i)
+  have hDpi_rad : IsInRad 3 Dpi Dpi Dpi := by
+    refine ⟨fun _ ↦ rfl, fun c _ _ ↦ ?_⟩
+    apply LinearMap.ext; intro z
+    rcases Submodule.Quotient.mk_surjective _ z with ⟨⟨v, hv⟩, rfl⟩
+    rw [bottomLayerHom_mkQ, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
+    have hv0 : Dpi v = 0 := LinearMap.mem_ker.mp hv.1
+    convert Submodule.zero_mem (layerDen Dpi c)
+    exact Subtype.ext hv0
+  have hpi_ext := Fext.piMap_rad_sub_one_isNegligible 3
+    (extExpAlgData_singleBlockSubOne 3) (extExpAlgData_singleBlockMap 3) 1 ![2]
+    (fun i ↦ by fin_cases i; exact ⟨by decide, by decide⟩) Dpi hDpi_rad 2
+  have hA_ts := (theoremA_of_expAlg Fts 3 truncSymSingleBlockSubOne_char3
+    truncSymSingleBlockMap_char3 (Fts.hom 2) hD2_p hD2_rad 2
+    (Fts.one_add_sub_one_pow_prime 3 hD2_p 2)
+    (fun _ _ e ↦ ⟨Fts.mapEquiv 2 e, fun f w ↦
+      Fts.mapEquiv_conj e (fun v ↦ by simp [LinearEquiv.conj_apply]) 2 w⟩)).1
+  have hcomm1D2 : Commute D2 (1 + D2) :=
+    Commute.add_right (Commute.one_right D2) (Commute.refl D2)
+  have hB_ts := corollaryB_of_theoremA 3 hD2_p hcomm1D2
+    (isUnit_of_isUnipotent ⟨3, by simpa using hD2_p⟩) (Fts.hom 2) (Fts.hom 2) (Fts.hom_mul 2)
+    (Fts.commute_diff hcomm1D2 2) (fun hy ↦ Fts.commute_diff hy 2)
+    (fun hρ ↦ (theoremA_of_expAlg Fts 3 truncSymSingleBlockSubOne_char3
+      truncSymSingleBlockMap_char3 (Fts.hom 2) (pSplitDiff_pow_prime 3 D2) hρ 2
+      (Fts.one_add_sub_one_pow_prime 3 (pSplitDiff_pow_prime 3 D2) 2)
+      (fun _ _ e ↦ ⟨Fts.mapEquiv 2 e, fun f w ↦
+        Fts.mapEquiv_conj e (fun v ↦ by simp [LinearEquiv.conj_apply]) 2 w⟩)).2)
+    (fun φ ↦ ⟨Fts.mapEquiv 2 φ, fun f w ↦
+      Fts.mapEquiv_conj φ (fun v ↦ by simp [LinearEquiv.conj_apply]) 2 w⟩)
+    (c' := 1) le_rfl (by decide)
+  have hL_ts0 := Fts.hasLayerParity_tensor_one 3 0 2
+    (hasParity_truncSym_jordanBlock_char3_all 0 2)
+  have hL_ts2 := Fts.hasLayerParity_tensor_one 3 2 2
+    (hasParity_truncSym_jordanBlock_char3_all 2 2)
+  have hsplit_ts := Fts.hasParity_jordanBlock_of_layerSplit_of_singleBlock 3 ⟨1, rfl⟩
+    truncSymSingleBlockSubOne_char3 truncSymSingleBlockMap_char3 (i := 1) (k := 1) (r := 1) (n := 2)
+    le_rfl le_rfl (by decide) (by decide)
+    (fun a _ ↦ Fts.hasLayerParity_tensor_one 3 2 a (hasParity_truncSym_jordanBlock_char3_all 2 a))
+    (fun b _ ↦ hasLayerParity_truncSym_tensor_J2_char3 1 b
+      (fun m _ ↦ hasParity_extMap_jordanBlock_char3_all 1 m))
+  have _ := Fts.hasLayerParity_prodMap 3 ⟨1, rfl⟩ (lTensor_shift_pow_prime 3 2 1 (by decide))
+    (lTensor_shift_pow_prime 3 2 1 (by decide))
+    (commute_tensor_jordanBlock 2 1) (commute_tensor_jordanBlock 2 1)
+    (IsUnipotent.tensorMap (isUnipotent_jordanBlock (ZMod 3) 2) (isUnipotent_one (K := ZMod 3)))
+    (IsUnipotent.tensorMap (isUnipotent_jordanBlock (ZMod 3) 2) (isUnipotent_one (K := ZMod 3)))
+    (((2 + 1 : ℕ) : ZMod 2)) 2
+    (fun a _ ↦ Fts.hasLayerParity_tensor_one 3 2 a (hasParity_truncSym_jordanBlock_char3_all 2 a))
+    (fun b _ ↦ Fts.hasLayerParity_tensor_one 3 2 b (hasParity_truncSym_jordanBlock_char3_all 2 b))
+  have _ := hasLayerParity_expProd 3 ⟨1, rfl⟩ (((2 + 1 : ℕ) : ZMod 2)) 1
+    (fun a _ ↦ Fts.one_add_sub_one_pow_prime 3 (lTensor_shift_pow_prime 3 2 1 (by decide)) a)
+    (fun b _ ↦ Fts.one_add_sub_one_pow_prime 3 (lTensor_shift_pow_prime 3 2 1 (by decide)) b)
+    (fun a ↦ Fts.commute_diff (commute_tensor_jordanBlock 2 1) a)
+    (fun b ↦ Fts.commute_diff (commute_tensor_jordanBlock 2 1) b)
+    (Fts.commute_diff (commute_prodMap (commute_tensor_jordanBlock 2 1)
+      (commute_tensor_jordanBlock 2 1)) 1)
+    (fun a _ ↦ Fts.isUnipotent_hom 3 (IsUnipotent.tensorMap (isUnipotent_jordanBlock (ZMod 3) 2)
+      (isUnipotent_one (K := ZMod 3))) a)
+    (fun b _ ↦ Fts.isUnipotent_hom 3 (IsUnipotent.tensorMap (isUnipotent_jordanBlock (ZMod 3) 2)
+      (isUnipotent_one (K := ZMod 3))) b)
+    (Fts.prodEquiv _ _ 1) (fun z ↦ (Fts.prodEquiv_diff _ _ 1 z).symm)
+    (fun z ↦ (Fts.prodEquiv_naturality _ _ 1 z).symm)
+    (fun a _ ↦ Fts.hasLayerParity_tensor_one 3 2 a (hasParity_truncSym_jordanBlock_char3_all 2 a))
+    (fun b _ ↦ Fts.hasLayerParity_tensor_one 3 2 b (hasParity_truncSym_jordanBlock_char3_all 2 b))
+  have _ := hasLayerParity_of_zero_equiv (Commute.zero_left (jordanBlock (ZMod 3) 1))
+    (LinearEquiv.refl (ZMod 3) (Fin 1 → ZMod 3)) (xN := jordanBlock (ZMod 3) 1)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (p := 3) (ε := 1) (fun c _ hne ↦ by
+      rw [blockCount_jordanBlock (ZMod 3) (by decide : 0 < 1)] at hne
+      split_ifs at hne with hc
+      · rw [hc, Nat.cast_one]
+      · exact absurd rfl hne)
+  have _ := blockCount_bottomLayerMap_of_retract hcomm1D2 hcomm1D2 LinearMap.id LinearMap.id rfl
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) 1 1
+  have _ := tensorMap_sub_one_pow_prime 3 (jordanBlock_sub_one_pow_eq_zero (K := ZMod 3)
+    (by decide : 2 ≤ 3)) (jordanBlock_sub_one_pow_eq_zero (K := ZMod 3) (by decide : 2 ≤ 3))
+  have _ := blockCount_inv_eq (LinearEquiv.refl (ZMod 3) (Fin 2 → ZMod 3)) 1
+  have _ := blockCount_dual_inv_eq (LinearEquiv.refl (ZMod 3) (Fin 2 → ZMod 3)) 1
+  have _ := eq_one_of_isUnipotent_of_finrank_le_one
+    (isUnipotent_jordanBlock (ZMod 3) 1) (by rw [finrank_fin_fun])
+  exact ⟨hD2_ne, hpi_ext, hA_ts, hB_ts, hL_ts0, hL_ts2, hsplit_ts⟩
+
+end ExpAlgSplittingSanity
 
 end OddPJordan.Sanity

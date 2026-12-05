@@ -368,38 +368,6 @@ structure IsVerPFusionInvariant (K : Type u) [Field K] (p : ℕ) (R : Type*) [Co
       (u - 1) ^ p = 0 → (v - 1) ^ p = 0 →
       χ (V ⊗[K] W) (TensorProduct.map u v) = χ V u * χ W v
 
-private lemma jordanBlock_sub_one_pow_prime {K : Type u} [Field K] (p : ℕ) {m : ℕ} (hmp : m ≤ p) :
-    (jordanBlock K m - 1) ^ p = 0 := by
-  rw [jordanBlock_sub_one]
-  exact shift_pow_eq_zero_of_le K hmp
-
-private lemma prodMap_sub_one_pow_prime {K V W : Type u} [Field K]
-    [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W] (p : ℕ)
-    {u : Module.End K V} {v : Module.End K W} (hu : (u - 1) ^ p = 0) (hv : (v - 1) ^ p = 0) :
-    (LinearMap.prodMap u v - 1) ^ p = 0 := by
-  have hsub : LinearMap.prodMap u v - 1 = LinearMap.prodMap (u - 1) (v - 1) := by
-    apply LinearMap.ext; rintro ⟨x, y⟩; simp
-  have hpow : ∀ k, (LinearMap.prodMap (u - 1) (v - 1)) ^ k =
-      LinearMap.prodMap ((u - 1) ^ k) ((v - 1) ^ k) := fun k ↦ by
-    induction k with
-    | zero => apply LinearMap.ext; rintro ⟨x, y⟩; simp
-    | succ k ih =>
-      rw [pow_succ, pow_succ, pow_succ, ih]
-      apply LinearMap.ext; rintro ⟨x, y⟩; simp
-  rw [hsub, hpow, hu, hv]
-  apply LinearMap.ext; rintro ⟨x, y⟩; simp
-
-private lemma tensorMap_sub_one_pow_prime {K V W : Type u} [Field K] (p : ℕ) [Fact p.Prime]
-    [CharP K p] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-    {u : Module.End K V} {v : Module.End K W} (hu : (u - 1) ^ p = 0) (hv : (v - 1) ^ p = 0) :
-    (TensorProduct.map u v - 1) ^ p = 0 := by
-  have htd : TensorProduct.map u v - 1 = tensorDiff (u - 1) (v - 1) := by
-    have h1 := one_add_tensorDiff (u - 1) (v - 1)
-    simp only [add_sub_cancel] at h1
-    rw [← h1, add_sub_cancel_left]
-  rw [htd]
-  exact tensorDiff_pow_prime p hu hv
-
 /-- Every `Ver_p` fusion-ring invariant satisfies the Chebyshev formula
 `χ(J_c) = P_{c - 1}(χ(J_2))` for `1 ≤ c ≤ p`. -/
 theorem isVerPFusionInvariant_jordanBlock_eq_chebyshev {K : Type u} [Field K]
@@ -436,17 +404,18 @@ theorem isVerPFusionInvariant_jordanBlock_eq_chebyshev {K : Type u} [Field K]
         have hne : k + 2 ≠ p := by omega
         simp [hne]
       have hpow_ten : (TensorProduct.map (jordanBlock K 2) (jordanBlock K (k + 2)) - 1) ^ p = 0 :=
-        tensorMap_sub_one_pow_prime p (jordanBlock_sub_one_pow_prime p hp2)
-          (jordanBlock_sub_one_pow_prime p (by omega))
+        tensorMap_sub_one_pow_prime p (jordanBlock_sub_one_pow_eq_zero hp2)
+          (jordanBlock_sub_one_pow_eq_zero (by omega))
       have hpow_prod :
           (LinearMap.prodMap (jordanBlock K (k + 3)) (jordanBlock K (k + 1)) - 1) ^ p = 0 :=
-        prodMap_sub_one_pow_prime p (jordanBlock_sub_one_pow_prime p (by omega))
-          (jordanBlock_sub_one_pow_prime p (by omega))
+        prodMap_sub_one_pow_eq_zero p (jordanBlock_sub_one_pow_eq_zero (by omega))
+          (jordanBlock_sub_one_pow_eq_zero (by omega))
       obtain ⟨e, he⟩ := exists_linearEquiv_of_blockCount_eq ⟨p, hpow_ten⟩ ⟨p, hpow_prod⟩ hbc
       have hEq := hχ.conj hpow_ten hpow_prod e he
-      rw [hχ.mul (jordanBlock_sub_one_pow_prime p hp2) (jordanBlock_sub_one_pow_prime p (by omega)),
-        hχ.add (jordanBlock_sub_one_pow_prime p (by omega))
-          (jordanBlock_sub_one_pow_prime p (by omega))] at hEq
+      rw [hχ.mul (jordanBlock_sub_one_pow_eq_zero hp2)
+          (jordanBlock_sub_one_pow_eq_zero (by omega)),
+        hχ.add (jordanBlock_sub_one_pow_eq_zero (by omega))
+          (jordanBlock_sub_one_pow_eq_zero (by omega))] at hEq
       rw [verChebyshev_aeval_succ_succ, ← hprev.1, ← hprev.2 hk1]
       exact eq_sub_of_add_eq hEq.symm
   have h1 := (hpair (c - 1) (by omega)).1

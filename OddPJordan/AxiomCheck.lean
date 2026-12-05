@@ -313,6 +313,16 @@ library target.
 #print axioms OddPJordan.fullParity_of_isTowerSettledBlock_even
 #print axioms OddPJordan.solve_thm69_tower
 #print axioms OddPJordan.hasLambdaSdim_tower
+#print axioms OddPJordan.doubleSemisimpD1_pow_apply
+#print axioms OddPJordan.doubleSemisimpD1_pow_prime
+#print axioms OddPJordan.doubleSemisimpD1_pow_sub_one_ne_zero
+#print axioms OddPJordan.doubleSemisimpD2_sq
+#print axioms OddPJordan.doubleSemisimpD2_ne_zero
+#print axioms OddPJordan.doubleSemisimpD2_pow_prime
+#print axioms OddPJordan.doubleSemisimpD1_mul_D2
+#print axioms OddPJordan.doubleSemisimpD2_mul_D1
+#print axioms OddPJordan.commute_doubleSemisimpD1_one_add_D2
+#print axioms OddPJordan.commute_doubleSemisimpD2_one_add_D1
 #print axioms OddPJordan.sdimSP_doubleSemisimp_order1
 #print axioms OddPJordan.sdimSP_doubleSemisimp_order2
 #print axioms OddPJordan.barrier_sdimSP_noncomm
@@ -338,7 +348,53 @@ library target.
 #print axioms OddPJordan.barrier_verP_TT_degree_p_wrong_layer
 #print axioms OddPJordan.barrier_verP_TT_top_degree_exceeds_exterior
 
--- 19. Non-vacuity / sanity witnesses
+-- 19. Spin group and half-spin Lagrangian bridge (solve.md Props 2.1 & 2.2 → Spin(Q))
+#print axioms OddPJordan.exteriorAlgebra_map_mem_evenOdd
+#print axioms OddPJordan.extEvenToEvenOdd_bijective
+#print axioms OddPJordan.extOddToEvenOdd_bijective
+#print axioms OddPJordan.evenOddZeroEquivExtEven_map
+#print axioms OddPJordan.evenOddZeroEquivExtOdd_map
+#print axioms OddPJordan.extEvenCongr_map
+#print axioms OddPJordan.extOddCongr_map
+#print axioms OddPJordan.isUnit_one_add_of_isUnipotent
+#print axioms OddPJordan.cayleyNilpotent_mul_one_add
+#print axioms OddPJordan.one_add_mul_cayleyNilpotent
+#print axioms OddPJordan.isNilpotent_cayleyNilpotent
+#print axioms OddPJordan.cayleyNilpotent_pow_eq
+#print axioms OddPJordan.blockCount_one_add_cayleyNilpotent
+#print axioms OddPJordan.submodule_map_le_iff_cayley
+#print axioms OddPJordan.cayleyNilpotent_skewAdjoint
+#print axioms OddPJordan.solve_prop21_lagrangian_normalForm
+#print axioms OddPJordan.even_blockCount_of_orthogonal_veryEven
+#print axioms OddPJordan.spinRep_eq_smul_exteriorAlgebra_map
+#print axioms OddPJordan.spinHalfSpin_equiv_of_polarizations
+#print axioms OddPJordan.solve_prop22_spinGroup_halfSpin_model
+#print axioms OddPJordan.siegelTransvection_mem_spinGroup
+#print axioms OddPJordan.exists_unipotent_spinGroup_of_partition
+#print axioms OddPJordan.solve_thm31_charZero_spinGroup
+#print axioms OddPJordan.solve_thm31_charZero_spinGroup_ofNondegenerate
+#print axioms OddPJordan.solve_thm69_char3_spinGroup
+#print axioms OddPJordan.solve_thm69_tower_spinGroup
+
+-- 20. Generic ExpAlgData splitting engine and shared utilities
+#print axioms OddPJordan.rad_jordanBlock_strictUpper
+#print axioms OddPJordan.hasLayerParity_expProd
+#print axioms OddPJordan.hasLayerParity_of_zero_equiv
+#print axioms OddPJordan.ExpAlgData.piMap_rad_sub_one_isNegligible
+#print axioms OddPJordan.ExpAlgData.hasLayerParity_prodMap
+#print axioms OddPJordan.ExpAlgData.hasLayerParity_tensor_one
+#print axioms OddPJordan.theoremA_of_expAlg
+#print axioms OddPJordan.corollaryB_of_theoremA
+#print axioms OddPJordan.ExpAlgData.hasParity_jordanBlock_of_layerSplit_of_singleBlock
+#print axioms OddPJordan.extExpAlgData_singleBlockSubOne
+#print axioms OddPJordan.extExpAlgData_singleBlockMap
+#print axioms OddPJordan.blockCount_bottomLayerMap_of_retract
+#print axioms OddPJordan.blockCount_inv_eq
+#print axioms OddPJordan.blockCount_dual_inv_eq
+#print axioms OddPJordan.eq_one_of_isUnipotent_of_finrank_le_one
+#print axioms OddPJordan.tensorMap_sub_one_pow_prime
+
+-- 21. Non-vacuity / sanity witnesses
 #print axioms OddPJordan.Sanity.sanity_layerFunctors
 #print axioms OddPJordan.Sanity.sanity_K2
 #print axioms OddPJordan.Sanity.sanity_K1_and_theorem1
@@ -353,3 +409,5 @@ library target.
 #print axioms OddPJordan.Sanity.sanity_char3Complete_and_verP_truncSym
 #print axioms OddPJordan.Sanity.sanity_towerLifting_and_doubleSemisimpBarrier
 #print axioms OddPJordan.Sanity.sanity_verlindeObstruction
+#print axioms OddPJordan.Sanity.sanity_spinHalfSpinBridge
+#print axioms OddPJordan.Sanity.sanity_expAlgSplitting

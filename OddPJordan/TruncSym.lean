@@ -1510,6 +1510,30 @@ lemma truncSymProdEquiv_diff (p : ℕ) [Fact p.Prime] [CharP K p]
       z i = tensorDiff (truncSymMap p i.1 (1 + DM) - 1) (truncSymMap p (n - i.1) (1 + DN) - 1) (z i)
   simp [tensorDiff]
 
+/-- Graded exponential algebra structure `ExpAlgData` on truncated symmetric algebras
+`TruncAlg K p M`. -/
+noncomputable def truncSymExpAlgData (K : Type u) [Field K] (p : ℕ) [Fact p.Prime] [CharP K p] :
+    ExpAlgData K (fun M _ _ ↦ TruncAlg K p M) where
+  algMap f := TruncAlg.map (p := p) f
+  algMap_id _ _ _ := TruncAlg.map_id
+  algMap_comp g f := TruncAlg.map_comp g f
+  deg M _ _ n := TruncSym K p M n
+  finiteDimensional_deg _ _ _ _ _ := inferInstance
+  one_mem_deg_zero _ _ _ := TruncSym.one_mem
+  mul_mem_deg hx hy := TruncSym.mul_mem hx hy
+  algMap_mem_deg := fun {_ _ _ _ _ _} f {_ _} hx ↦ TruncSym.map_mem f hx
+  algMap_zero_of_pos := fun {M _ _ d z} hz hd ↦ by
+    induction hz using Submodule.pow_induction_on_left' with
+    | algebraMap _ => exfalso; omega
+    | add _ _ _ _ _ ih1 ih2 => rw [map_add, ih1 hd, ih2 hd, add_zero]
+    | mem_mul _ hm _ _ _ _ =>
+      obtain ⟨w, rfl⟩ := hm
+      rw [map_mul, TruncAlg.map_ι, LinearMap.zero_apply, map_zero, zero_mul]
+  degZeroEquiv M _ _ _ := truncSymZeroEquiv p M
+  degZeroEquiv_symm_apply _ _ _ _ _ := rfl
+  prodEquiv M N _ _ _ _ _ _ n := truncSymProdEquiv p M N n
+  prodEquiv_single n i u v := truncSymProdEquiv_single p n i u v
+
 /-- `HasLayerParity` on truncated symmetric powers of a direct sum `M × N` sharing a slope `σ`
 (valid for ALL odd primes `p`). -/
 theorem hasLayerParity_truncSym_prodMap {M N : Type*}
@@ -1527,42 +1551,15 @@ theorem hasLayerParity_truncSym_prodMap {M N : Type*}
       (commute_truncSymMap_diff hN b) ((b : ZMod 2) * σ + 1)) :
     HasLayerParity p (truncSymMap p n (1 + LinearMap.prodMap DM DN) - 1)
       (truncSymMap p n (LinearMap.prodMap xM xN))
-      (commute_truncSymMap_diff (commute_prodMap hM hN) n) ((n : ZMod 2) * σ + 1) := by
-  let Q := fun i : Fin (n + 1) ↦ TruncSym K p M i.1 ⊗[K] TruncSym K p N (n - i.1)
-  let DQ : ∀ i, Module.End K (Q i) := fun i ↦
-    tensorDiff (truncSymMap p i.1 (1 + DM) - 1) (truncSymMap p (n - i.1) (1 + DN) - 1)
-  let xQ : ∀ i, Module.End K (Q i) := fun i ↦
-    TensorProduct.map (truncSymMap p i.1 xM) (truncSymMap p (n - i.1) xN)
-  have hQ_comm : ∀ i, Commute (DQ i) (xQ i) := fun i ↦
-    commute_tensorDiff_tensorMap (commute_truncSymMap_diff hM i.1)
-      (commute_truncSymMap_diff hN (n - i.1))
-  have hpi : HasLayerParity p (LinearMap.piMap DQ) (LinearMap.piMap xQ)
-      (commute_piMap hQ_comm) ((n : ZMod 2) * σ + 1) := by
-    refine hasLayerParity_piMap hQ_comm fun i ↦ ?_
-    have hi_le : i.1 ≤ n := Nat.lt_succ_iff.mp i.2
-    have hten := hasLayerParity_tensor p hp_odd
-      (truncSymMap_one_add_sub_one_pow_prime p hDM i.1)
-      (truncSymMap_one_add_sub_one_pow_prime p hDN (n - i.1))
-      (commute_truncSymMap_diff hM i.1) (commute_truncSymMap_diff hN (n - i.1))
-      (isUnipotent_truncSymMap p hxM i.1) (isUnipotent_truncSymMap p hxN (n - i.1))
-      (hTM i.1 hi_le) (hTN (n - i.1) (Nat.sub_le n i.1))
-    have hpar : ((i.1 : ZMod 2) * σ + 1) + (((n - i.1 : ℕ) : ZMod 2) * σ + 1) + 1 =
-        (n : ZMod 2) * σ + 1 := by
-      have hsum : ((i.1 : ZMod 2) + ((n - i.1 : ℕ) : ZMod 2)) = (n : ZMod 2) := by
-        rw [← Nat.cast_add, Nat.add_sub_of_le hi_le]
-      have h2 : (1 + 1 : ZMod 2) = 0 := by decide
-      calc ((i.1 : ZMod 2) * σ + 1) + (((n - i.1 : ℕ) : ZMod 2) * σ + 1) + 1
-          = ((i.1 : ZMod 2) + ((n - i.1 : ℕ) : ZMod 2)) * σ + 1 + (1 + 1) := by ring
-        _ = (n : ZMod 2) * σ + 1 := by rw [hsum, h2, add_zero]
-    rwa [hpar] at hten
-  refine hasLayerParity_conj (commute_truncSymMap_diff (commute_prodMap hM hN) n)
-    (commute_piMap hQ_comm) (truncSymProdEquiv p M N n).symm (fun z ↦ ?_) (fun z ↦ ?_) hpi
-  · apply (truncSymProdEquiv p M N n).injective
-    rw [LinearEquiv.apply_symm_apply, ← truncSymProdEquiv_diff p DM DN n,
-      LinearEquiv.apply_symm_apply]
-  · apply (truncSymProdEquiv p M N n).injective
-    rw [LinearEquiv.apply_symm_apply, ← truncSymProdEquiv_naturality p xM xN n,
-      LinearEquiv.apply_symm_apply]
+      (commute_truncSymMap_diff (commute_prodMap hM hN) n) ((n : ZMod 2) * σ + 1) :=
+  hasLayerParity_expProd p hp_odd σ n
+    (fun a _ ↦ truncSymMap_one_add_sub_one_pow_prime p hDM a)
+    (fun b _ ↦ truncSymMap_one_add_sub_one_pow_prime p hDN b)
+    (fun a ↦ commute_truncSymMap_diff hM a) (fun b ↦ commute_truncSymMap_diff hN b)
+    (commute_truncSymMap_diff (commute_prodMap hM hN) n)
+    (fun a _ ↦ isUnipotent_truncSymMap p hxM a) (fun b _ ↦ isUnipotent_truncSymMap p hxN b)
+    (truncSymProdEquiv p M N n) (fun z ↦ (truncSymProdEquiv_diff p DM DN n z).symm)
+    (fun z ↦ (truncSymProdEquiv_naturality p xM xN n z).symm) hTM hTN
 
 end TruncBasis
 
@@ -1581,91 +1578,8 @@ theorem hasLayerParity_truncSym_tensor_one (p : ℕ) [Fact p.Prime] [CharP K p] 
       (truncSymMap p a (1 + LinearMap.lTensor (Fin w → K) (shift K 1)) - 1)
       (truncSymMap p a (LinearMap.rTensor (Fin 1 → K) (jordanBlock K w)))
       (commute_truncSymMap_diff (commute_tensor_jordanBlock w 1) a)
-      ((a : ZMod 2) * ((w + 1 : ℕ) : ZMod 2) + 1) := by
-  let e1 : ((Fin w → K) ⊗[K] (Fin 1 → K)) ≃ₗ[K] (Fin w → K) :=
-    (TensorProduct.congr (LinearEquiv.refl K _) (LinearEquiv.funUnique (Fin 1) K K)).trans
-      (TensorProduct.rid K (Fin w → K))
-  have hs1 : shift K 1 = 0 := by apply LinearMap.ext; intro u; funext i; fin_cases i; rfl
-  have heD : ∀ z, e1 (LinearMap.lTensor (Fin w → K) (shift K 1) z) = 0 := fun z ↦ by
-    rw [hs1, LinearMap.lTensor_zero, LinearMap.zero_apply, map_zero]
-  have hex : ∀ z, e1 (LinearMap.rTensor (Fin 1 → K) (jordanBlock K w) z) =
-      jordanBlock K w (e1 z) := fun z ↦ by
-    induction z using TensorProduct.inductionOn with
-    | tmul u v =>
-      simp [e1, map_smul]
-    | add x y hx hy => simp [map_add, hx, hy]
-  have h0comm : Commute (0 : Module.End K (TruncSym K p (Fin w → K) a))
-      (truncSymMap p a (jordanBlock K w)) := Commute.zero_left _
-  refine hasLayerParity_conj (commute_truncSymMap_diff (commute_tensor_jordanBlock w 1) a) h0comm
-    (truncSymMapLinearEquiv p a e1) (fun z ↦ ?_) (fun z ↦ ?_) ?_
-  · rw [LinearMap.sub_apply, Module.End.one_apply, map_sub, LinearMap.zero_apply]
-    have h1 : (1 + LinearMap.lTensor (Fin w → K) (shift K 1) :
-        Module.End K ((Fin w → K) ⊗[K] (Fin 1 → K))) = 1 := by
-      rw [hs1, LinearMap.lTensor_zero, add_zero]
-    rw [h1, truncSymMap_one, Module.End.one_apply, sub_self]
-  · apply Subtype.ext
-    change TruncAlg.map (p := p) e1.toLinearMap
-        (TruncAlg.map (p := p) (LinearMap.rTensor (Fin 1 → K) (jordanBlock K w)) z.1) =
-      TruncAlg.map (p := p) (jordanBlock K w) (TruncAlg.map (p := p) e1.toLinearMap z.1)
-    rw [← AlgHom.comp_apply, ← TruncAlg.map_comp, ← AlgHom.comp_apply, ← TruncAlg.map_comp]
-    congr 2
-    apply LinearMap.ext; exact hex
-  · intro c' hc1 _ d hd hne
-    by_cases hc1' : c' = 1
-    · subst hc1'
-      let toEbl : BottomLayer (0 : Module.End K (TruncSym K p (Fin w → K) a)) 1 →ₗ[K]
-          TruncSym K p (Fin w → K) a :=
-        Submodule.liftQ (layerDen (0 : Module.End K _) 1) (layerNum _ 1).subtype (by
-          intro v hv; rcases hv.2 with ⟨y, hy⟩
-          rw [LinearMap.mem_ker]; exact (by simpa [pow_one] using hy : 0 = v.1).symm)
-      let ebl : BottomLayer (0 : Module.End K (TruncSym K p (Fin w → K) a)) 1 ≃ₗ[K]
-          TruncSym K p (Fin w → K) a :=
-        LinearEquiv.ofLinearMap toEbl
-          { toFun := fun v ↦ Submodule.Quotient.mk ⟨v, mem_layerNum_one rfl⟩
-            map_add' := fun _ _ ↦ rfl
-            map_smul' := fun _ _ ↦ rfl }
-          (by apply LinearMap.ext; intro _; rfl)
-          (by
-            apply LinearMap.ext; intro z
-            induction z using Submodule.Quotient.induction_on with
-            | H v => rfl)
-      have hebl_map : ∀ z, ebl (bottomLayerMap (0 : Module.End K _)
-          (truncSymMap p a (jordanBlock K w)) h0comm 1 z) =
-          truncSymMap p a (jordanBlock K w) (ebl z) := fun z ↦ by
-        induction z using Submodule.Quotient.induction_on with
-        | H v =>
-          rw [bottomLayerMap_mkQ]
-          change toEbl (Submodule.Quotient.mk _) =
-            truncSymMap p a (jordanBlock K w) (toEbl (Submodule.Quotient.mk v))
-          rw [Submodule.liftQ_apply, Submodule.liftQ_apply]
-          rfl
-      rw [blockCount_conj' _ _ ebl hebl_map d] at hne
-      have hres := hP d hd hne
-      rw [hres]
-      have h2 : (1 + 1 : ZMod 2) = 0 := by decide
-      by_cases hw0 : w = 0
-      · subst hw0
-        by_cases ha0 : a = 0
-        · subst ha0; simp [h2]
-        · have hsub : Subsingleton (TruncSym K p (Fin 0 → K) a) :=
-            subsingleton_truncSym_of_gt p (by rw [finrank_fin_fun]; omega)
-          exact absurd (blockCount_of_subsingleton _ d) hne
-      · rw [Nat.cast_add, Nat.cast_mul, Nat.cast_sub (by omega : 1 ≤ w), Nat.cast_one,
-          Nat.cast_add, Nat.cast_one]
-        have hneg : ∀ z : ZMod 2, -z = z := fun z ↦ by fin_cases z <;> rfl
-        simp only [sub_eq_add_neg, hneg]
-        calc (a : ZMod 2) * ((w : ZMod 2) + 1) + 1
-            = (a : ZMod 2) * ((w : ZMod 2) + 1) + 1 + (1 + 1) := by rw [h2, add_zero]
-          _ = (a : ZMod 2) * ((w : ZMod 2) + 1) + 1 + 1 + 1 := by ring
-    · have hfin : finrank K (BottomLayer (0 : Module.End K (TruncSym K p (Fin w → K) a)) c') =
-          0 := by
-        have hbl := finrank_bottomLayer_eq_blockCount (K := K)
-          (u := (1 : Module.End K (TruncSym K p (Fin w → K) a))) hc1
-        rw [sub_self] at hbl
-        rw [hbl, blockCount_one]; simp [hc1']
-      have _ : Subsingleton (BottomLayer (0 : Module.End K (TruncSym K p (Fin w → K) a)) c') :=
-        Module.finrank_zero_iff.mp hfin
-      exact absurd (blockCount_of_subsingleton _ d) hne
+      ((a : ZMod 2) * ((w + 1 : ℕ) : ZMod 2) + 1) :=
+  (truncSymExpAlgData K p).hasLayerParity_tensor_one p w a hP
 
 private def cycShiftPerm (w p : ℕ) [NeZero p] : Equiv.Perm (Fin w × ZMod p) where
   toFun x := (x.1, x.2 + 1)
