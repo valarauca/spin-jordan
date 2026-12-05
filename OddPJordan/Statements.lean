@@ -30,6 +30,7 @@ public import OddPJordan.TruncSymSplitting
 public import OddPJordan.Char3Complete
 public import OddPJordan.VerlindeObstruction
 public import OddPJordan.SpinHalfSpinBridge
+public import OddPJordan.TwoLayerSymmetry
 
 set_option linter.style.header false
 
@@ -521,6 +522,49 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
       `OddPJordan.solve_thm69_tower_spinGroup` (tower-settled general odd-`p` separation on
       `CliffordAlgebra.spinGroup Q`).
 
+24. **Two-Layer Symmetry, Height-`∞` Frobenius Collapse, Universal `N = 1` Lie Foil, Height `≥ 2`
+    Hopf Collapse, and Graded `q`-Binomial Trace Collapse**
+    (`OddPJordan/TwoLayerSymmetry.lean`, formalizing the proved self-contained theorems from
+    `results/half-spin-oddp-two-layer-symmetry.md` §§1–5):
+    * **Layer 1: `K_p` / `sVec ⊠ Ver_p^+ ⊠ 𝒟^(⊠(N-1))` Green-ring factorization**
+      (explaining the "weirdness" of why height-1 `C_{p^N}` parity persists across levels: every
+      higher-level `K_p` generator and every `Ver_p^+` simple has odd dimension and lies in the
+      `+1`-eigenspace of the super-parity automorphism `θ(u_d) = (-1)^(d - 1) u_d`, while all
+      odd-vs-even sign flips live solely in the level-1 `sVec` reflection `J_{p - 1}`):
+      `OddPJordan.sameModIp_tensor_jordanBlock_mul_add_one`,
+      `OddPJordan.sameModIp_tensor_jordanBlock_mul_sub_one`,
+      `OddPJordan.odd_of_isKpGenerator`, `OddPJordan.ceo_eq54_step_factorization`,
+      `OddPJordan.sVec_verPPlus_factorization_level1`, and
+      `OddPJordan.twoLayer_sVec_greenRing_factorization`.
+    * **Layer 2: Legendre `p`-adic valuation and height-`∞` Frobenius collapse (`F_{G_∞} = 0`)**:
+      `OddPJordan.pow_factorial_dvd_mul_factorial`,
+      `OddPJordan.padicValNat_prime_mul_factorial_div_pow`
+      (`v_p((p n)! / (n!)^p) = s_p(n)`), and
+      `OddPJordan.DividedPowerTrunc.dividedPower_basis_pow_prime_eq_zero` (`e_n^p = 0` for `n ≥ 1`
+      in the truncated divided-power dual algebra `Γ_K(y) / (y^[q])`).
+    * **Universal `N = 1` height-1 vs. height-`∞` parity separation on `T^p(J_p)`**
+      (demonstrating that odd-`p` parity is genuinely a height-1 formal-group phenomenon and fails
+      already at level `N = 1` under the primitive `α_p` / Lie derivation):
+      `OddPJordan.truncAlgDeriv_pow_prime_eq_zero`, `OddPJordan.truncSymDeriv_pow_prime_eq_zero`,
+      `OddPJordan.blockCount_pos_of_witness`,
+      `OddPJordan.mvPoly_shiftUpDeriv_pow_sub_one_eq_neg_X1_pow`
+      (`δ^(p - 1)(X_0^(p - 1) X_1) = -X_1^p`),
+      `OddPJordan.truncSym_prime_lie_has_even_block`
+      (`1 ≤ blockCount (1 + D) (p - 1)` and failure of `HasParity` on `T^p(J_p)`), and
+      `OddPJordan.barrier_N1_truncSym_prime_height1_vs_lie` (sharp contrast with height-1
+      `truncSymMap p p (jordanBlock K p)` where `T^p(J_p) ≡ J_1 (mod I_p)` satisfies `HasParity`).
+    * **Formal-group height `h ≥ 2` Hopf collapse at `N = 1`**:
+      `OddPJordan.pow_mul_pow_eq_zero_of_add_ge`,
+      `OddPJordan.formalGroup_height_ge_two_eval_eq_add` (any `p`-typical formal group law with
+      `v_1 = 0`, agreeing with `X + Y` below degree `p^2`, evaluates identically to `x + y` on
+      pairs with `x^p = y^p = 0`), and
+      `OddPJordan.barrier_N1_height_ge_two_collapse`.
+    * **Offset-weighted graded `q`-binomial trace collapse on `Λ^*(J_{p k})`**:
+      `OddPJordan.qInt_eq_zero_of_dvd`, `OddPJordan.gradedTraceLambdaPoly_eq_prod`,
+      `OddPJordan.gradedTraceLambdaPoly_mul_prime_of_pow_eq_one` (`(1 + X^p)^k` when `s^p = 1`,
+      `s^2 ≠ 1`), and `OddPJordan.gradedTraceLambdaPoly_mul_prime_of_pow_eq_neg_one`
+      (`(1 + (-1)^(k + 1) X^p)^k` when `s^p = -1`, `s^2 ≠ 1`).
+
 ## Explicitly Excluded and External-Theory Archive Results
 
 The following items from the investigation are intentionally excluded from formalization:
@@ -560,6 +604,20 @@ The following items from the investigation are intentionally excluded from forma
     `cd55087` / `a392de0`): depend on rational `GL_c` linkage / `SL_2` tilting character theory
     (Claim 1 for `c = 2`, Step 2 reduction, and Step 3 norm splitting ARE formalized in §13, and
     `S^k(J_{p^N})` orbit-freeness / degree-`p` splitting ARE formalized in §14).
+  - **Two-layer symmetry explicit do-not-attempt boundaries**
+    (`results/half-spin-oddp-two-layer-symmetry.md` §5.5):
+    1. *Unweighted `μ_{2p}`-collapse of `P^Lie_(φ, J_d)(t)` across all Benson species `φ` for
+       general `d`*: open empirical claim (do not attempt beyond the proved `d = p k`
+       offset-weighted graded trace collapse `gradedTraceLambdaPoly_mul_prime_of_pow_eq_one` /
+       `gradedTraceLambdaPoly_mul_prime_of_pow_eq_neg_one` in §24).
+    2. *Full `T^p(J_p)|_(α_p) ≅ (p - 1) J_{p - 1} ⊕ free` multiplicity*: do not attempt beyond the
+       proved lower bound `1 ≤ blockCount (1 + truncSymDeriv p p (shift K p)) (p - 1)` in §24
+       (`truncSym_prime_lie_has_even_block`).
+    3. *External tensor-category classification theorems*
+       (`Rep_K(H_F)̄ ≃ Ver_p ⊠ 𝒟^(⊠(N-1))`, Coulembier–Etingof–Ostrik `arXiv:2301.09804v3`
+       Cor. 5.12; Etingof–Ostrik `arXiv:1912.12947v2` Cor. 8.12): external Tannakian / tensor
+       category classification machinery; only the self-contained Green-ring level factorization
+       `twoLayer_sVec_greenRing_factorization` is formalized in §24.
 * **Open global conjectures**: Characteristic `0` (`solve_thm31_charZero_spinGroup`,
   `solve_thm31_charZero_spinGroup_ofNondegenerate`) and characteristic `p = 3`
   (`solve_thm69_char3_spinGroup`, `solve_thm69_char3_unconditional`,

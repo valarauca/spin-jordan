@@ -30,6 +30,7 @@ public import OddPJordan.TruncSymSplitting
 public import OddPJordan.Char3Complete
 public import OddPJordan.VerlindeObstruction
 public import OddPJordan.SpinHalfSpinBridge
+public import OddPJordan.TwoLayerSymmetry
 public import OddPJordan.Statements
 public import OddPJordan.Sanity
 

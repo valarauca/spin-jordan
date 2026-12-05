@@ -394,7 +394,41 @@ library target.
 #print axioms OddPJordan.eq_one_of_isUnipotent_of_finrank_le_one
 #print axioms OddPJordan.tensorMap_sub_one_pow_prime
 
--- 21. Non-vacuity / sanity witnesses
+-- 21. Two-layer symmetry, height-∞ Frobenius collapse, N=1 Lie foil, height ≥ 2 collapse, q-trace
+#print axioms OddPJordan.sameModIp_tensor_jordanBlock_mul_add_one
+#print axioms OddPJordan.sameModIp_tensor_jordanBlock_mul_sub_one
+#print axioms OddPJordan.odd_of_isKpGenerator
+#print axioms OddPJordan.ceo_eq54_step_factorization
+#print axioms OddPJordan.sVec_verPPlus_factorization_level1
+#print axioms OddPJordan.twoLayer_sVec_greenRing_factorization
+#print axioms OddPJordan.pow_factorial_dvd_mul_factorial
+#print axioms OddPJordan.padicValNat_prime_mul_factorial_div_pow
+#print axioms OddPJordan.DividedPowerTrunc.mul_comm'
+#print axioms OddPJordan.DividedPowerTrunc.mul_assoc'
+#print axioms OddPJordan.DividedPowerTrunc.dpBasis_mul
+#print axioms OddPJordan.DividedPowerTrunc.dpBasis_pow
+#print axioms OddPJordan.DividedPowerTrunc.dividedPower_basis_pow_prime_eq_zero
+#print axioms OddPJordan.symDeriv_ι
+#print axioms OddPJordan.truncAlgDeriv_ι
+#print axioms OddPJordan.truncAlgDeriv_mkₐ
+#print axioms OddPJordan.truncAlgDeriv_mem_truncSym
+#print axioms OddPJordan.derivation_pow_mul
+#print axioms OddPJordan.truncAlgDeriv_pow_prime_eq_zero
+#print axioms OddPJordan.truncSymDeriv_pow_prime_eq_zero
+#print axioms OddPJordan.blockCount_pos_of_witness
+#print axioms OddPJordan.shiftUp_single
+#print axioms OddPJordan.mvPoly_shiftUpDeriv_pow_sub_one_eq_neg_X1_pow
+#print axioms OddPJordan.truncSym_prime_lie_has_even_block
+#print axioms OddPJordan.barrier_N1_truncSym_prime_height1_vs_lie
+#print axioms OddPJordan.pow_mul_pow_eq_zero_of_add_ge
+#print axioms OddPJordan.formalGroup_height_ge_two_eval_eq_add
+#print axioms OddPJordan.barrier_N1_height_ge_two_collapse
+#print axioms OddPJordan.qInt_eq_zero_of_dvd
+#print axioms OddPJordan.gradedTraceLambdaPoly_eq_prod
+#print axioms OddPJordan.gradedTraceLambdaPoly_mul_prime_of_pow_eq_one
+#print axioms OddPJordan.gradedTraceLambdaPoly_mul_prime_of_pow_eq_neg_one
+
+-- 22. Non-vacuity / sanity witnesses
 #print axioms OddPJordan.Sanity.sanity_layerFunctors
 #print axioms OddPJordan.Sanity.sanity_K2
 #print axioms OddPJordan.Sanity.sanity_K1_and_theorem1
@@ -411,3 +445,4 @@ library target.
 #print axioms OddPJordan.Sanity.sanity_verlindeObstruction
 #print axioms OddPJordan.Sanity.sanity_spinHalfSpinBridge
 #print axioms OddPJordan.Sanity.sanity_expAlgSplitting
+#print axioms OddPJordan.Sanity.sanity_twoLayerSymmetry

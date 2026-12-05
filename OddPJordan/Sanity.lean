@@ -2079,4 +2079,120 @@ theorem sanity_expAlgSplitting :
 
 end ExpAlgSplittingSanity
 
+section TwoLayerSymmetrySanity
+
+/-- **Two-layer symmetry, height-`∞` Legendre/divided-power collapse, universal `N = 1` `T^p(J_p)`
+Lie foil, height `h ≥ 2` Hopf collapse, and graded `q`-binomial trace collapse witnesses** over
+`𝔽_3`, `𝔽_5`, and `𝔽_7`. -/
+theorem sanity_twoLayerSymmetry :
+    SameModIp 3 (TensorProduct.map (jordanBlock (ZMod 3) 4) (jordanBlock (ZMod 3) 2))
+      (jordanBlock (ZMod 3) 5) ∧
+    SameModIp 3 (TensorProduct.map (jordanBlock (ZMod 3) 5) (jordanBlock (ZMod 3) 2))
+      (jordanBlock (ZMod 3) 4) ∧
+    SameModIp 3 (TensorProduct.map (jordanBlock (ZMod 3) 2) (jordanBlock (ZMod 3) 2))
+      (jordanBlock (ZMod 3) 1) ∧
+    (∃ (ε : Bool) (r0 : ℕ) (x : Fin 1 → ℕ),
+      1 ≤ r0 ∧ r0 ≤ 1 ∧ Odd r0 ∧
+      (∀ k : Fin 1, IsKpGenerator 3 (k.1 + 1) (x k) ∧ Odd (x k)) ∧
+      (if ε then (1 : ZMod 2) else 0) = ((5 - 1 : ℕ) : ZMod 2) ∧
+      SameModIp 3 (jordanBlock (ZMod 3) 5)
+        (TensorProduct.map (jordanBlock (ZMod 3) (if ε then 2 else 1))
+          (TensorProduct.map (jordanBlock (ZMod 3) r0) (tensorChainOp (ZMod 3) x)))) ∧
+    padicValNat 3 ((3 * 4).factorial / (Nat.factorial 4) ^ 3) = (Nat.digits 3 4).sum ∧
+    DividedPowerTrunc.dpBasis (ZMod 3) 10 ⟨2, by decide⟩ ^ 3 = 0 ∧
+    (truncSymDeriv (K := ZMod 3) 3 3 (shift (ZMod 3) 3)) ^ 3 = 0 ∧
+    (HasParity 3 (truncSymMap 3 3 (jordanBlock (ZMod 3) 3)) ((3 * (3 - 1) + 1 : ℕ) : ZMod 2) ∧
+      1 ≤ blockCount (1 + truncSymDeriv 3 3 (shift (ZMod 3) 3)) 2 ∧
+      ¬ HasParity 3 (1 + truncSymDeriv 3 3 (shift (ZMod 3) 3))
+        ((3 * (3 - 1) + 1 : ℕ) : ZMod 2)) ∧
+    (HasParity 5 (truncSymMap 5 5 (jordanBlock (ZMod 5) 5)) ((5 * (5 - 1) + 1 : ℕ) : ZMod 2) ∧
+      1 ≤ blockCount (1 + truncSymDeriv 5 5 (shift (ZMod 5) 5)) 4 ∧
+      ¬ HasParity 5 (1 + truncSymDeriv 5 5 (shift (ZMod 5) 5))
+        ((5 * (5 - 1) + 1 : ℕ) : ZMod 2)) ∧
+    (let F3 : MvPolynomial (Fin 2) (ZMod 3) :=
+        MvPolynomial.X 0 + MvPolynomial.X 1 + MvPolynomial.X 0 ^ 3 * MvPolynomial.X 1 ^ 6
+      let R := Polynomial (ZMod 3) ⧸ Ideal.span {(X : Polynomial (ZMod 3)) ^ 3}
+      let x : R := Ideal.Quotient.mk _ X
+      let y : R := Ideal.Quotient.mk _ (X ^ 2)
+      MvPolynomial.aeval ![x, y] F3 = x + y) ∧
+    qInt (2 : ZMod 7) 6 = 0 ∧
+    gradedTraceLambdaPoly (2 : ZMod 7) 6 = (1 + X ^ 3) ^ 2 ∧
+    gradedTraceLambdaPoly (3 : ZMod 7) 6 = (1 + C ((-1 : ZMod 7) ^ 3) * X ^ 3) ^ 2 := by
+  have h1a := sameModIp_tensor_jordanBlock_mul_add_one (K := ZMod 3) 3 (i := 1) (a := 1) (r := 2)
+    le_rfl le_rfl (by decide) (by decide) (by decide)
+  have h1b := sameModIp_tensor_jordanBlock_mul_sub_one (K := ZMod 3) 3 (i := 1) (a := 2) (r := 2)
+    le_rfl (by decide) (by decide) (by decide) (by decide)
+  have _ := odd_of_isKpGenerator (p := 3) (i := 1) (x := 5) (by decide)
+    (Or.inr ⟨1, le_rfl, by decide, Or.inl rfl⟩)
+  have _ := ceo_eq54_step_factorization (K := ZMod 3) 3 (by decide) (i := 1) (d := 5)
+    le_rfl (by decide) (by decide) (by decide)
+  have h1c := (sVec_verPPlus_factorization_level1 (K := ZMod 3) 3 (by decide)).1
+  have h1d := twoLayer_sVec_greenRing_factorization (K := ZMod 3) 3 (by decide) 2 (by decide) 5
+    (by decide) (by decide) (by decide)
+  have _ := twoLayer_sVec_greenRing_factorization (K := ZMod 5) 5 (by decide) 2 (by decide) 12
+    (by decide) (by decide) (by decide)
+  have _ := pow_factorial_dvd_mul_factorial 3 4
+  have h2a := (padicValNat_prime_mul_factorial_div_pow 3 4).1
+  have _ := DividedPowerTrunc.dpBasis_mul (K := ZMod 3) (q := 10) ⟨1, by decide⟩ ⟨2, by decide⟩
+  have _ := DividedPowerTrunc.dpBasis_pow (K := ZMod 3) (q := 10) ⟨2, by decide⟩ 2
+  have h2b := DividedPowerTrunc.dividedPower_basis_pow_prime_eq_zero (K := ZMod 3) 3 (q := 10)
+    ⟨2, by decide⟩ (by decide)
+  have _ := symDeriv_ι (shift (ZMod 3) 3) (Pi.single 0 1)
+  have _ := truncAlgDeriv_ι (K := ZMod 3) 3 (shift (ZMod 3) 3) (Pi.single 0 1)
+  have _ := truncAlgDeriv_mkₐ (K := ZMod 3) 3 (shift (ZMod 3) 3) 1
+  have _ := truncAlgDeriv_mem_truncSym (K := ZMod 3) 3 (shift (ZMod 3) 3) (a := 3)
+    (Submodule.zero_mem _)
+  have _ := derivation_pow_mul (truncAlgDeriv (K := ZMod 3) 3 (shift (ZMod 3) 3)) 2 1 1
+  have _ := truncAlgDeriv_pow_prime_eq_zero (K := ZMod 3) 3 (shift_pow_self (ZMod 3) 3)
+  have h3a := truncSymDeriv_pow_prime_eq_zero (K := ZMod 3) 3 3 (shift_pow_self (ZMod 3) 3)
+  have _ := shiftUp_single (K := ZMod 3) 3 ⟨0, by decide⟩
+  have _ := mvPoly_shiftUpDeriv_pow_sub_one_eq_neg_X1_pow (K := ZMod 3) 3
+  have _ := blockCount_pos_of_witness (K := ZMod 3) (N := shift (ZMod 3) 2) (k := 2) (by decide)
+    (v := Pi.single 1 1) (by rw [shift_pow_self]; rfl) (by
+      rintro ⟨u, hu⟩
+      rw [shift_pow_self, LinearMap.zero_apply] at hu
+      have h0 := congrFun hu 0
+      simp [shift] at h0)
+  have h3b := barrier_N1_truncSym_prime_height1_vs_lie (K := ZMod 3) 3 (by decide)
+  have h3c := barrier_N1_truncSym_prime_height1_vs_lie (K := ZMod 5) 5 (by decide)
+  let F3 : MvPolynomial (Fin 2) (ZMod 3) :=
+    MvPolynomial.X 0 + MvPolynomial.X 1 + MvPolynomial.X 0 ^ 3 * MvPolynomial.X 1 ^ 6
+  have hF3 : ∀ m ∈ (F3 - (MvPolynomial.X 0 + MvPolynomial.X 1)).support, 3 ^ 2 ≤ m 0 + m 1 := by
+    intro m hm
+    have hdiff : F3 - (MvPolynomial.X 0 + MvPolynomial.X 1) =
+        MvPolynomial.monomial (Finsupp.single 0 3 + Finsupp.single 1 6) (1 : ZMod 3) := by
+      dsimp [F3]
+      rw [add_sub_cancel_left, MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
+        MvPolynomial.monomial_mul_monomial, mul_one]
+    rw [hdiff, MvPolynomial.mem_support_iff, MvPolynomial.coeff_monomial] at hm
+    split_ifs at hm with hEq
+    · rw [← hEq]; simp
+    · exact absurd rfl hm
+  let I3 := Ideal.span {(X : Polynomial (ZMod 3)) ^ 3}
+  let x3 : Polynomial (ZMod 3) ⧸ I3 := Ideal.Quotient.mk I3 X
+  let y3 : Polynomial (ZMod 3) ⧸ I3 := Ideal.Quotient.mk I3 (X ^ 2)
+  have hx3 : x3 ^ 3 = 0 := by
+    change (Ideal.Quotient.mk I3 X) ^ 3 = 0
+    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.subset_span rfl
+  have hy3 : y3 ^ 3 = 0 := by
+    change (Ideal.Quotient.mk I3 (X ^ 2)) ^ 3 = 0
+    rw [← map_pow, ← pow_mul, show 2 * 3 = 3 + 3 by decide, pow_add, map_mul,
+      show Ideal.Quotient.mk I3 (X ^ 3) = 0 from
+        (Ideal.Quotient.eq_zero_iff_mem).mpr (Ideal.subset_span rfl),
+      zero_mul]
+  have _ := pow_mul_pow_eq_zero_of_add_ge hx3 hy3 (i := 3) (j := 6) (by decide)
+  have h4 := (barrier_N1_height_ge_two_collapse (K := ZMod 3) 3 (by decide) F3 hF3).1 hx3 hy3
+  have h5a := qInt_eq_zero_of_dvd (L := ZMod 7) (p := 3) (c := 6) (s := 2)
+    (by decide) (by decide) (by decide) (by decide)
+  have _ := gradedTraceLambdaPoly_eq_prod (2 : ZMod 7) 6
+  have h5b := gradedTraceLambdaPoly_mul_prime_of_pow_eq_one (L := ZMod 7) 3 (by decide) 2 (s := 2)
+    (by decide) (by decide)
+  have h5c := gradedTraceLambdaPoly_mul_prime_of_pow_eq_neg_one (L := ZMod 7) 3 (by decide) 2
+    (s := 3) (by decide) (by decide)
+  exact ⟨h1a, h1b, h1c, h1d, h2a, h2b, h3a, ⟨h3b.1, h3b.2.1, h3b.2.2⟩, ⟨h3c.1, h3c.2.1, h3c.2.2⟩,
+    h4, h5a, h5b, h5c⟩
+
+end TwoLayerSymmetrySanity
+
 end OddPJordan.Sanity
