@@ -21,6 +21,10 @@ public import OddPJordan.SymPKoszul
 public import OddPJordan.HookCheck
 public import OddPJordan.CharZeroAndConnecting
 public import OddPJordan.BCoreFamilies
+public import OddPJordan.VerPMonoidal
+public import OddPJordan.TruncSym
+public import OddPJordan.TruncSymSplitting
+public import OddPJordan.Char3Complete
 public import OddPJordan.Statements
 public import OddPJordan.Sanity
 

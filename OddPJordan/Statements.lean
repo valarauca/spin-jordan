@@ -21,6 +21,10 @@ public import OddPJordan.SymPKoszul
 public import OddPJordan.HookCheck
 public import OddPJordan.CharZeroAndConnecting
 public import OddPJordan.BCoreFamilies
+public import OddPJordan.VerPMonoidal
+public import OddPJordan.TruncSym
+public import OddPJordan.TruncSymSplitting
+public import OddPJordan.Char3Complete
 
 set_option linter.style.header false
 
@@ -326,6 +330,54 @@ axioms only in `OddPJordan/AxiomCheck.lean`.
       `n_1(Λ^odd L) = 0`, `2 ≤ n_1(Λ^ev L)`, and `S⁺ ≇ S⁻`) for every very even Lagrangian
       `L = ⨁ J_{p^{k_i} e_i}` whose even base blocks `e_i` satisfy `IsSettledEvenBlock p e_i`.
 
+16. **General-`p` `Ver_p` Monoidal Primitives, `Ver3Alg`, and `Ver_3 ≃ sVec_K`**
+    (`OddPJordan/VerPMonoidal.lean`):
+    * General-`p` unipotent-bilinear layer pairings (`IsUnipBilin`, `verPBilin11`, `verPBilin1c`,
+      `verPBilinc1`, and associativity across all `(1, 1, c)` combinations).
+    * Characteristic-`3` `ver3Bilin22`, the `Ver_3` super-algebra functor `Ver3Alg K P`
+      (`Ver3Alg.map`, supercommutative when `R` is commutative via `Ver3Alg.odd_sq_zero`, and
+      commuting on anti-commuting lifts via `Ver3Alg.odd_comm`), and the strong monoidal
+      equivalence `OddPJordan.ver3TensorMap_bijective` (`Ver_3 ≃ sVec_K`).
+
+17. **General-`p` Truncated Symmetric Algebra `T^a(M)` and Base `P`-Layers**
+    (`OddPJordan/TruncSym.lean`, 100% general prime `p`):
+    * `TruncAlg K p M = S(M) / (v^p : v ∈ M)`, graded components `TruncSym K p M a`, monomial basis
+      `truncSymCoordEquiv`, degree-`0`/`1` equivalences, and product decomposition
+      `truncSymProdEquiv`.
+    * `OddPJordan.hasLayerParity_truncSym_prodMap`, `OddPJordan.hasLayerParity_truncSym_tensor_one`,
+      `OddPJordan.blockCount_bottomLayer_truncSym_jordanBlock_prime`,
+      `OddPJordan.hasLayerParity_truncSym_tensor_prime`, and
+      `OddPJordan.finrank_bottomLayer_truncSym_shift_prime`.
+
+18. **`TruncSym` Layer Splitting (Theorems A & B for `T^a`)**
+    (`OddPJordan/TruncSymSplitting.lean`):
+    * General-`p` block-LDU splitting engine (`OddPJordan.truncSym_theoremA_of_singleBlock`,
+      `OddPJordan.truncSym_corollaryB_of_singleBlock`,
+      `OddPJordan.blockCount_bottomLayerMap_truncSym_pSplit_of_singleBlock`,
+      `OddPJordan.hasParity_truncSym_jordanBlock_of_layerSplit_of_singleBlock`) factored cleanly
+      over abstract single-block hypotheses `TruncSymSingleBlockSubOne` / `TruncSymSingleBlockMap`.
+    * Characteristic-`3` specialization (`OddPJordan.truncSymSingleBlockSubOne_char3`,
+      `OddPJordan.truncSymSingleBlockMap_char3`, `OddPJordan.truncSym_theoremA_char3`,
+      `OddPJordan.truncSym_corollaryB_char3`,
+      `OddPJordan.hasParity_truncSym_jordanBlock_of_layerSplit_char3`).
+
+19. **Complete Unconditional Proof of Ammon's Conjecture in Characteristic `3`**
+    (`OddPJordan/Char3Complete.lean`, over ANY field `K` with `[CharP K 3]`):
+    * Core formula `(TS)` (`OddPJordan.bottomLayer_extMap_tensor_J2_char3`,
+      `OddPJordan.hasLayerParity_extMap_tensor_J2_char3`): `F_1(⋀^a(A ⊠ J_2^P)) ≅ T^a(A)` (`F_2=0`)
+      for even `a`, and `F_2(⋀^a(A ⊠ J_2^P)) ≅ T^a(A)` (`F_1=0`) for odd `a`.
+    * Core formula `(TT)` (`OddPJordan.bottomLayer_truncSym_tensor_J2_char3`,
+      `OddPJordan.hasLayerParity_truncSym_tensor_J2_char3`): `F_1`/`F_2` of `T^b(J_w ⊠ J_2^P)`
+      as direct sums of `⋀^{b₁}(J_w) ⊗ ⋀^{b₂}(J_w)` over `b₁ + 3 b₂ = b`.
+    * General odd-prime `c = p` exterior layer transfer
+      (`OddPJordan.hasLayerParity_extMap_tensor_prime`).
+    * Simultaneous level induction and unconditional char-`3` headlines:
+      `OddPJordan.hasParity_extMap_and_truncSym_level_char3`,
+      `OddPJordan.hasParity_extMap_jordanBlock_char3_all` (`P(d)` for all `d, a`),
+      `OddPJordan.hasParity_truncSym_jordanBlock_char3_all` (`P_T(d)` for all `d, a`),
+      `OddPJordan.bCore_char3_all`, `OddPJordan.solve_thm69_char3_unconditional` (Ammon's conjecture
+      for all very even partitions in characteristic `3`), and `OddPJordan.lambda_sdim_char3_all`.
+
 ## Explicitly Excluded and External-Theory Archive Results
 
 The following items from the investigation are intentionally excluded from formalization:
@@ -365,8 +417,11 @@ The following items from the investigation are intentionally excluded from forma
     `cd55087` / `a392de0`): depend on rational `GL_c` linkage / `SL_2` tilting character theory
     (Claim 1 for `c = 2`, Step 2 reduction, and Step 3 norm splitting ARE formalized in §13, and
     `S^k(J_{p^N})` orbit-freeness / degree-`p` splitting ARE formalized in §14).
-* **Open global conjectures**: `P(d)` for general even `d ≥ 2p` with `p ∤ d` outside
-  `IsSettledEvenBlock`, full `(B_core)` beyond degree `3` at `p = 3` and settled Level-2 families,
-  full `(Λ-sdim)` / `(CC)` in degrees `p ≤ j ≤ cd - p`, `(C-Z)` / `Q4`, and `Δ_0 = χ` / `Δ_b = 0`.
+* **Open global conjectures**: Characteristic `p = 3` is now **completely settled unconditionally**
+  (`solve_thm69_char3_unconditional`, `hasParity_extMap_jordanBlock_char3_all`,
+  `hasParity_truncSym_jordanBlock_char3_all`, `lambda_sdim_char3_all`). For general odd primes
+  `p ≥ 5`, `P(d)` for general even `d ≥ 2p` with `p ∤ d` outside `IsSettledEvenBlock`, full
+  `(B_core)` beyond settled Level-2 families, full `(Λ-sdim)` / `(CC)` in degrees
+  `p ≤ j ≤ cd - p`, `(C-Z)` / `Q4`, and `Δ_0 = χ` / `Δ_b = 0` remain open.
 See `results/oddp-lean-fidelity-check.md` (`548c87f`) for the baseline fidelity audit.
 -/

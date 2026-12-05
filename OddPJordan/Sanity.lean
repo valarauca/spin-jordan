@@ -1297,4 +1297,169 @@ theorem sanity_symPKoszul_and_bCoreFamilies :
           Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨3, by decide, by decide⟩)))))⟩)
   exact ⟨hsym2, hsym5, hsmf5, hb3_42, h14, h18, h24, h22, h28, hext3.2.2.2, hext7.2.2.2⟩
 
+/-- **Characteristic-`3` complete Ammon's conjecture, `VerPMonoidal`, `TruncSym`,
+`TruncSymSplitting`, `(TS)`, and `(TT)` witnesses** over `𝔽_3`, `𝔽_5`, and the non-prime
+transcendental characteristic-`3` field `𝔽_3(X)`. -/
+theorem sanity_char3Complete_and_verP_truncSym :
+    Function.Bijective (ver3TensorMap₁ (shift (ZMod 3) 2) (shift (ZMod 3) 2)) ∧
+    finrank (ZMod 5) (BottomLayer (truncSymMap (K := ZMod 5) 5 10 (1 + shift (ZMod 5) 5) - 1) 1) =
+      1 ∧
+    HasParity 3 (extMap 9 (jordanBlock (ZMod 3) 20)) 0 ∧
+    HasParity 3 (extMap 11 (jordanBlock (ZMod 3) 29)) 1 ∧
+    HasParity 3 (truncSymMap 3 15 (jordanBlock (ZMod 3) 22)) 0 ∧
+    HasParity 3 (truncSymMap 3 17 (jordanBlock (ZMod 3) 34)) 0 ∧
+    HasLambdaSdim 3 (jordanBlock (ZMod 3) 20) ∧
+    HasLambdaSdim 3 (jordanBlock (ZMod 3) 29) ∧
+    (¬ ∃ e : ExtEven (ZMod 3) (∀ i : Fin 3, Fin (![20, 22, 32] i) → ZMod 3) ≃ₗ[ZMod 3]
+        ExtOdd (ZMod 3) (∀ i : Fin 3, Fin (![20, 22, 32] i) → ZMod 3),
+      ∀ x, e (extEven (LinearMap.piMap fun i : Fin 3 ↦ jordanBlock (ZMod 3) (![20, 22, 32] i)) x) =
+        extOdd (LinearMap.piMap fun i : Fin 3 ↦ jordanBlock (ZMod 3) (![20, 22, 32] i)) (e x)) ∧
+    (¬ ∃ e : ExtEven (FractionRing (ZMod 3)[X])
+          (∀ i : Fin 3, Fin (![20, 22, 32] i) → FractionRing (ZMod 3)[X]) ≃ₗ[
+            FractionRing (ZMod 3)[X]]
+        ExtOdd (FractionRing (ZMod 3)[X])
+          (∀ i : Fin 3, Fin (![20, 22, 32] i) → FractionRing (ZMod 3)[X]),
+      ∀ x, e (extEven (LinearMap.piMap fun i : Fin 3 ↦
+            jordanBlock (FractionRing (ZMod 3)[X]) (![20, 22, 32] i)) x) =
+        extOdd (LinearMap.piMap fun i : Fin 3 ↦
+            jordanBlock (FractionRing (ZMod 3)[X]) (![20, 22, 32] i)) (e x)) := by
+  have : CharP (FractionRing (ZMod 3)[X]) 3 :=
+    charP_of_injective_algebraMap
+      (IsFractionRing.injective (ZMod 3)[X] (FractionRing (ZMod 3)[X])) 3
+  have hv3 := ver3TensorMap_bijective (K := ZMod 3) shift_two_pow_three shift_two_pow_three
+  let e0 : Fin 2 → ZMod 3 := Pi.single 0 1
+  let e1 : Fin 2 → ZMod 3 := Pi.single 1 1
+  have hP0 : (1 + shift (ZMod 3) 2) e0 = e0 := by funext i; fin_cases i <;> simp [e0, shift]
+  have hP1 : (1 + shift (ZMod 3) 2) e1 = e1 + e0 := by
+    funext i; fin_cases i <;> simp [e0, e1, shift]
+  let PT : TruncAlg (ZMod 3) 3 (Fin 2 → ZMod 3) →ₐ[ZMod 3] TruncAlg (ZMod 3) 3 (Fin 2 → ZMod 3) :=
+    TruncAlg.map (p := 3) (1 + shift (ZMod 3) 2)
+  let zT : layerNum (PT.toLinearMap - 1) 2 :=
+    ⟨TruncAlg.ι (ZMod 3) 3 (Fin 2 → ZMod 3) e0,
+      ⟨LinearMap.mem_ker.mpr (by
+        change PT (TruncAlg.ι (ZMod 3) 3 _ e0) - TruncAlg.ι (ZMod 3) 3 _ e0 = 0
+        rw [TruncAlg.map_ι, hP0, sub_self]),
+       ⟨TruncAlg.ι (ZMod 3) 3 (Fin 2 → ZMod 3) e1, by
+        change PT (TruncAlg.ι (ZMod 3) 3 _ e1) - TruncAlg.ι (ZMod 3) 3 _ e1 = _
+        rw [TruncAlg.map_ι, hP1, map_add]; ring⟩⟩⟩
+  have _ := Ver3Alg.odd_sq_zero (K := ZMod 3) PT (Submodule.Quotient.mk zT)
+  let PE : ExteriorAlgebra (ZMod 3) (Fin 2 → ZMod 3) →ₐ[ZMod 3]
+      ExteriorAlgebra (ZMod 3) (Fin 2 → ZMod 3) :=
+    ExteriorAlgebra.map (1 + shift (ZMod 3) 2)
+  have hPE1 : (PE.toLinearMap - 1) (ExteriorAlgebra.ι (ZMod 3) e1) =
+      ExteriorAlgebra.ι (ZMod 3) e0 := by
+    change PE (ExteriorAlgebra.ι (ZMod 3) e1) - ExteriorAlgebra.ι (ZMod 3) e1 = _
+    rw [ExteriorAlgebra.map_apply_ι, hP1, map_add, add_sub_cancel_left]
+  let zE : layerNum (PE.toLinearMap - 1) 2 :=
+    ⟨ExteriorAlgebra.ι (ZMod 3) e0,
+      ⟨LinearMap.mem_ker.mpr (by
+        change PE (ExteriorAlgebra.ι (ZMod 3) e0) - ExteriorAlgebra.ι (ZMod 3) e0 = 0
+        rw [ExteriorAlgebra.map_apply_ι, hP0, sub_self]),
+       ⟨ExteriorAlgebra.ι (ZMod 3) e1, by simpa [pow_one] using hPE1⟩⟩⟩
+  have hanti : ExteriorAlgebra.ι (ZMod 3) e0 * ExteriorAlgebra.ι (ZMod 3) e1 =
+      -(ExteriorAlgebra.ι (ZMod 3) e1 * ExteriorAlgebra.ι (ZMod 3) e0) := by
+    have hsq := ExteriorAlgebra.ι_sq_zero (R := ZMod 3) (e0 + e1)
+    rw [map_add, mul_add, add_mul, add_mul, ExteriorAlgebra.ι_sq_zero, ExteriorAlgebra.ι_sq_zero,
+      zero_add, add_zero] at hsq
+    exact eq_neg_of_add_eq_zero_right hsq
+  have hanti' : ExteriorAlgebra.ι (ZMod 3) e1 * ExteriorAlgebra.ι (ZMod 3) e0 =
+      -(ExteriorAlgebra.ι (ZMod 3) e0 * ExteriorAlgebra.ι (ZMod 3) e1) := by
+    rw [hanti, neg_neg]
+  have _ := Ver3Alg.odd_comm (K := ZMod 3) zE zE hPE1 hPE1 hanti hanti'
+  have _ := hasLayerParity_truncSym_prodMap (K := ZMod 3) 3 (by decide)
+    (DM := LinearMap.lTensor (Fin 1 → ZMod 3) (shift (ZMod 3) 1))
+    (DN := LinearMap.lTensor (Fin 2 → ZMod 3) (shift (ZMod 3) 2))
+    (xM := LinearMap.rTensor (Fin 1 → ZMod 3) (jordanBlock (ZMod 3) 1))
+    (xN := LinearMap.rTensor (Fin 2 → ZMod 3) (jordanBlock (ZMod 3) 2))
+    (lTensor_shift_pow_prime 3 1 1 (by decide))
+    (lTensor_shift_pow_prime 3 2 2 (by decide))
+    (commute_tensor_jordanBlock 1 1) (commute_tensor_jordanBlock 2 2)
+    (IsUnipotent.tensorMap (isUnipotent_jordanBlock (ZMod 3) 1) (isUnipotent_one (K := ZMod 3)))
+    (IsUnipotent.tensorMap (isUnipotent_jordanBlock (ZMod 3) 2) (isUnipotent_one (K := ZMod 3)))
+    0 2
+    (fun a _ ↦ by
+      have h := hasLayerParity_truncSym_tensor_one (K := ZMod 3) 3 1 a
+        (hasParity_truncSym_jordanBlock_char3_all 1 a)
+      rw [show ((1 + 1 : ℕ) : ZMod 2) = 0 from by decide] at h; exact h)
+    (fun b _ ↦ by
+      have h := hasLayerParity_truncSym_tensor_J2_char3 (K := ZMod 3) 2 b
+        (fun k _ ↦ hasParity_extMap_jordanBlock_char3_all 2 k)
+      rw [show ((2 + 2 : ℕ) : ZMod 2) = 0 from by decide] at h; exact h)
+  have _ := blockCount_bottomLayer_truncSym_jordanBlock_prime (K := ZMod 5) 5 2 10
+    (commute_tensor_jordanBlock 2 5) (c' := 1) le_rfl (by decide) 1
+  have _ := hasLayerParity_truncSym_tensor_prime (K := ZMod 5) 5 (by decide) 1 5
+    (fun _ ↦ fun c _ hne ↦ by
+      rw [show (5 / 5 : ℕ) = 1 from rfl,
+        ← blockCount_conj' (jordanBlock (ZMod 5) 1) (truncSymMap 5 1 (jordanBlock (ZMod 5) 1))
+          (truncSymOneEquiv 5 (Fin 1 → ZMod 5))
+          (fun v ↦ (truncSymOneEquiv_map 5 (jordanBlock (ZMod 5) 1) v).symm) c] at hne
+      rw [blockCount_jordanBlock (ZMod 5) (by decide : 0 < 1) c] at hne
+      have hc1 : c = 1 := by by_contra h; simp [h] at hne
+      subst hc1; decide)
+  have hshift5 :
+      finrank (ZMod 5) (BottomLayer (truncSymMap (K := ZMod 5) 5 10 (1 + shift (ZMod 5) 5) - 1) 1) =
+        1 := by
+    simpa using finrank_bottomLayer_truncSym_shift_prime (K := ZMod 5) 5 10 (c' := 1) le_rfl
+      (by decide)
+  have hcomm2 : Commute (shift (ZMod 3) 2) (jordanBlock (ZMod 3) 2) := by
+    rw [← jordanBlock_sub_one]; exact Commute.sub_left (Commute.refl _) (Commute.one_left _)
+  have _ := truncSym_theoremA_of_singleBlock (K := ZMod 3) 3
+    truncSymSingleBlockSubOne_char3 truncSymSingleBlockMap_char3
+    shift_two_pow_three shift_two_inRad 2
+  have _ := truncSym_corollaryB_of_singleBlock (K := ZMod 3) 3
+    truncSymSingleBlockSubOne_char3 truncSymSingleBlockMap_char3
+    shift_two_pow_three hcomm2 (isUnit_of_isUnipotent (isUnipotent_jordanBlock (ZMod 3) 2)) 2
+    (c' := 1) le_rfl (by decide)
+  have _ := blockCount_bottomLayerMap_truncSym_pSplit_of_singleBlock (K := ZMod 3) 3
+    truncSymSingleBlockSubOne_char3 truncSymSingleBlockMap_char3
+    shift_two_pow_three hcomm2 (isUnit_of_isUnipotent (isUnipotent_jordanBlock (ZMod 3) 2)) 2
+    (c' := 1) le_rfl (by decide) 1
+  have _ := hasParity_truncSym_jordanBlock_of_layerSplit_of_singleBlock (K := ZMod 3) 3
+    (by decide) truncSymSingleBlockSubOne_char3 truncSymSingleBlockMap_char3
+    (i := 1) (k := 1) (r := 2) (n := 2) le_rfl le_rfl (by decide) (by decide)
+    (fun a _ ↦ hasLayerParity_truncSym_tensor_one 3 (3 ^ 1 - 2) a
+      (hasParity_truncSym_jordanBlock_char3_all (3 ^ 1 - 2) a))
+    (fun b _ ↦ hasLayerParity_truncSym_tensor_J2_char3 2 b
+      (fun k _ ↦ hasParity_extMap_jordanBlock_char3_all 2 k))
+  have _ := truncSym_theoremA_char3 (K := ZMod 3) shift_two_pow_three shift_two_inRad 2
+  have _ := truncSym_corollaryB_char3 (K := ZMod 3) shift_two_pow_three hcomm2
+    (isUnit_of_isUnipotent (isUnipotent_jordanBlock (ZMod 3) 2)) 2 (c' := 1) le_rfl (by decide)
+  have _ := hasParity_truncSym_jordanBlock_of_layerSplit_char3 (K := ZMod 3)
+    (i := 1) (k := 1) (r := 2) (n := 2) le_rfl le_rfl (by decide) (by decide)
+    (fun a _ ↦ hasLayerParity_truncSym_tensor_one 3 (3 ^ 1 - 2) a
+      (hasParity_truncSym_jordanBlock_char3_all (3 ^ 1 - 2) a))
+    (fun b _ ↦ hasLayerParity_truncSym_tensor_J2_char3 2 b
+      (fun k _ ↦ hasParity_extMap_jordanBlock_char3_all 2 k))
+  have _ := bottomLayer_extMap_tensor_J2_char3 (K := ZMod 3) (jordanBlock (ZMod 3) 4) 3
+    (commute_tensor_jordanBlock 4 2)
+  have _ := hasLayerParity_extMap_tensor_J2_char3 (K := ZMod 3) 4 3
+    (hasParity_truncSym_jordanBlock_char3_all 4 3)
+  have _ := bottomLayer_truncSym_tensor_J2_char3 (K := ZMod 3) 4 3
+  have _ := hasLayerParity_truncSym_tensor_J2_char3 (K := ZMod 3) 4 3
+    (fun k _ ↦ hasParity_extMap_jordanBlock_char3_all 4 k)
+  have _ := hasLayerParity_extMap_tensor_prime (K := ZMod 5) 5 (by decide) 2 5
+    (fun _ ↦ solve_prop64 5 (by decide) (by decide) (by decide))
+  have _ := hasParity_extMap_and_truncSym_level_char3 (K := ZMod 3) 3 20 (by decide) 9
+  have _ := hasParity_extMap_jordanBlock_char3_all (K := ZMod 3) 0 0
+  have _ := hasParity_truncSym_jordanBlock_char3_all (K := ZMod 3) 0 0
+  have hbc20 : HasParity 3 (extMap 9 (jordanBlock (ZMod 3) 20)) 0 :=
+    bCore_char3_all (K := ZMod 3) 20 2 ⟨10, rfl⟩
+  have hodd29 : HasParity 3 (extMap 11 (jordanBlock (ZMod 3) 29)) 1 := by
+    have h := hasParity_extMap_jordanBlock_char3_all (K := ZMod 3) 29 11
+    rwa [show ((11 * (29 - 1) + 1 : ℕ) : ZMod 2) = 1 from by decide] at h
+  have hT22 : HasParity 3 (truncSymMap 3 15 (jordanBlock (ZMod 3) 22)) 0 := by
+    have h := hasParity_truncSym_jordanBlock_char3_all (K := ZMod 3) 22 15
+    rwa [show ((15 * (22 - 1) + 1 : ℕ) : ZMod 2) = 0 from by decide] at h
+  have hT34 : HasParity 3 (truncSymMap 3 17 (jordanBlock (ZMod 3) 34)) 0 := by
+    have h := hasParity_truncSym_jordanBlock_char3_all (K := ZMod 3) 34 17
+    rwa [show ((17 * (34 - 1) + 1 : ℕ) : ZMod 2) = 0 from by decide] at h
+  have hlam20 : HasLambdaSdim 3 (jordanBlock (ZMod 3) 20) := lambda_sdim_char3_all 20
+  have hlam29 : HasLambdaSdim 3 (jordanBlock (ZMod 3) 29) := lambda_sdim_char3_all 29
+  have hthm_zmod := solve_thm69_char3_unconditional (K := ZMod 3) (d := ![20, 22, 32])
+    (fun i ↦ by fin_cases i <;> decide) (by decide)
+  have hthm_rat := solve_thm69_char3_unconditional (K := FractionRing (ZMod 3)[X])
+    (d := ![20, 22, 32]) (fun i ↦ by fin_cases i <;> decide) (by decide)
+  exact ⟨hv3.1, hshift5, hbc20, hodd29, hT22, hT34, hlam20, hlam29,
+    hthm_zmod.2.2.2, hthm_rat.2.2.2⟩
+
 end OddPJordan.Sanity

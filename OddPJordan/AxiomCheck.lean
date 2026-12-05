@@ -251,7 +251,37 @@ library target.
 #print axioms OddPJordan.hasParity_extMap_jordanBlock_char7_24
 #print axioms OddPJordan.solve_thm69_extended
 
--- 16. Non-vacuity / sanity witnesses
+-- 16. General-p Ver_p monoidal primitives, TruncSym, TruncSymSplitting, and complete char-3 proof
+#print axioms OddPJordan.ver3TensorMap_bijective
+#print axioms OddPJordan.Ver3Alg.odd_sq_zero
+#print axioms OddPJordan.Ver3Alg.odd_comm
+#print axioms OddPJordan.hasLayerParity_truncSym_prodMap
+#print axioms OddPJordan.hasLayerParity_truncSym_tensor_one
+#print axioms OddPJordan.blockCount_bottomLayer_truncSym_jordanBlock_prime
+#print axioms OddPJordan.hasLayerParity_truncSym_tensor_prime
+#print axioms OddPJordan.finrank_bottomLayer_truncSym_shift_prime
+#print axioms OddPJordan.truncSym_theoremA_of_singleBlock
+#print axioms OddPJordan.truncSym_corollaryB_of_singleBlock
+#print axioms OddPJordan.blockCount_bottomLayerMap_truncSym_pSplit_of_singleBlock
+#print axioms OddPJordan.hasParity_truncSym_jordanBlock_of_layerSplit_of_singleBlock
+#print axioms OddPJordan.truncSymSingleBlockSubOne_char3
+#print axioms OddPJordan.truncSymSingleBlockMap_char3
+#print axioms OddPJordan.truncSym_theoremA_char3
+#print axioms OddPJordan.truncSym_corollaryB_char3
+#print axioms OddPJordan.hasParity_truncSym_jordanBlock_of_layerSplit_char3
+#print axioms OddPJordan.bottomLayer_extMap_tensor_J2_char3
+#print axioms OddPJordan.hasLayerParity_extMap_tensor_J2_char3
+#print axioms OddPJordan.bottomLayer_truncSym_tensor_J2_char3
+#print axioms OddPJordan.hasLayerParity_truncSym_tensor_J2_char3
+#print axioms OddPJordan.hasLayerParity_extMap_tensor_prime
+#print axioms OddPJordan.hasParity_extMap_and_truncSym_level_char3
+#print axioms OddPJordan.hasParity_extMap_jordanBlock_char3_all
+#print axioms OddPJordan.hasParity_truncSym_jordanBlock_char3_all
+#print axioms OddPJordan.bCore_char3_all
+#print axioms OddPJordan.solve_thm69_char3_unconditional
+#print axioms OddPJordan.lambda_sdim_char3_all
+
+-- 17. Non-vacuity / sanity witnesses
 #print axioms OddPJordan.Sanity.sanity_layerFunctors
 #print axioms OddPJordan.Sanity.sanity_K2
 #print axioms OddPJordan.Sanity.sanity_K1_and_theorem1
@@ -263,3 +293,4 @@ library target.
 #print axioms OddPJordan.Sanity.sanity_kgen_normalForm_strand
 #print axioms OddPJordan.Sanity.sanity_normalForm_lefschetz_strand
 #print axioms OddPJordan.Sanity.sanity_symPKoszul_and_bCoreFamilies
+#print axioms OddPJordan.Sanity.sanity_char3Complete_and_verP_truncSym
