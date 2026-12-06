@@ -1,7 +1,6 @@
 name = "spin-jordan"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["JordanCore", "SpinJordan", "OddPJordan", "OddPBarriers"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -18,18 +17,3 @@ rev = "v4.35.0"
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
 rev = "040e460d13a512f97280ca701265d75f71114490"
-
-[[lean_lib]]
-name = "JordanCore"
-
-[[lean_lib]]
-name = "SpinJordan"
-
-[[lean_lib]]
-name = "OddPJordan"
-
-[[lean_lib]]
-name = "OddPBarriers"
-
-[[lean_lib]]
-name = "Checks"
