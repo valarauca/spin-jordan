@@ -1,8 +1,8 @@
 # Keep a strict one-way library layout
 
-Spikes, helpers, barriers and main theorems do not mix in one flat library. The project is split into strict one-way layers. Each layer is its own `[[lean_lib]]` in `lakefile.toml`.
+Spikes, helpers, barriers and main theorems do not mix in one flat library. Lean code in this repo goes into strict one-way layers. Each layer is its own `[[lean_lib]]` in `lakefile.toml`.
 
-- `ForMathlib/`: General lemmas missing from Mathlib (linear algebra, exterior and symmetric powers, finite fields, combinatorics). Never bury a general lemma as a private helper inside a theorem file. Other files and future agents will never find it and will re-prove it.
+- `ForMathlib/`: General lemmas missing from Mathlib, stated without this project's objects. Never bury a general lemma as a private helper inside a theorem file. Other files and future agents will never find it and will re-prove it.
 - `Core/`: Canonical bundled mathematical objects, morphisms, equivalences, operations, and their `@[simp]` and `@[ext]` API. No paper-specific or spike-specific theorems live here.
 - `Theory/` → `Main/`: Organized by mathematical subject and dependency DAG, never by conversation, date, ticket or spike name. Files here are thin clients of `ForMathlib/` and `Core/`.
 
