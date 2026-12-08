@@ -1,4 +1,18 @@
 {
+  "lean-workflow-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command|invoke_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/valarauca/Documents/math/prefect-pairing/spin-jordan/.agents/hooks/lean-workflow-gate.py",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
   "lean-dedup": {
     "PreToolUse": [
       {
@@ -20,7 +34,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/home/valarauca/.agent-hooks/structure-lean/structure-lean.py",
+            "command": "LEAN_MAX_FILE_LINES=500 LEAN_MAX_DECL_LINES=150 LEAN_MAX_COMPLEXITY=18 /home/valarauca/.agent-hooks/structure-lean/structure-lean.py",
             "timeout": 30
           }
         ]
@@ -28,4 +42,3 @@
     ]
   }
 }
-
