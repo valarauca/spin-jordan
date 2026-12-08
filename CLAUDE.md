@@ -42,8 +42,8 @@ Refactoring is how the mathematics advances in this repository. Deduplicating tw
 A token-clone hook alone can be satisfied while a 5,700-line monolith stays intact. These hard caps exist so that the only way to meet them is to re-derive the mathematics from shared, general lemmas. Micro-helpers cannot satisfy them, and they are not meant to.
 
 - **No declaration longer than 150 lines.**
-- **No file longer than 800 lines.**
-- **No declaration with a branch complexity above 20.** Complexity is 1 plus every branch point in the declaration, meaning each focusing bullet, each `|` arm, each `<;>`, and each `case`, `next`, `if`, `first`, `all_goals`, `any_goals`, `on_goal` and `pick_goal`. A proof that splits into that many cases is hiding a lemma, an induction principle or a better generalization.
+- **No file longer than 600 lines.**
+- **No declaration with a branch complexity above 16.** Complexity is 1 plus every branch point in the declaration, meaning each focusing bullet, each `|` arm, each `<;>`, and each `case`, `next`, `if`, `first`, `all_goals`, `any_goals`, `on_goal` and `pick_goal`. A proof that splits into that many cases is hiding a lemma, an induction principle or a better generalization.
 - **Imports point one way only**, `ForMathlib/` → `Core/` → `Theory/` → `Main/`. A lower layer never imports a higher one.
 
 **Micro-splitting is forbidden.** Cutting a file into pieces along arbitrary line boundaries, or into files that only make sense when read together, to get under the file cap is evasion. Split along mathematical boundaries, and only into pieces that other files can reuse. The same holds for declarations. Chopping a long proof into `step1`, `step2` and `step3` lemmas that are each used exactly once reduces nothing.
