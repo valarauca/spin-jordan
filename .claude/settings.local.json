@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/valarauca/.agent-hooks/duplicate-lean/claude-code.py",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/valarauca/.agent-hooks/block-shell-tools/claude-code.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

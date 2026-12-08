@@ -1,0 +1,17 @@
+{
+  "lean-dedup": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/valarauca/.agent-hooks/duplicate-lean/dedup-lean.py",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
+
