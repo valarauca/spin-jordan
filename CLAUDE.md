@@ -35,20 +35,51 @@ Refactoring is how the mathematics advances in this repository. Deduplicating tw
 - Wrapper lemmas that only restate an existing lemma with its arguments rearranged.
 - Leaving a specialized proof in place after its general version exists.
 - Refusing or avoiding an edit to an existing file because it "already compiles" or "is already proved".
+- **Hook-pacifier wrappers.** Single-file `private` abbrevs, or 3-line helpers, added solely to break up a 40-token run so the duplicate-code hook stops firing. The duplicated reasoning must become one shared lemma that every site calls.
 
-## The duplicate-code hook
+## Structural budgets
+
+A token-clone hook alone can be satisfied while a 5,700-line monolith stays intact. These hard caps exist so that the only way to meet them is to re-derive the mathematics from shared, general lemmas. Micro-helpers cannot satisfy them, and they are not meant to.
+
+- **No declaration longer than 150 lines.**
+- **No file longer than 800 lines.**
+- **No declaration with a branch complexity above 20.** Complexity is 1 plus every branch point in the declaration, meaning each focusing bullet, each `|` arm, each `<;>`, and each `case`, `next`, `if`, `first`, `all_goals`, `any_goals`, `on_goal` and `pick_goal`. A proof that splits into that many cases is hiding a lemma, an induction principle or a better generalization.
+- **Imports point one way only**, `ForMathlib/` → `Core/` → `Theory/` → `Main/`. A lower layer never imports a higher one.
+
+**Micro-splitting is forbidden.** Cutting a file into pieces along arbitrary line boundaries, or into files that only make sense when read together, to get under the file cap is evasion. Split along mathematical boundaries, and only into pieces that other files can reuse. The same holds for declarations. Chopping a long proof into `step1`, `step2` and `step3` lemmas that are each used exactly once reduces nothing.
+
+### Reduction targets
+
+- **Net reduction.** When a task targets a proof track (the chain of declarations and files behind one main theorem), the refactor must cut that track's Lean line count by at least 40%.
+- **Layer shift.** Every refactor reports how many lines moved down into general `ForMathlib/` and `Core/` theorems and how many remain in `Theory/` and `Main/`. A good refactor moves the balance downward. Measure both before and after.
+
+```
+git ls-files -z 'ForMathlib/*.lean' 'Core/*.lean' | xargs -0 cat | wc -l
+git ls-files -z 'Theory/*.lean' 'Main/*.lean' | xargs -0 cat | wc -l
+```
+
+## The hooks
+
+### Duplicate code
 
 A PreToolUse hook checks every Write, Edit and MultiEdit to a `.lean` file. It **denies** the edit when the file, as it would be after the edit, shares a run of 40 or more identical tokens with Lean code elsewhere in the project or elsewhere in itself. The denial lists every duplicated range.
 
 A denial is a work order, not an obstacle. Extract each duplicated block into a named lemma, or reuse the lemma that already exists, and call it from every site. This includes duplication that was already in the file before you arrived. You must clear it before your own change can land.
 
-**Never evade the hook.** Renaming bound variables, reordering independent tactic steps, inserting no-op tactics, changing whitespace or notation, or splitting a copied proof into pieces to slip under the token threshold is cheating. It defeats the purpose of this repository and is forbidden without exception.
+### Structural budgets
+
+A second PreToolUse hook checks the same edits against the structural budgets above. It denies any import that points up the layers, and any new file or declaration over a cap. A file or declaration that is already over a cap may only shrink. Every edit that touches it must reduce at least one over-cap measure and grow none of them. You cannot fix a typo in a 400-line proof without also making that proof shorter. That is intentional.
+
+### Never evade the hooks
+
+Renaming bound variables, reordering independent tactic steps, inserting no-op tactics, changing whitespace or notation, or splitting a copied proof into pieces to slip under the token threshold is cheating. So is joining tactics onto long lines, replacing bullets with tactic combinators the counter misses, or micro-splitting files and declarations to get under a cap. Every one of these defeats the purpose of this repository and is forbidden without exception.
 
 ## Definition of done
 
 - `lake build` succeeds.
-- The hook reports no duplicated code for any file you touched.
+- Neither hook denied the final state of any file you touched.
 - Every new result is built on shared, general declarations, and every declaration it replaces is gone.
+- The task report gives the layer-shift line counts from before and after, and the net reduction for any targeted proof track.
 
 ## Other repository rules
 

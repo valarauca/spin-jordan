@@ -12,6 +12,20 @@
         ]
       }
     ]
+  },
+  "lean-structure": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/valarauca/.agent-hooks/structure-lean/structure-lean.py",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }
 

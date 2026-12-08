@@ -6,8 +6,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/home/valarauca/.agent-hooks/duplicate-lean/claude-code.py",
+            "command": "/home/valarauca/.agent-hooks/claude-code.py /home/valarauca/.agent-hooks/duplicate-lean/dedup-lean.py",
             "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "/home/valarauca/.agent-hooks/claude-code.py /home/valarauca/.agent-hooks/structure-lean/structure-lean.py",
+            "timeout": 30
           }
         ]
       },
