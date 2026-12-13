@@ -1,6 +1,7 @@
 name = "spin-jordan"
 version = "0.1.0"
 keywords = ["math"]
+defaultTargets = ["ForMathlib", "Core", "Theory", "Main"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -17,3 +18,19 @@ rev = "v4.35.0"
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
 rev = "040e460d13a512f97280ca701265d75f71114490"
+
+[[lean_lib]]
+name = "ForMathlib"
+globs = ["ForMathlib.+"]
+
+[[lean_lib]]
+name = "Core"
+globs = ["Core.+"]
+
+[[lean_lib]]
+name = "Theory"
+globs = ["Theory.+"]
+
+[[lean_lib]]
+name = "Main"
+globs = ["Main.+"]

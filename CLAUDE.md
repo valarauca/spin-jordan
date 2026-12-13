@@ -42,8 +42,8 @@ Refactoring is how the mathematics advances in this repository. Deduplicating tw
 A token-clone hook alone can be satisfied while a 5,700-line monolith stays intact. These hard caps exist so that the only way to meet them is to re-derive the mathematics from shared, general lemmas. Micro-helpers cannot satisfy them, and they are not meant to.
 
 - **No declaration longer than 150 lines.**
-- **No file longer than 600 lines.**
-- **No declaration with a branch complexity above 16.** Complexity is 1 plus every branch point in the declaration, meaning each focusing bullet, each `|` arm, each `<;>`, and each `case`, `next`, `if`, `first`, `all_goals`, `any_goals`, `on_goal` and `pick_goal`. A proof that splits into that many cases is hiding a lemma, an induction principle or a better generalization.
+- **No file longer than 500 lines.**
+- **No declaration with a branch complexity above 18.** Complexity is 1 plus every branch point in the declaration, meaning each focusing bullet, each `|` arm, each `<;>`, and each `case`, `next`, `if`, `first`, `all_goals`, `any_goals`, `on_goal` and `pick_goal`. A proof that splits into that many cases is hiding a lemma, an induction principle or a better generalization.
 - **Imports point one way only**, `ForMathlib/` → `Core/` → `Theory/` → `Main/`. A lower layer never imports a higher one.
 
 **Micro-splitting is forbidden.** Cutting a file into pieces along arbitrary line boundaries, or into files that only make sense when read together, to get under the file cap is evasion. Split along mathematical boundaries, and only into pieces that other files can reuse. The same holds for declarations. Chopping a long proof into `step1`, `step2` and `step3` lemmas that are each used exactly once reduces nothing.
@@ -70,6 +70,10 @@ A denial is a work order, not an obstacle. Extract each duplicated block into a 
 
 A second PreToolUse hook checks the same edits against the structural budgets above. It denies any import that points up the layers, and any new file or declaration over a cap. A file or declaration that is already over a cap may only shrink. Every edit that touches it must reduce at least one over-cap measure and grow none of them. You cannot fix a typo in a 400-line proof without also making that proof shorter. That is intentional.
 
+### Mandatory generalization review loop (Antigravity / Gemini)
+
+In Antigravity, a third PreToolUse hook (`lean-workflow-gate`) immediately halts direct edits or shell mutations to `.lean` files from a primary agent. Every planned or requested Lean edit MUST be routed through the `lean-generalize-loop` workflow (`Agent A` proposes statements/edits → persistent read-only `Agent B` scans the repo and locks mathematical generalization/subsumption requirements → persistent `Agent C` implements and typechecks with up to 25 consecutive failed Lean runs between passing runs and no total cap → `Agent B` reactivates to audit the code on disk, up to 5 rounds). `lean-workflow-gate` also enforces the `500L / 150L / CC 18` ratcheting budget and anti-workaround checks (alpha-renamed/constant-swapped proof-skeleton clones and micro-wrapper/`private abbrev` spam).
+
 ### Never evade the hooks
 
 Renaming bound variables, reordering independent tactic steps, inserting no-op tactics, changing whitespace or notation, or splitting a copied proof into pieces to slip under the token threshold is cheating. So is joining tactics onto long lines, replacing bullets with tactic combinators the counter misses, or micro-splitting files and declarations to get under a cap. Every one of these defeats the purpose of this repository and is forbidden without exception.
@@ -77,7 +81,7 @@ Renaming bound variables, reordering independent tactic steps, inserting no-op t
 ## Definition of done
 
 - `lake build` succeeds.
-- Neither hook denied the final state of any file you touched.
+- None of the hooks (`lean-workflow-gate`, `lean-dedup`, `lean-structure`) denied the final state of any file you touched.
 - Every new result is built on shared, general declarations, and every declaration it replaces is gone.
 - The task report gives the layer-shift line counts from before and after, and the net reduction for any targeted proof track.
 
@@ -85,3 +89,4 @@ Renaming bound variables, reordering independent tactic steps, inserting no-op t
 
 @.agents/rules/library-layout.md
 @.agents/rules/no-readme.md
+@.agents/rules/lean-generalize-loop.md

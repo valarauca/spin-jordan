@@ -1,0 +1,291 @@
+/-
+Copyright (c) 2026 Spin-Jordan Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+import Core.ExpAlgInstances
+import Core.ExpAlgParity
+import ForMathlib.LinearAlgebra.ExteriorAlgebra.PoincareDuality
+
+/-!
+# Ring-Level Retracts, Parameter-Free Lucas Parity Closure, and Exterior Poincaré Closure
+
+Establishes the universal parity closure engines in `Core/`:
+1. Ring-level comultiplication retract `Core.GradedExpAlg.comulRetract`, ring-level nilpotency
+   `Core.GradedExpAlg.isNilpotent_map_one_add_sub_one`, zero-nilpotent `Core.hasLayerParity_zero`,
+   and universal `c = 1` layer parity `Core.GradedExpAlg.hasLayerParity_tensor_one`.
+2. Parameter-free Lucas parity closure `Core.GradedExpAlg.hasParity_of_prime_pow` (arbitrary
+   `F : GradedExpAlg K`, nilpotent `D`, all primes `p` including `p = 2`), with short corollaries
+   `Core.GradedExpAlg.hasParity_of_lt_prime` and `Core.GradedExpAlg.hasParity_of_lt_sq`.
+3. Exterior Poincaré duality for `blockCount` and `HasParity`
+   (`Core.blockCount_exteriorPower_poincareDual`, `Core.hasParity_exteriorPower_poincareDual_iff`)
+   and parameter-free all-degree exterior parity closure `Core.hasParity_exteriorPower_all`.
+-/
+
+open LinearMap Module Module.End
+open scoped TensorProduct
+
+namespace Core
+
+universe u
+
+section RingClosure
+
+/-- Canonical right-unit equivalence `U ⊗[R] (Fin 1 → R) ≃ₗ[R] U`. -/
+noncomputable def tensorOneEquiv (R U : Type*) [CommRing R] [AddCommGroup U] [Module R U] :
+    U ⊗[R] (Fin 1 → R) ≃ₗ[R] U :=
+  (TensorProduct.congr (.refl R U) (LinearEquiv.funUnique (Fin 1) R R)).trans
+    (TensorProduct.rid R U)
+
+/-- Shift-vanishing and right-tensor intertwining identities for `tensorOneEquiv`. -/
+theorem tensorOne_identities {R U : Type*} [CommRing R] [AddCommGroup U] [Module R U]
+    (g : Module.End R U) :
+    (1 : Module.End R (U ⊗[R] (Fin 1 → R))) + (JordanBlock.shift R 1).lTensor U = LinearMap.id ∧
+      (tensorOneEquiv R U).toLinearMap ∘ₗ g.rTensor (Fin 1 → R) =
+        g ∘ₗ (tensorOneEquiv R U).toLinearMap := by
+  refine ⟨?_, TensorProduct.ext' fun _ _ => by simp [tensorOneEquiv]⟩
+  rw [show JordanBlock.shift R 1 = 0 by
+      simpa using JordanBlock.shift_pow_eq_zero_of_le R (le_refl 1),
+    LinearMap.lTensor_zero, add_zero, Module.End.one_eq_id]
+
+/-- For the zero nilpotent `D = 0` over an arbitrary nontrivial `[Ring R]`, `HasLayerParity p 0 x ε`
+holds whenever `HasParity p (x - 1) ε`. -/
+theorem hasLayerParity_zero {R M : Type*} [Ring R] [Nontrivial R] [AddCommGroup M] [Module R M]
+    {p ε : ℕ} {x : Module.End R M} (hpar : HasParity p (x - 1) ε) :
+    HasLayerParity p (0 : Module.End R M) x ε := by
+  have hcomm : x ∘ₗ (0 : Module.End R M) = (0 : Module.End R M) ∘ₗ x := by
+    rw [comp_zero, zero_comp]
+  refine ⟨hcomm, fun c hc1 _ => ?_⟩
+  rcases eq_or_lt_of_le hc1 with rfl | hc2
+  · exact (hasParity_iff_of_equiv (BottomLayer.zeroZeroEquiv (R := R) (M := M))
+      (LinearMap.ext fun z => Submodule.Quotient.induction_on _ z fun ⟨_, _⟩ => rfl)).mpr hpar
+  · have := BottomLayer.subsingleton_zero (R := R) (M := M) (k := c - 1) (by omega)
+    exact HasParity.of_subsingleton _
+
+/-- Ring-level `c = 1` layer-parity reduction for any `GradedExpAlg R`, arbitrary module `U`,
+arbitrary `g : Module.End R U`, and arbitrary `p, m, ε : ℕ`. -/
+theorem GradedExpAlg.hasLayerParity_tensor_one {R U : Type u} [CommRing R] [Nontrivial R]
+    [AddCommGroup U] [Module R U] (F : GradedExpAlg R) {p m ε : ℕ} (g : Module.End R U)
+    (hpar : HasParity p (F.map m g - 1) ε) :
+    HasLayerParity p
+      (F.map m (1 + (JordanBlock.shift R 1).lTensor U) - 1)
+      (F.map m (g.rTensor (Fin 1 → R))) ε := by
+  obtain ⟨h1, h2⟩ := tensorOne_identities g
+  refine (hasLayerParity_iff_of_equiv (F.mapEquiv m (tensorOneEquiv R U)) ?_ ?_).mpr
+    (hasLayerParity_zero hpar)
+  · rw [h1, F.map_id, ← Module.End.one_eq_id, sub_self, comp_zero, zero_comp]
+  · exact (F.map_comp m _ _).symm.trans ((congrArg (F.map m) h2).trans (F.map_comp m _ _))
+
+/-- Ring-level binomial comultiplication retract of `F.obj V n` into
+`F.obj V k ⊗ F.obj V (n - k)` whenever `IsUnit ((n.choose k : ℕ) : R)`. -/
+noncomputable def GradedExpAlg.comulRetract {R V : Type u} [CommRing R]
+    [AddCommGroup V] [Module R V] (F : GradedExpAlg R) {D : Module.End R V}
+    {n : ℕ} (k : Fin (n + 1)) (hu : IsUnit ((n.choose k.1 : ℕ) : R)) :
+    SemilinearRetract (σ := RingHom.id R) (σ' := RingHom.id R)
+      (F.map n (1 + D) - 1)
+      (groupTensor (F.map k.1 (1 + D) - 1) (F.map (n - k.1) (1 + D) - 1)) where
+  i := F.comulComponent (V := V) n k
+  r := (hu.unit⁻¹ : Rˣ) • F.mulComponent (V := V) n k
+  retract := by
+    rw [smul_comp]
+    dsimp only [GradedExpAlg.mulComponent, GradedExpAlg.comulComponent]
+    rw [F.mul_comp_comul V n k, Units.smul_def, ← Nat.cast_smul_eq_nsmul R, smul_smul,
+      show ((hu.unit⁻¹ : Rˣ) : R) * ((n.choose k.1 : ℕ) : R) = 1 by simp, one_smul]
+  intertwine_i := tensorMap_sub_one (F.map k.1 (1 + D)) (F.map (n - k.1) (1 + D)) ▸
+    intertwine_sub_one_iff.mpr (F.comulComponent_natural (1 + D) n k).symm
+  intertwine_r := tensorMap_sub_one (F.map k.1 (1 + D)) (F.map (n - k.1) (1 + D)) ▸
+    intertwine_sub_one_iff.mpr (by rw [smul_comp, comp_smul, F.mulComponent_natural])
+
+/-- Ring-level nilpotency propagation: if `D` is nilpotent over `[CommRing R]` with `p.Prime` and
+`(p : R) = 0`, then `F.map m (1 + D) - 1` is nilpotent for every degree `m`. -/
+theorem GradedExpAlg.isNilpotent_map_one_add_sub_one {R V : Type u} [CommRing R]
+    [AddCommGroup V] [Module R V] {p : ℕ} (hp : p.Prime) (hp0 : (p : R) = 0)
+    (F : GradedExpAlg R) {D : Module.End R V} (hD : IsNilpotent D) (m : ℕ) :
+    IsNilpotent (F.map m (1 + D) - 1) := by
+  obtain ⟨r, hr⟩ := hD
+  exact ⟨p ^ r, F.map_one_add_sub_one_pow_eq_zero (Nat.one_le_pow r p hp.pos)
+    (choose_prime_pow_eq_zero_of_natCast_eq_zero hp hp0 r)
+    (pow_eq_zero_of_le (Nat.lt_pow_self hp.one_lt).le hr) m⟩
+
+end RingClosure
+
+section LucasClosure
+
+variable {K V : Type u} [Field K] {p : ℕ} [Fact p.Prime] [CharP K p]
+  [AddCommGroup V] [Module K V] [Module.Finite K V]
+
+/-- Binomial parity step: if `¬ p ∣ n.choose k`, parity at degrees `k` and `n - k` determines
+parity at degree `n`. -/
+theorem GradedExpAlg.hasParity_of_choose_not_dvd (F : GradedExpAlg K) {D : Module.End K V}
+    (hD : IsNilpotent D) {n k ε₁ ε₂ : ℕ} (hkn : k ≤ n) (hch : ¬ p ∣ n.choose k)
+    (h₁ : HasParity p (F.map k (1 + D) - 1) ε₁)
+    (h₂ : HasParity p (F.map (n - k) (1 + D) - 1) ε₂) :
+    HasParity p (F.map n (1 + D) - 1) (ε₁ + ε₂ + 1) :=
+  (hasParity_groupTensor
+    (F.isNilpotent_map_one_add_sub_one Fact.out (CharP.cast_eq_zero K p) hD k)
+    (F.isNilpotent_map_one_add_sub_one Fact.out (CharP.cast_eq_zero K p) hD (n - k))
+    h₁ h₂).of_retract
+    (F.comulRetract ⟨k, Nat.lt_succ_of_le hkn⟩ (Ring.isUnit_natCast_of_not_dvd hch))
+
+/-- Parameter-free Lucas parity closure for any `GradedExpAlg K`, nilpotent `D`, and prime `p`
+(including `p = 2`): parity at all prime powers `p ^ j ≤ m` determines parity at degree `m`. -/
+theorem GradedExpAlg.hasParity_of_prime_pow (F : GradedExpAlg K) {D : Module.End K V} {δ : ℕ}
+    (hD : IsNilpotent D) : ∀ {m : ℕ},
+    (∀ j, p ^ j ≤ m → HasParity p (F.map (p ^ j) (1 + D) - 1) (p ^ j * (δ + 1) + 1)) →
+    HasParity p (F.map m (1 + D) - 1) (m * (δ + 1) + 1) := by
+  intro m
+  induction m using Nat.strongRecOn with
+  | ind m ih =>
+    intro hpow
+    rcases Nat.eq_zero_or_pos m with rfl | hmpos
+    · rw [F.map_zero_eq (1 + D) LinearMap.id, F.map_id, ← Module.End.one_eq_id, sub_self]
+      simpa using HasParity.zero (R := K) (M := F.obj V 0) (p := p)
+    · have hm0 : m ≠ 0 := Nat.ne_of_gt hmpos
+      let s := m.factorization p
+      have hle : p ^ s ≤ m := Nat.le_of_dvd hmpos (Nat.ordProj_dvd m p)
+      rcases eq_or_lt_of_le hle with hEq | hlt
+      · exact hEq ▸ hpow s hle
+      · have hsub_lt : m - p ^ s < m := Nat.sub_lt hmpos (pow_pos (Fact.out : p.Prime).pos s)
+        have hstep := F.hasParity_of_choose_not_dvd hD hle
+          (Nat.not_dvd_choose_ordProj Fact.out hm0) (hpow s hle)
+          (ih (m - p ^ s) hsub_lt fun j hj => hpow j (hj.trans (Nat.sub_le m _)))
+        refine hstep.congr_mod ?_
+        have hsum : p ^ s * (δ + 1) + 1 + ((m - p ^ s) * (δ + 1) + 1) + 1 =
+            m * (δ + 1) + 3 := by
+          rw [show p ^ s * (δ + 1) + 1 + ((m - p ^ s) * (δ + 1) + 1) + 1 =
+            (p ^ s + (m - p ^ s)) * (δ + 1) + 3 by ring, Nat.add_sub_of_le hle]
+        omega
+
+/-- Low-degree (`a < p`) automatic parity transfer for any nilpotent endomorphism `D`. -/
+theorem GradedExpAlg.hasParity_of_lt_prime (F : GradedExpAlg K) {D : Module.End K V} {ε a : ℕ}
+    (ha : a < p) (hD : IsNilpotent D) (h : HasParity p D ε) :
+    HasParity p (F.map a (1 + D) - 1) (a * (ε + 1) + 1) :=
+  F.hasParity_of_prime_pow hD fun j hj => by
+    obtain rfl : j = 0 := by
+      by_contra hj0
+      have : p ≤ p ^ j := le_self_pow₀ (Fact.out : p.Prime).one_le hj0
+      omega
+    have h1 : (F.oneEquiv V).toLinearMap ∘ₗ (F.map 1 (1 + D) - 1) =
+        D ∘ₗ (F.oneEquiv V).toLinearMap := by
+      have hnat := intertwine_sub_one_iff.mpr (F.oneEquiv_natural (1 + D))
+      rwa [show (1 + D : Module.End K V) - 1 = D by abel] at hnat
+    exact ((hasParity_iff_of_equiv (F.oneEquiv V) h1).mpr h).congr_mod
+      (by simp [pow_zero]; omega)
+
+/-- Sub-`p^2` parity closure from degree `1` and degree `p` (all primes `p`, including `p = 2`). -/
+theorem GradedExpAlg.hasParity_of_lt_sq (F : GradedExpAlg K) {D : Module.End K V} {δ m : ℕ}
+    (hD : IsNilpotent D) (hDpar : HasParity p D δ)
+    (hp_par : HasParity p (F.map p (1 + D) - 1) (p * (δ + 1) + 1)) (hm : m < p ^ 2) :
+    HasParity p (F.map m (1 + D) - 1) (m * (δ + 1) + 1) :=
+  F.hasParity_of_prime_pow hD fun j hj => by
+    rcases j with _ | _ | j'
+    · exact F.hasParity_of_lt_prime (Fact.out : p.Prime).one_lt hD hDpar
+    · have h1 : p ^ 1 = p := pow_one p
+      revert h1
+      generalize p ^ 1 = q
+      rintro rfl
+      exact hp_par
+    · have : p ^ 2 ≤ p ^ (j' + 1 + 1) := Nat.pow_le_pow_right (Fact.out : p.Prime).pos (by omega)
+      omega
+
+end LucasClosure
+
+section PoincareParity
+
+/-- Exact `blockCount` Poincaré duality for `exteriorPower.map` over an arbitrary `[Field K]`
+whenever `LinearMap.det g.toLinearMap = 1`. -/
+theorem blockCount_exteriorPower_poincareDual {K V : Type*} [Field K]
+    [AddCommGroup V] [Module K V] [Module.Finite K V]
+    {k l : ℕ} (hkl : k + l = Module.finrank K V)
+    (g : V ≃ₗ[K] V) (hdet : LinearMap.det g.toLinearMap = 1) (c : ℕ) :
+    blockCount (exteriorPower.map k g.toLinearMap - 1) c =
+      blockCount (exteriorPower.map l g.toLinearMap - 1) c := by
+  rcases c with _ | r
+  · simp [blockCount]
+  · simp only [blockCount, Nat.succ_ne_zero, ↓reduceIte]
+    exact exteriorPower.finrank_bottomLayer_poincareDual hkl g hdet r
+
+/-- Exact `HasParity` Poincaré duality for `exteriorPower.map` over an arbitrary `[Field K]`
+whenever `LinearMap.det g.toLinearMap = 1`. -/
+theorem hasParity_exteriorPower_poincareDual_iff {K V : Type*} [Field K]
+    [AddCommGroup V] [Module K V] [Module.Finite K V]
+    {p k l ε : ℕ} (hkl : k + l = Module.finrank K V)
+    (g : V ≃ₗ[K] V) (hdet : LinearMap.det g.toLinearMap = 1) :
+    HasParity p (exteriorPower.map k g.toLinearMap - 1) ε ↔
+      HasParity p (exteriorPower.map l g.toLinearMap - 1) ε :=
+  ⟨fun h c hc hpc hne => h c hc hpc (blockCount_exteriorPower_poincareDual hkl g hdet c ▸ hne),
+   fun h c hc hpc hne => h c hc hpc
+     ((blockCount_exteriorPower_poincareDual hkl g hdet c).symm ▸ hne)⟩
+
+/-- Parameter-free all-degree exterior parity closure for any `[Module.Finite K V]`, nilpotent `D`,
+and prime `p` (including `p = 2`): prime-power degrees with `2 * p ^ j ≤ finrank K V` determine
+all exterior degrees `m : ℕ` whenever `Even (finrank K V * (δ + 1))`. -/
+theorem hasParity_exteriorPower_all {K V : Type u} [Field K] {p : ℕ} [Fact p.Prime] [CharP K p]
+    [AddCommGroup V] [Module K V] [Module.Finite K V] {D : Module.End K V} {δ : ℕ}
+    (hD : IsNilpotent D) (heven : Even (Module.finrank K V * (δ + 1)))
+    (hpow : ∀ j, 2 * p ^ j ≤ Module.finrank K V →
+      HasParity p (exteriorPower.map (p ^ j) (1 + D) - 1) (p ^ j * (δ + 1) + 1)) (m : ℕ) :
+    HasParity p (exteriorPower.map m (1 + D) - 1) (m * (δ + 1) + 1) := by
+  have hle_half : ∀ r, 2 * r ≤ Module.finrank K V →
+      HasParity p (exteriorPower.map r (1 + D) - 1) (r * (δ + 1) + 1) := fun r hr => by
+    rw [← exteriorExpAlg_map]
+    exact (exteriorExpAlg K).hasParity_of_prime_pow (δ := δ) hD fun j hj => by
+      rw [exteriorExpAlg_map]
+      exact hpow j (by omega)
+  by_cases hgt : Module.finrank K V < m
+  · have := exteriorPower.subsingleton_of_finrank_lt (R := K) hgt
+    exact HasParity.of_subsingleton _
+  · by_cases hhalf : 2 * m ≤ Module.finrank K V
+    · exact hle_half m hhalf
+    · have hmd : m ≤ Module.finrank K V := not_lt.mp hgt
+      have hl := hle_half (Module.finrank K V - m) (by omega)
+      obtain ⟨u, hu⟩ := hD.isUnit_one_add
+      let g : V ≃ₗ[K] V := LinearEquiv.ofLinearMap (1 + D) (↑u⁻¹ : Module.End K V)
+        (by rw [← Module.End.mul_eq_comp, ← hu]; exact u.mul_inv)
+        (by rw [← Module.End.mul_eq_comp, ← hu]; exact u.inv_mul)
+      have hpar := (hasParity_exteriorPower_poincareDual_iff (p := p)
+        (k := m) (l := Module.finrank K V - m) (by omega) g
+        (det_one_add_of_isNilpotent hD)).mpr hl
+      refine hpar.congr_mod ?_
+      rcases heven with ⟨t, ht⟩
+      have hsum : (Module.finrank K V - m) * (δ + 1) + m * (δ + 1) = t + t := by
+        rw [← add_mul, Nat.sub_add_cancel hmd, ht]
+      omega
+
+/-- Parameter-free prime-power exterior parity closure for a single Jordan block `J_d`
+(all primes `p` including `p = 2`, both even and odd `d`): prime-power degrees `p ^ j`
+(`1 ≤ j`, `2 * p ^ j ≤ d`) determine all exterior powers `⋀^m(J_d)`. -/
+theorem hasParity_exteriorPower_jordan {K : Type u} [Field K] {p d : ℕ}
+    [Fact p.Prime] [CharP K p]
+    (hpow : ∀ j, 1 ≤ j → 2 * p ^ j ≤ d →
+      HasParity p (exteriorPower.map (p ^ j) (JordanBlock.unip K d) - 1)
+        (p ^ j * (d - 1) + 1)) (m : ℕ) :
+    HasParity p (exteriorPower.map m (JordanBlock.unip K d) - 1) (m * (d - 1) + 1) := by
+  have hmod : ∀ r, 1 ≤ d → (r * (d - 1) + 1) % 2 = (r * (d + 1) + 1) % 2 := fun r hd => by
+    have : r * (d + 1) + 1 = r * (d - 1) + 1 + 2 * r := by
+      rw [show d + 1 = (d - 1) + 2 by omega]
+      ring
+    omega
+  have hpar := hasParity_exteriorPower_all (K := K) (V := Fin d → K) (p := p)
+    (D := JordanBlock.shift K d) (δ := d) ⟨d, JordanBlock.shift_pow_self K d⟩
+    (by simpa [Module.finrank_fin_fun] using Nat.even_mul_succ_self d)
+    (fun j hj => by
+      rw [Module.finrank_fin_fun] at hj
+      rcases Nat.eq_zero_or_pos j with rfl | hj1
+      · rw [← exteriorExpAlg_map]
+        exact (exteriorExpAlg K).hasParity_of_lt_prime (a := 1) (Fact.out : p.Prime).one_lt
+          ⟨d, JordanBlock.shift_pow_self K d⟩ (HasParity.shift fun _ => rfl)
+      · have hd1 : 1 ≤ d := by
+          have := Nat.one_le_pow j p (Fact.out : p.Prime).pos
+          omega
+        exact (hpow j hj1 hj).congr_mod (hmod (p ^ j) hd1)) m
+  rcases Nat.eq_zero_or_pos d with rfl | hd1
+  · rcases m with _ | m
+    · exact hpar
+    · have := exteriorPower.subsingleton_of_finrank_lt (R := K) (M := Fin 0 → K) (m := m + 1)
+        (by simp)
+      exact HasParity.of_subsingleton _
+  · exact hpar.congr_mod (hmod m hd1).symm
+
+end PoincareParity
+
+end Core

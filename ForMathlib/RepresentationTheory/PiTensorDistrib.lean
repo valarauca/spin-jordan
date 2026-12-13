@@ -1,0 +1,380 @@
+/-
+Copyright (c) 2026 Spin-Jordan Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+import ForMathlib.LinearAlgebra.End.GradedJordanNormalForm
+import ForMathlib.LinearAlgebra.End.JordanBlockLieTensor
+import ForMathlib.LinearAlgebra.ExteriorAlgebra.DerivPower
+import ForMathlib.RepresentationTheory.CoinvariantRetract
+
+/-!
+# Heterogeneous `PiTensorProduct` Peel and Tensor Distributivity
+
+Over an arbitrary `[CommSemiring R]`:
+* `PiTensorProduct.optionEquiv`: peels one factor off `⨂ i : Option ι, M i`.
+* `PiTensorProduct.tensorDistrib`: finite tensor-product distributivity
+  `⨂ i : ι, (M₁ i ⊗ M₂ i) ≃ₗ[R] (⨂ i : ι, M₁ i) ⊗ (⨂ i : ι, M₂ i)` proved via `optionEquiv`.
+* `PiTensorProduct.reindexRepresentationTensorDistrib`: permutation-representation equivalence
+  `(V ⊗ W)^{⊗ ι} ≃ V^{⊗ ι} ⊗ W^{⊗ ι}`.
+-/
+
+open scoped TensorProduct
+
+namespace PiTensorProduct
+
+section OptionPeel
+
+variable (R : Type*) [CommSemiring R] {ι : Type*} (M : Option ι → Type*)
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+
+private abbrev optionEquivSumUnit (ι : Type*) : Option ι ≃ ι ⊕ Unit :=
+  ⟨Option.rec (Sum.inr ()) Sum.inl, Sum.elim some fun _ => none,
+    fun o => by cases o <;> rfl, fun s => by cases s <;> rfl⟩
+
+/-- Heterogeneous peel equivalence `(⨂ i : Option ι, M i) ≃ₗ[R] (⨂ i : ι, M (some i)) ⊗ M none`. -/
+noncomputable def optionEquiv :
+    (⨂[R] i : Option ι, M i) ≃ₗ[R] (⨂[R] i : ι, M (some i)) ⊗[R] M none :=
+  let e := optionEquivSumUnit ι
+  (PiTensorProduct.reindex R M e).trans
+    ((PiTensorProduct.tmulEquivDep R (fun s => M (e.symm s))).symm.trans
+      (TensorProduct.congr (LinearEquiv.refl R _) (PiTensorProduct.subsingletonEquiv ())))
+
+@[simp]
+theorem optionEquiv_tprod (x : ∀ i : Option ι, M i) :
+    optionEquiv R M (PiTensorProduct.tprod R x) =
+      PiTensorProduct.tprod R (fun i : ι => x (some i)) ⊗ₜ[R] x none := by
+  let e := optionEquivSumUnit ι
+  have ht : (PiTensorProduct.tmulEquivDep R (fun s => M (e.symm s))).symm
+        (PiTensorProduct.tprod R fun s => x (e.symm s)) =
+      PiTensorProduct.tprod R (fun i : ι => x (e.symm (Sum.inl i))) ⊗ₜ[R]
+        PiTensorProduct.tprod R (fun u : Unit => x (e.symm (Sum.inr u))) :=
+    (PiTensorProduct.tmulEquivDep R (fun s => M (e.symm s))).injective <| by
+      rw [LinearEquiv.apply_symm_apply, PiTensorProduct.tmulEquivDep_apply]
+      exact congrArg (PiTensorProduct.tprod R) (funext fun s => by cases s <;> rfl)
+  simp only [optionEquiv, LinearEquiv.trans_apply, PiTensorProduct.reindex_tprod]
+  rw [ht]
+  exact (TensorProduct.congr_tmul _ _ _ _).trans <|
+    congrArg₂ (· ⊗ₜ[R] ·) rfl
+      (PiTensorProduct.subsingletonEquiv_apply_tprod () (fun _ : Unit => x none))
+
+@[simp]
+theorem optionEquiv_symm_tmul_tprod (x : ∀ i : ι, M (some i)) (y : M none) :
+    (optionEquiv R M).symm (PiTensorProduct.tprod R x ⊗ₜ[R] y) =
+      PiTensorProduct.tprod R (Option.rec y x) :=
+  (optionEquiv R M).injective <| by simp
+
+theorem optionEquiv_map {N : Option ι → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (f : ∀ i : Option ι, M i →ₗ[R] N i) :
+    (optionEquiv R N).toLinearMap ∘ₗ PiTensorProduct.map f =
+      TensorProduct.map (PiTensorProduct.map fun i : ι => f (some i)) (f none) ∘ₗ
+        (optionEquiv R M).toLinearMap :=
+  PiTensorProduct.ext <| MultilinearMap.ext fun x => by simp
+
+theorem optionEquiv_comp_deriv [Fintype ι] [DecidableEq ι]
+    (N : ∀ i : Option ι, Module.End R (M i)) :
+    (optionEquiv R M).toLinearMap ∘ₗ PiTensorProduct.deriv N =
+      Module.End.lieTensor (PiTensorProduct.deriv fun i => N (some i)) (N none) ∘ₗ
+        (optionEquiv R M).toLinearMap :=
+  PiTensorProduct.ext <| MultilinearMap.ext fun x => by
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      PiTensorProduct.deriv_tprod, Fintype.sum_option, map_add, map_sum, optionEquiv_tprod,
+      Module.End.lieTensor, LinearMap.add_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
+      TensorProduct.sum_tmul, Function.update_self, add_comm]
+    refine congrArg₂ (· + ·)
+      (congrArg (· ⊗ₜ[R] N none (x none)) (congrArg (PiTensorProduct.tprod R) (funext fun i => by
+        simp)))
+      (Finset.sum_congr rfl fun i _ => congrArg₂ (· ⊗ₜ[R] ·)
+        (congrArg (PiTensorProduct.tprod R) (funext fun j => by
+          by_cases hj : j = i
+          · subst hj
+            simp
+          · simp [hj])) (by simp))
+
+theorem optionEquiv_map_sumGrade {κ : Type*} [Fintype ι] [AddCommMonoid κ]
+    (G : ∀ i : Option ι, κ → Submodule R (M i)) (d : κ) :
+    (PiTensorProduct.sumGrade G d).map (optionEquiv R M).toLinearMap =
+      TensorProduct.sumGrade (PiTensorProduct.sumGrade fun i => G (some i)) (G none) d := by
+  refine le_antisymm ?_ fun w hw => ?_
+  · refine (PiTensorProduct.map_sumGrade_le_iff G d _ _).mpr fun p hp x hx => ?_
+    rw [LinearEquiv.coe_coe, optionEquiv_tprod]
+    rw [Fintype.sum_option, add_comm] at hp
+    exact hp ▸ TensorProduct.tmul_mem_sumGrade _ _
+      (PiTensorProduct.tprod_mem_sumGrade _ (fun i => p (some i)) _ fun i => hx (some i)) (hx none)
+  · refine ⟨(optionEquiv R M).symm w, ?_, (optionEquiv R M).apply_symm_apply w⟩
+    refine ((TensorProduct.map_sumGrade_le_iff _ _ d
+      (optionEquiv R M).symm.toLinearMap (PiTensorProduct.sumGrade G d)).mpr
+      fun d₁ d₂ hd z hz y hy => ?_) ⟨w, hw, rfl⟩
+    let f : (⨂[R] i : ι, M (some i)) →ₗ[R] (⨂[R] i : Option ι, M i) :=
+      (optionEquiv R M).symm.toLinearMap ∘ₗ
+        (TensorProduct.mk R (⨂[R] i : ι, M (some i)) (M none)).flip y
+    refine ((PiTensorProduct.map_sumGrade_le_iff (fun i => G (some i)) d₁ f _).mpr
+      fun p hp x hx => ?_) ⟨z, hz, rfl⟩
+    simp only [f, LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply,
+      LinearEquiv.coe_coe, optionEquiv_symm_tmul_tprod]
+    let q : Option ι → κ := Option.elim' d₂ p
+    have hp' : ∑ o : Option ι, q o = d := by
+      rw [Fintype.sum_option]
+      simpa [q, add_comm, hd] using congrArg (· + d₂) hp
+    rw [← hp']
+    exact PiTensorProduct.tprod_mem_sumGrade G q (Option.rec y x) fun o => by
+      cases o with
+      | none => exact hy
+      | some i => exact hx i
+
+theorem _root_.IsNilpotent.piTensorProduct_deriv {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    {N : ∀ i, Module.End R (M i)} (hN : ∀ i, IsNilpotent (N i)) :
+    IsNilpotent (PiTensorProduct.deriv N) := by
+  have hnil : ∀ i, IsNilpotent (PiTensorProduct.singleMap N i) := fun i => by
+    obtain ⟨m, hm⟩ := hN i
+    refine ⟨m, ?_⟩
+    rw [PiTensorProduct.singleMap_pow]
+    refine PiTensorProduct.ext <| MultilinearMap.ext fun x => ?_
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.zero_apply,
+      PiTensorProduct.singleMap, PiTensorProduct.map_tprod]
+    exact MultilinearMap.map_coord_zero _ i (by simp [hm])
+  rw [PiTensorProduct.deriv_eq_sum_singleMap]
+  exact Finset.induction_on (Finset.univ : Finset ι) IsNilpotent.zero fun a s ha ih => by
+    rw [Finset.sum_insert ha]
+    exact (Commute.sum_right s _ _ fun j _ =>
+      PiTensorProduct.singleMap_commute N a j).isNilpotent_add (hnil a) ih
+
+end OptionPeel
+
+section TensorDistrib
+
+variable (R : Type*) [CommSemiring R] {ι : Type*} (M₁ M₂ : ι → Type*)
+  [∀ i, AddCommMonoid (M₁ i)] [∀ i, Module R (M₁ i)]
+  [∀ i, AddCommMonoid (M₂ i)] [∀ i, Module R (M₂ i)]
+
+/-- Canonical map `(⨂_i M₁ i) ⊗ (⨂_i M₂ i) →ₗ[R] ⨂_i (M₁ i ⊗ M₂ i)`. -/
+noncomputable def tensorDistribSymm :
+    (⨂[R] i : ι, M₁ i) ⊗[R] (⨂[R] i : ι, M₂ i) →ₗ[R] (⨂[R] i : ι, M₁ i ⊗[R] M₂ i) := by
+  have hR [DecidableEq ι] (x : ∀ i, M₁ i) (y : ∀ i, M₂ i) (i : ι) (z : M₂ i) :
+      (fun j => x j ⊗ₜ[R] Function.update y i z j) =
+        Function.update (fun j => x j ⊗ₜ[R] y j) i (x i ⊗ₜ[R] z) :=
+    funext fun j => by
+      by_cases hj : j = i
+      · subst hj
+        simp
+      · simp [hj]
+  have hL [DecidableEq ι] (x : ∀ i, M₁ i) (y : ∀ i, M₂ i) (i : ι) (z : M₁ i) :
+      (fun j => Function.update x i z j ⊗ₜ[R] y j) =
+        Function.update (fun j => x j ⊗ₜ[R] y j) i (z ⊗ₜ[R] y i) :=
+    funext fun j => by
+      by_cases hj : j = i
+      · subst hj
+        simp
+      · simp [hj]
+  exact TensorProduct.lift <| PiTensorProduct.lift
+    { toFun := fun x => PiTensorProduct.lift
+        { toFun := fun y => PiTensorProduct.tprod R fun i => x i ⊗ₜ[R] y i
+          map_update_add' := fun y i a b => by
+            simp only [hR, TensorProduct.tmul_add, MultilinearMap.map_update_add]
+          map_update_smul' := fun y i r a => by
+            simp only [hR, TensorProduct.tmul_smul, MultilinearMap.map_update_smul] }
+      map_update_add' := fun x i a b => PiTensorProduct.ext <| MultilinearMap.ext fun y => by
+        simp only [LinearMap.compMultilinearMap_apply, LinearMap.add_apply,
+          PiTensorProduct.lift.tprod, MultilinearMap.coe_mk, hL, TensorProduct.add_tmul,
+          MultilinearMap.map_update_add]
+      map_update_smul' := fun x i r a => PiTensorProduct.ext <| MultilinearMap.ext fun y => by
+        simp only [LinearMap.compMultilinearMap_apply, LinearMap.smul_apply,
+          PiTensorProduct.lift.tprod, MultilinearMap.coe_mk, hL, ← TensorProduct.smul_tmul',
+          MultilinearMap.map_update_smul] }
+
+@[simp]
+theorem tensorDistribSymm_tmul_tprod (x : ∀ i, M₁ i) (y : ∀ i, M₂ i) :
+    tensorDistribSymm R M₁ M₂ (PiTensorProduct.tprod R x ⊗ₜ[R] PiTensorProduct.tprod R y) =
+      PiTensorProduct.tprod R fun i => x i ⊗ₜ[R] y i := by
+  simp [tensorDistribSymm]
+
+theorem tensorDistribSymm_bijective [Finite ι] :
+    Function.Bijective (tensorDistribSymm R M₁ M₂) := by
+  have : Fintype ι := Fintype.ofFinite ι
+  revert M₁ M₂
+  refine Fintype.induction_empty_option ?_ ?_ ?_ ι
+  · intro α β _ e ih M₁ M₂ _ _ _ _
+    have hcomp : tensorDistribSymm R M₁ M₂ =
+        (PiTensorProduct.reindex R (fun i => M₁ i ⊗[R] M₂ i) e.symm).symm.toLinearMap ∘ₗ
+          tensorDistribSymm R (fun a => M₁ (e a)) (fun a => M₂ (e a)) ∘ₗ
+          (TensorProduct.congr (PiTensorProduct.reindex R M₁ e.symm)
+            (PiTensorProduct.reindex R M₂ e.symm)).toLinearMap :=
+      TensorProduct.ext <| PiTensorProduct.ext <| MultilinearMap.ext fun x =>
+        PiTensorProduct.ext <| MultilinearMap.ext fun y => by
+          change tensorDistribSymm R M₁ M₂
+              (PiTensorProduct.tprod R x ⊗ₜ[R] PiTensorProduct.tprod R y) =
+            (PiTensorProduct.reindex R (fun i => M₁ i ⊗[R] M₂ i) e.symm).symm
+              (tensorDistribSymm R (fun a => M₁ (e a)) (fun a => M₂ (e a))
+                (PiTensorProduct.reindex R M₁ e.symm (PiTensorProduct.tprod R x) ⊗ₜ[R]
+                  PiTensorProduct.reindex R M₂ e.symm (PiTensorProduct.tprod R y)))
+          apply (PiTensorProduct.reindex R (fun i => M₁ i ⊗[R] M₂ i) e.symm).injective
+          simp
+    rw [hcomp]
+    exact (PiTensorProduct.reindex R (fun i => M₁ i ⊗[R] M₂ i) e.symm).symm.bijective.comp
+      ((ih _ _).comp (TensorProduct.congr (PiTensorProduct.reindex R M₁ e.symm)
+        (PiTensorProduct.reindex R M₂ e.symm)).bijective)
+  · intro M₁ M₂ _ _ _ _
+    have heq : tensorDistribSymm R M₁ M₂ =
+        (PiTensorProduct.isEmptyEquiv PEmpty).symm.toLinearMap ∘ₗ
+          (TensorProduct.lid R R).toLinearMap ∘ₗ
+          (TensorProduct.congr (PiTensorProduct.isEmptyEquiv PEmpty)
+            (PiTensorProduct.isEmptyEquiv PEmpty)).toLinearMap :=
+      TensorProduct.ext <| PiTensorProduct.ext <| MultilinearMap.ext fun x =>
+        PiTensorProduct.ext <| MultilinearMap.ext fun y => by
+          change tensorDistribSymm R M₁ M₂
+              (PiTensorProduct.tprod R x ⊗ₜ[R] PiTensorProduct.tprod R y) = _
+          apply (PiTensorProduct.isEmptyEquiv PEmpty).injective
+          simp
+    rw [heq]
+    exact (PiTensorProduct.isEmptyEquiv PEmpty).symm.bijective.comp
+      ((TensorProduct.lid R R).bijective.comp (TensorProduct.congr _ _).bijective)
+  · intro α _ ih M₁ M₂ _ _ _ _
+    let e₁₂ := optionEquiv R (fun i : Option α => M₁ i ⊗[R] M₂ i)
+    let e₁ := optionEquiv R M₁
+    let e₂ := optionEquiv R M₂
+    have heq : tensorDistribSymm R M₁ M₂ =
+        e₁₂.symm.toLinearMap ∘ₗ
+          TensorProduct.map (tensorDistribSymm R (fun i => M₁ (some i)) (fun i => M₂ (some i)))
+            LinearMap.id ∘ₗ
+          (TensorProduct.tensorTensorTensorComm R _ _ _ _).toLinearMap ∘ₗ
+          (TensorProduct.congr e₁ e₂).toLinearMap :=
+      TensorProduct.ext <| PiTensorProduct.ext <| MultilinearMap.ext fun x =>
+        PiTensorProduct.ext <| MultilinearMap.ext fun y => by
+          change tensorDistribSymm R M₁ M₂
+              (PiTensorProduct.tprod R x ⊗ₜ[R] PiTensorProduct.tprod R y) = _
+          apply e₁₂.injective
+          simp [e₁, e₂, e₁₂]
+    rw [heq]
+    have hmap := (TensorProduct.congr (LinearEquiv.ofBijective _
+      (ih (fun i => M₁ (some i)) (fun i => M₂ (some i))))
+      (LinearEquiv.refl R (M₁ none ⊗[R] M₂ none))).bijective
+    exact e₁₂.symm.bijective.comp (hmap.comp
+      ((TensorProduct.tensorTensorTensorComm R _ _ _ _).bijective.comp
+        (TensorProduct.congr e₁ e₂).bijective))
+
+/-- Finite tensor-product distributivity `⨂_i (M₁ i ⊗ M₂ i) ≃ₗ[R] (⨂_i M₁ i) ⊗ (⨂_i M₂ i)`. -/
+noncomputable def tensorDistrib [Finite ι] :
+    (⨂[R] i : ι, M₁ i ⊗[R] M₂ i) ≃ₗ[R] (⨂[R] i : ι, M₁ i) ⊗[R] (⨂[R] i : ι, M₂ i) :=
+  (LinearEquiv.ofBijective (tensorDistribSymm R M₁ M₂) (tensorDistribSymm_bijective R M₁ M₂)).symm
+
+variable {M₁ M₂}
+
+@[simp]
+theorem tensorDistrib_symm_tmul_tprod [Finite ι] (x : ∀ i, M₁ i) (y : ∀ i, M₂ i) :
+    (tensorDistrib R M₁ M₂).symm (PiTensorProduct.tprod R x ⊗ₜ[R] PiTensorProduct.tprod R y) =
+      PiTensorProduct.tprod R fun i => x i ⊗ₜ[R] y i :=
+  tensorDistribSymm_tmul_tprod R M₁ M₂ x y
+
+@[simp]
+theorem tensorDistrib_tprod [Finite ι] (x : ∀ i, M₁ i) (y : ∀ i, M₂ i) :
+    tensorDistrib R M₁ M₂ (PiTensorProduct.tprod R fun i => x i ⊗ₜ[R] y i) =
+      PiTensorProduct.tprod R x ⊗ₜ[R] PiTensorProduct.tprod R y := by
+  rw [← tensorDistrib_symm_tmul_tprod R x y, LinearEquiv.apply_symm_apply]
+
+theorem tensorDistrib_ext [Finite ι] {P : Type*} [AddCommMonoid P] [Module R P]
+    {f g : (⨂[R] i : ι, M₁ i ⊗[R] M₂ i) →ₗ[R] P}
+    (h : ∀ (x : ∀ i, M₁ i) (y : ∀ i, M₂ i),
+      f (PiTensorProduct.tprod R fun i => x i ⊗ₜ[R] y i) =
+        g (PiTensorProduct.tprod R fun i => x i ⊗ₜ[R] y i)) : f = g := by
+  suffices f ∘ₗ (tensorDistrib R M₁ M₂).symm.toLinearMap =
+      g ∘ₗ (tensorDistrib R M₁ M₂).symm.toLinearMap by
+    refine LinearMap.ext fun z => ?_
+    simpa using LinearMap.congr_fun this (tensorDistrib R M₁ M₂ z)
+  refine TensorProduct.ext <| PiTensorProduct.ext <| MultilinearMap.ext fun x =>
+    PiTensorProduct.ext <| MultilinearMap.ext fun y => ?_
+  change f ((tensorDistrib R M₁ M₂).symm
+      (PiTensorProduct.tprod R x ⊗ₜ[R] PiTensorProduct.tprod R y)) =
+    g ((tensorDistrib R M₁ M₂).symm
+      (PiTensorProduct.tprod R x ⊗ₜ[R] PiTensorProduct.tprod R y))
+  simpa using h x y
+
+theorem tensorDistrib_map [Finite ι] {N₁ N₂ : ι → Type*}
+    [∀ i, AddCommMonoid (N₁ i)] [∀ i, Module R (N₁ i)]
+    [∀ i, AddCommMonoid (N₂ i)] [∀ i, Module R (N₂ i)]
+    (f : ∀ i, M₁ i →ₗ[R] N₁ i) (g : ∀ i, M₂ i →ₗ[R] N₂ i) :
+    (tensorDistrib R N₁ N₂).toLinearMap ∘ₗ
+        PiTensorProduct.map (fun i => TensorProduct.map (f i) (g i)) =
+      TensorProduct.map (PiTensorProduct.map f) (PiTensorProduct.map g) ∘ₗ
+        (tensorDistrib R M₁ M₂).toLinearMap :=
+  tensorDistrib_ext R fun x y => by simp
+
+/-- Permutation-representation isomorphism `(V ⊗ W)^{⊗ ι} ≃ V^{⊗ ι} ⊗ W^{⊗ ι}`. -/
+noncomputable def reindexRepresentationTensorDistrib [Finite ι] (V W : Type*)
+    [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W] :
+    (PiTensorProduct.reindexRepresentation R (V ⊗[R] W) ι).Equiv
+      ((PiTensorProduct.reindexRepresentation R V ι).tprod
+        (PiTensorProduct.reindexRepresentation R W ι)) :=
+  { toLinearEquiv := tensorDistrib R (fun _ : ι => V) (fun _ : ι => W)
+    isIntertwining' := fun σ => tensorDistrib_ext R fun x y => by
+      simp [PiTensorProduct.reindexRepresentation_apply, Representation.tprod_apply] }
+
+end TensorDistrib
+
+/-- Equivalence `Option { i : ι // i ≠ i₀ } ≃ ι` peeling a single index `i₀` off `ι`. -/
+def optionSubtypeEquiv {ι : Type*} [DecidableEq ι] (i₀ : ι) : Option { i : ι // i ≠ i₀ } ≃ ι where
+  toFun := Option.elim' i₀ Subtype.val
+  invFun i := if h : i = i₀ then none else some ⟨i, h⟩
+  left_inv o := by
+    cases o with
+    | none => simp
+    | some j => simp [j.2]
+  right_inv i := by by_cases h : i = i₀ <;> simp [h]
+
+/-- Finite-product tensor closure of `IsFreeNilpotent _ n` for arbitrary `1 ≤ n` with vanishing
+middle binomials over `[Field K]`, requiring `[Module.Finite K]` only on the free factor `i₀`. -/
+theorem _root_.Module.End.IsFreeNilpotent.piTensorProduct_one_add_sub_one
+    {K ι : Type*} [Field K] {n : ℕ} (hn : 1 ≤ n)
+    (hchoose : ∀ k, 0 < k → k < n → (n.choose k : K) = 0)
+    {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)]
+    {D : ∀ i, Module.End K (V i)} (hD : ∀ i, D i ^ n = 0)
+    (i₀ : ι) [Module.Finite K (V i₀)] (hfree : Module.End.IsFreeNilpotent (D i₀) n) :
+    Module.End.IsFreeNilpotent (PiTensorProduct.map (fun i => 1 + D i) - 1) n := by
+  classical
+  let eOpt := optionSubtypeEquiv i₀
+  let e := (PiTensorProduct.reindex K V eOpt.symm).trans
+    (PiTensorProduct.optionEquiv K fun o => V (eOpt o))
+  let A : Module.End K (⨂[K] j : { i : ι // i ≠ i₀ }, V (eOpt (some j))) :=
+    PiTensorProduct.map (fun j : { i : ι // i ≠ i₀ } => 1 + D (eOpt (some j))) - 1
+  have hconj : e.toLinearMap ∘ₗ (PiTensorProduct.map (fun i => 1 + D i) - 1) =
+      Module.End.groupTensor A (D (eOpt none)) ∘ₗ e.toLinearMap := by
+    rw [LinearMap.comp_sub,
+      show Module.End.groupTensor A (D (eOpt none)) =
+        TensorProduct.map (1 + A) (1 + D (eOpt none)) - 1 from
+        eq_sub_of_add_eq' (Module.End.one_add_groupTensor A (D (eOpt none))),
+      show 1 + A = PiTensorProduct.map (fun j : { i : ι // i ≠ i₀ } => 1 + D (eOpt (some j))) from
+        add_sub_cancel 1 _, LinearMap.sub_comp]
+    refine congrArg₂ (· - ·) (PiTensorProduct.ext <| MultilinearMap.ext fun x => ?_) rfl
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, e, LinearEquiv.trans_apply, PiTensorProduct.map_tprod,
+      PiTensorProduct.reindex_tprod, PiTensorProduct.optionEquiv_tprod, TensorProduct.map_tmul]
+    rfl
+  have hpow_map : ∀ m,
+      (PiTensorProduct.map (fun j : { i : ι // i ≠ i₀ } => 1 + D (eOpt (some j)))) ^ m =
+      PiTensorProduct.map fun j : { i : ι // i ≠ i₀ } => (1 + D (eOpt (some j))) ^ m := fun m => by
+    induction m with
+    | zero =>
+      exact PiTensorProduct.ext <| MultilinearMap.ext fun x => by
+        simp [Module.End.one_eq_id]
+    | succ m ih =>
+      rw [pow_succ, ih]
+      exact PiTensorProduct.ext <| MultilinearMap.ext fun x => by
+        simp [Module.End.mul_apply, pow_succ]
+  have hAn : A ^ n = 0 := by
+    rw [sub_one_pow_eq_pow_sub_one_of_choose_eq_zero _ hn
+        (fun k h1 h2 => by
+          rw [← map_natCast (algebraMap K (Module.End K _)), hchoose k h1 h2, map_zero]),
+      hpow_map]
+    refine sub_eq_zero.mpr (PiTensorProduct.ext <| MultilinearMap.ext fun x => ?_)
+    simp only [LinearMap.compMultilinearMap_apply, PiTensorProduct.map_tprod,
+      Module.End.one_apply]
+    refine congrArg (PiTensorProduct.tprod K) (funext fun j => ?_)
+    have h1 : (1 + D (eOpt (some j))) ^ n = 1 := by
+      rw [← sub_eq_zero, Module.End.one_add_pow_sub_one_of_choose_eq_zero hn hchoose _,
+        hD (eOpt (some j))]
+    simp [h1]
+  have : Module.Finite K (V (eOpt none)) := ‹Module.Finite K (V i₀)›
+  have hfree' : Module.End.IsFreeNilpotent (D (eOpt none)) n := hfree
+  exact (Module.End.isFreeNilpotent_iff_of_equiv e hconj).mpr
+    (hfree'.groupTensor_right hn hchoose hAn)
+
+end PiTensorProduct

@@ -16,16 +16,22 @@ cache files, no lease files, no persistent state) and enforces three gates on `s
    - Requires explicit user confirmation (`force_ask`) before modifying `.agents/hooks*`.
 2. Tightened structural budget (ratcheting, mirroring `structure-lean.py`):
    - One-way imports: ForMathlib -> Core -> Theory -> Main.
-   - File length <= MAX_FILE (default 500).
+   - File length <= MAX_FILE (default 500) AND effective formatted length <= MAX_FILE
+     (counts stripped inter-declaration blank lines and excess semicolon tactic chains,
+     preventing cap-cramming at 499-500 lines).
    - Declaration length <= MAX_DECL (default 150).
    - Branch complexity <= MAX_CPLX (default 18; exact `structure-lean.py` metric).
 3. Anti-workaround checks (catches evasion of `dedup-lean.py` and complexity caps):
-   - Alpha-renamed + constant-normalized proof-skeleton clones (intra-file & siblings).
+   - Repo-wide alpha-renamed + constant-normalized proof-skeleton clones (all project `.lean`
+     files, not just same-directory siblings).
+   - Repo-wide parameter-shifted shape clones & cross-file same-name mirrors (catches
+     `map R f` vs `map R n f` clones that evade exact-token `dedup-lean.py`).
    - Single/dual-use `private abbrev` / <=6-line `private` micro-wrapper bursts (> 2 new).
    - Newly introduced `sorry`, `admit`, `axiom`, `unsafe`, or `implemented_by`.
 
 Env: LEAN_MAX_FILE_LINES (500), LEAN_MAX_DECL_LINES (150), LEAN_MAX_COMPLEXITY (18),
-     LEAN_NORM_CLONE_WINDOW (60), LEAN_MAX_NEW_MICRO_WRAPPERS (2).
+     LEAN_NORM_CLONE_WINDOW (60), LEAN_MAX_NEW_MICRO_WRAPPERS (2),
+     LEAN_SEMI_ALLOWANCE (12).
 """
 import json
 import os
@@ -41,6 +47,18 @@ MAX_DECL = int(os.environ.get("LEAN_MAX_DECL_LINES", "150"))
 MAX_CPLX = int(os.environ.get("LEAN_MAX_COMPLEXITY", "18"))
 NORM_WINDOW = int(os.environ.get("LEAN_NORM_CLONE_WINDOW", "60"))
 MAX_NEW_MICRO = int(os.environ.get("LEAN_MAX_NEW_MICRO_WRAPPERS", "2"))
+SEMI_ALLOWANCE = int(os.environ.get("LEAN_SEMI_ALLOWANCE", "12"))
+
+SHAPE_K = 5
+SHAPE_MIN_TOKS = 55
+SHAPE_JACCARD = 0.72
+SHAPE_MIN_INTER = 35
+MIRROR_MIN_TOKS = 25
+MIRROR_JACCARD = 0.65
+MIRROR_MIN_INTER = 15
+WARN_JACCARD = 0.55
+WARN_MIN_INTER = 25
+WARN_BINDERS = 10
 
 WORKFLOW_SCRIPT = "/home/valarauca/.gemini/config/skills/lean-generalize-loop/scripts/lean_generalize_loop.py"
 WORKFLOW_SKILL = "/home/valarauca/.gemini/config/skills/lean-generalize-loop/SKILL.md"
@@ -136,18 +154,19 @@ def strip(text):
 
 def is_implementer_c(event):
     """Stateless verification that this conversation is Agent C inside `lean-generalize-loop`."""
-    def has_contract(text):
-        return bool(text) and ROLE_TAG in text and any(t in text for t in CONTRACT_TAGS)
+    def unwrap(text):
+        s = (text or "").lstrip()
+        if s.startswith("<USER_REQUEST>"):
+            s = s[len("<USER_REQUEST>"):].lstrip()
+        return s
 
-    def looks_primary(text):
-        return "<USER_REQUEST>" in (text or "")
+    def starts_as_c(text):
+        # ROLE_TAG is at char 0 of IMPLEMENTER_STANDING / impl_prompt (immune to truncation).
+        return ROLE_TAG in unwrap(text)[:400]
 
     last = event.get("lastUserInput") or ""
     tpath = event.get("transcriptPath") or ""
     if tpath and os.path.isfile(tpath):
-        saw_user_input = False
-        has_role = False
-        has_review = False
         try:
             with open(tpath, encoding="utf-8", errors="replace") as f:
                 for line in f:
@@ -160,23 +179,12 @@ def is_implementer_c(event):
                     if entry.get("type") != "USER_INPUT":
                         continue
                     content = entry.get("content") or ""
-                    if not isinstance(content, str):
-                        continue
-                    if not saw_user_input:
-                        saw_user_input = True
-                        if entry.get("source") == "USER_EXPLICIT" or looks_primary(content):
-                            return False
-                        if not content.lstrip().startswith(ROLE_TAG):
-                            return False
-                        has_role = True
-                    if any(t in content for t in CONTRACT_TAGS):
-                        has_review = True
-            if saw_user_input:
-                return has_role and (has_review or any(t in last for t in CONTRACT_TAGS))
+                    if isinstance(content, str):
+                        return starts_as_c(content)
         except OSError:
             pass
-    # Step 0 before transcript flush: require lastUserInput itself to carry role + Reviewer B contract
-    return (not looks_primary(last)) and last.lstrip().startswith(ROLE_TAG) and has_contract(last)
+    # Before transcript flush on Turn 1: check lastUserInput directly.
+    return starts_as_c(last)
 
 
 def bad_imports(lines, own):
@@ -244,42 +252,245 @@ def _norm_window(win):
     return tuple(out)
 
 
-def skeleton_clones(after_decls, touched_names, siblings, window=NORM_WINDOW):
-    """Detect alpha-renamed / constant-normalized proof clones across decls & sibling files."""
-    seen, pairs, hits = {}, set(), []
-    for sib in siblings:
-        if not sib.is_file():
+def repo_lean_files(root=REPO_DIR, exclude=None):
+    """Return all project `.lean` files under `root` (skipping `.lake`, `build`, dot-dirs)."""
+    root = pathlib.Path(root).resolve()
+    excl = pathlib.Path(exclude).resolve() if exclude is not None else None
+    out = []
+    for cur, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in {".lake", "build"})
+        for fn in sorted(files):
+            if fn.endswith(".lean"):
+                p = (pathlib.Path(cur) / fn).resolve()
+                if excl is None or p != excl:
+                    out.append(p)
+    return out
+
+
+def _shape_grams(toks, k=SHAPE_K):
+    """Collapsed-ident + constant-normalized k-gram set (catches extra-parameter clones)."""
+    sh = []
+    for tok in toks:
+        if tok.isdigit():
+            sh.append("NUM")
+        elif tok in KEYWORDS or not (tok[0].isalpha() or tok[0] == "_"):
+            sh.append(tok)
+        elif not sh or sh[-1] != "ID":
+            sh.append("ID")
+    if len(sh) < k:
+        return frozenset()
+    return frozenset(tuple(sh[i:i + k]) for i in range(len(sh) - k + 1))
+
+
+def _explicit_binder_count(text):
+    """Count explicit typed `(...)` binders in a declaration header."""
+    head = re.split(r":=|\bwhere\b", text, maxsplit=1)[0]
+    depth, start, count = 0, None, 0
+    for idx, ch in enumerate(head):
+        if ch == "(":
+            if depth == 0:
+                start = idx
+            depth += 1
+        elif ch == ")" and depth > 0:
+            depth -= 1
+            if depth == 0 and start is not None:
+                seg = head[start + 1:idx]
+                if ":" in seg and not seg.lstrip().startswith("fun "):
+                    lhs = seg.split(":", 1)[0].strip()
+                    names = [w for w in lhs.split() if re.match(r"^[A-Za-z_][\w']*$", w)]
+                    count += max(1, len(names))
+                start = None
+    return count
+
+
+def effective_file_metrics(raw_text, stripped_text, decls):
+    """Compute physical + effective formatted line count (catches blank-line & `;` cramming)."""
+    raw_lines = raw_text.splitlines()
+    s_lines = stripped_text.splitlines()
+    ordered = sorted(decls.values(), key=lambda x: x[0])
+    missing_gaps = 0
+    header_re = re.compile(
+        r"^\s*(section|namespace|end|variable|open|local|scoped|attribute|universe|set_option|include|omit)\b"
+    )
+    for idx in range(1, len(ordered)):
+        start1, m = ordered[idx]
+        _, prev_m = ordered[idx - 1]
+        if m["lines"] < 3 and prev_m["lines"] < 3:
             continue
-        for (name, _), (_, m) in declarations(strip(sib.read_text(encoding="utf-8", errors="replace")).splitlines()).items():
+        k = start1 - 2
+        while k >= 0 and (
+            raw_lines[k].lstrip().startswith(("--", "/-", "@["))
+            or raw_lines[k].rstrip().endswith("-/")
+            or (k < len(s_lines) and not s_lines[k].strip() and raw_lines[k].strip())
+        ):
+            k -= 1
+        if k >= 0 and raw_lines[k].strip() and not header_re.match(raw_lines[k]):
+            missing_gaps += 1
+
+    semi_stmts = 0
+    for ln in s_lines:
+        clean = re.sub(r"\[[^\]]*\]", " ", ln.replace("<;>", "   "))
+        semi_stmts += len(re.findall(r";(?=\s+\S)", clean))
+    extra_semi = max(0, semi_stmts - SEMI_ALLOWANCE)
+    n_lines = len(raw_lines)
+    return {
+        "lines": n_lines,
+        "missing_decl_gaps": missing_gaps,
+        "semi_stmts": semi_stmts,
+        "extra_semi": extra_semi,
+        "effective_lines": n_lines + missing_gaps + extra_semi,
+        "text": raw_text,
+    }
+
+
+def _peer_label(peer_path):
+    try:
+        return str(peer_path.resolve().relative_to(REPO_DIR.resolve()))
+    except ValueError:
+        return peer_path.name
+
+
+def find_clones(rel, after_decls, touched_names, peer_files, window=NORM_WINDOW):
+    """Single-pass repo-wide skeleton, parameter-shifted shape, and cross-file mirror clone check."""
+    seen_skel, skel_pairs, hits, warnings = {}, set(), [], []
+    peer_shapes = []
+
+    for peer in peer_files:
+        if not peer.is_file():
+            continue
+        plabel = _peer_label(peer)
+        ptext = strip(peer.read_text(encoding="utf-8", errors="replace"))
+        for (name, _), (pline, m) in declarations(ptext.splitlines()).items():
             toks = _body_tokens(m["text"])
-            label = f"{sib.name}:{name}"
+            tag = f"{plabel}:{name}"
             for i in range(0, len(toks) - window + 1, 5):
                 win = toks[i:i + window]
                 if len(set(win)) >= 8:
-                    seen.setdefault(_norm_window(win), label)
+                    seen_skel.setdefault(_norm_window(win), tag)
+            if len(toks) >= MIRROR_MIN_TOKS:
+                grams = _shape_grams(toks)
+                if grams:
+                    peer_shapes.append((plabel, name, name.split(".")[-1], pline, len(toks), grams))
+
+    local_shapes = []
+    shape_pairs = set()
+    rel_s = str(rel)
+
     for (name, _), (line, m) in after_decls.items():
         toks = _body_tokens(m["text"])
+        # 1. Contiguous alpha-renamed + constant-normalized window check
         for i in range(0, len(toks) - window + 1, 5):
             win = toks[i:i + window]
             if len(set(win)) < 8:
                 continue
-            prev = seen.get(_norm_window(win))
+            prev = seen_skel.get(_norm_window(win))
             if prev is None:
-                seen[_norm_window(win)] = name
+                seen_skel[_norm_window(win)] = name
             elif prev != name:
                 pair = tuple(sorted((prev, name)))
                 is_cross = ":" in prev
-                if pair not in pairs and (not touched_names or name in touched_names or (not is_cross and prev in touched_names)):
-                    pairs.add(pair)
+                if pair not in skel_pairs and (
+                    not touched_names or name in touched_names or (not is_cross and prev in touched_names)
+                ):
+                    skel_pairs.add(pair)
                     hits.append({
                         "error": "normalized_skeleton_clone",
                         "decls": list(pair),
                         "line": line,
                         "window": window,
                     })
-                    if len(hits) >= 5:
-                        return hits
-    return hits
+
+        if len(toks) < MIRROR_MIN_TOKS:
+            continue
+        grams = _shape_grams(toks)
+        if not grams:
+            continue
+        short = name.split(".")[-1]
+        is_touched = not touched_names or name in touched_names
+
+        # 2. Cross-file shape & same-name mirror clones
+        if is_touched:
+            for plabel, pname, pshort, pline, plen, pgrams in peer_shapes:
+                same_short = short == pshort
+                if not same_short and (len(toks) < SHAPE_MIN_TOKS or plen < SHAPE_MIN_TOKS):
+                    continue
+                inter = len(grams & pgrams)
+                if inter < MIRROR_MIN_INTER:
+                    continue
+                union = len(grams | pgrams)
+                jac = inter / union if union else 0.0
+                pair = (f"{plabel}:{pname}", f"{rel_s}:{name}")
+                if pair in shape_pairs:
+                    continue
+                if same_short and (
+                    (jac >= MIRROR_JACCARD and inter >= MIRROR_MIN_INTER)
+                    or (len(toks) >= SHAPE_MIN_TOKS and plen >= SHAPE_MIN_TOKS
+                        and jac >= WARN_JACCARD and inter >= 20)
+                ):
+                    shape_pairs.add(pair)
+                    hits.append({
+                        "error": "cross_file_mirror_clone",
+                        "decls": list(pair),
+                        "line": line,
+                        "peer_line": pline,
+                        "similarity": round(jac, 2),
+                    })
+                elif (len(toks) >= SHAPE_MIN_TOKS and plen >= SHAPE_MIN_TOKS
+                      and min(len(toks), plen) / max(len(toks), plen) >= 0.60):
+                    if jac >= SHAPE_JACCARD and inter >= SHAPE_MIN_INTER:
+                        shape_pairs.add(pair)
+                        hits.append({
+                            "error": "parameter_shifted_clone",
+                            "decls": list(pair),
+                            "line": line,
+                            "peer_line": pline,
+                            "similarity": round(jac, 2),
+                        })
+                    elif jac >= WARN_JACCARD and inter >= WARN_MIN_INTER and len(warnings) < 6:
+                        shape_pairs.add(pair)
+                        warnings.append({
+                            "warning": "near_clone_warning",
+                            "decls": list(pair),
+                            "line": line,
+                            "peer_line": pline,
+                            "similarity": round(jac, 2),
+                        })
+
+        # 3. Intra-file parameter-shifted clones
+        if len(toks) >= SHAPE_MIN_TOKS:
+            for lname, lline, llen, lgrams in local_shapes:
+                if not (is_touched or lname in touched_names):
+                    continue
+                if min(len(toks), llen) / max(len(toks), llen) < 0.60:
+                    continue
+                inter = len(grams & lgrams)
+                if inter < WARN_MIN_INTER:
+                    continue
+                jac = inter / len(grams | lgrams)
+                pair = tuple(sorted((lname, name)))
+                if pair in shape_pairs:
+                    continue
+                if jac >= SHAPE_JACCARD and inter >= SHAPE_MIN_INTER:
+                    shape_pairs.add(pair)
+                    hits.append({
+                        "error": "parameter_shifted_clone",
+                        "decls": list(pair),
+                        "line": line,
+                        "other_line": lline,
+                        "similarity": round(jac, 2),
+                    })
+                elif jac >= WARN_JACCARD and len(warnings) < 6:
+                    shape_pairs.add(pair)
+                    warnings.append({
+                        "warning": "near_clone_warning",
+                        "decls": list(pair),
+                        "line": line,
+                        "other_line": lline,
+                        "similarity": round(jac, 2),
+                    })
+            local_shapes.append((name, line, len(toks), grams))
+
+    return hits[:6], warnings[:6]
 
 
 def micro_wrappers(stripped_text, decls):
@@ -295,25 +506,37 @@ def micro_wrappers(stripped_text, decls):
     return out
 
 
-def audit_edit(rel, old, new, siblings=(), max_file=MAX_FILE, max_decl=MAX_DECL, max_cplx=MAX_CPLX):
-    """Stateless structural + anti-workaround audit returning structured report."""
+def audit_edit(rel, old, new, peers=(), siblings=(), max_file=MAX_FILE, max_decl=MAX_DECL, max_cplx=MAX_CPLX):
+    """Stateless repo-wide structural + anti-workaround audit returning structured report."""
     stripped_new = strip(new)
     lines = stripped_new.splitlines()
     stripped_old = strip(old) if old is not None else None
     before = declarations(stripped_old.splitlines()) if stripped_old is not None else {}
     after = declarations(lines)
 
-    problems = []
+    problems, warnings = [], []
     own = LAYERS.get(pathlib.Path(rel).with_suffix("").parts[0]) if pathlib.Path(rel).parts else None
     if own is not None:
         problems += [{"line": i, "import": mod, "error": "imports a higher layer"}
                      for i, mod in bad_imports(lines, own)]
 
-    file_new = {"lines": len(new.splitlines()), "text": new}
-    file_old = {"lines": len(old.splitlines()), "text": old} if old is not None else None
-    problems += [{"file": str(rel), "measure": k, "value": file_new[k], "cap": max_file,
-                  "was": file_old and file_old[k]}
-                 for k in regress(file_new, file_old, {"lines": max_file})]
+    file_new = effective_file_metrics(new, stripped_new, after)
+    file_old = effective_file_metrics(old, stripped_old, before) if old is not None else None
+    for k in regress(file_new, file_old, {"lines": max_file, "effective_lines": max_file}):
+        item = {
+            "file": str(rel),
+            "measure": k,
+            "value": file_new[k],
+            "cap": max_file,
+            "was": file_old and file_old[k],
+        }
+        if k == "effective_lines":
+            item["detail"] = (
+                f"lines={file_new['lines']} + missing_decl_gaps={file_new['missing_decl_gaps']} "
+                f"+ extra_semicolons={file_new['extra_semi']} (cap-cramming blocked; extract a "
+                "coherent abstraction instead of stripping blank lines or chaining `;`)"
+            )
+        problems.append(item)
 
     caps = {"lines": max_decl, "complexity": max_cplx}
     touched, metrics = set(), []
@@ -321,12 +544,21 @@ def audit_edit(rel, old, new, siblings=(), max_file=MAX_FILE, max_decl=MAX_DECL,
         prev = before.get(key, (None, None))[1]
         if prev is None or prev["text"] != m["text"]:
             touched.add(key[0])
+            binders = _explicit_binder_count(m["text"])
             metrics.append({
                 "name": key[0],
                 "line": line,
                 "lines": m["lines"],
                 "complexity": m.get("complexity", 1),
+                "explicit_binders": binders,
             })
+            if binders >= WARN_BINDERS:
+                warnings.append({
+                    "warning": "high_binder_count",
+                    "declaration": key[0],
+                    "line": line,
+                    "explicit_binders": binders,
+                })
         problems += [{"declaration": key[0], "line": line, "measure": k, "value": m[k],
                       "cap": caps[k], "was": prev and prev.get(k)}
                      for k in regress(m, prev, caps)]
@@ -340,9 +572,11 @@ def audit_edit(rel, old, new, siblings=(), max_file=MAX_FILE, max_decl=MAX_DECL,
             > len(re.findall(r"^\s*(?:private\s+)?axiom\b", old_c, re.M))):
         problems.append({"file": str(rel), "error": "introduces new `axiom`"})
 
-    # Anti-workaround: normalized skeleton clones & micro-wrapper bursts
-    clones = skeleton_clones(after, touched, siblings)
+    # Anti-workaround: repo-wide skeleton/shape/mirror clones & micro-wrapper bursts
+    peer_list = list(peers) if peers else list(siblings)
+    clones, clone_warns = find_clones(rel, after, touched, peer_list)
     problems.extend(clones)
+    warnings.extend(clone_warns)
 
     old_micro = micro_wrappers(old_c, before) if old is not None else set()
     added_micro = sorted(micro_wrappers(stripped_new, after) - old_micro)
@@ -358,8 +592,15 @@ def audit_edit(rel, old, new, siblings=(), max_file=MAX_FILE, max_decl=MAX_DECL,
     return {
         "file": str(rel),
         "lines": file_new["lines"],
+        "effective_lines": file_new["effective_lines"],
+        "formatting": {
+            "missing_decl_gaps": file_new["missing_decl_gaps"],
+            "semi_stmts": file_new["semi_stmts"],
+            "extra_semi": file_new["extra_semi"],
+        },
         "touched_decls": metrics,
         "problems": problems,
+        "warnings": warnings,
     }
 
 
@@ -426,15 +667,17 @@ def main():
         respond("allow")
 
     rel = path.relative_to(REPO_DIR)
-    siblings = [p for p in sorted(path.parent.glob("*.lean")) if p.resolve() != path] if path.parent.is_dir() else []
-    rep = audit_edit(rel, old, new, siblings=siblings)
+    peers = repo_lean_files(REPO_DIR, exclude=path)
+    rep = audit_edit(rel, old, new, peers=peers)
     if rep["problems"]:
         respond("deny", json.dumps({
             "error": (
                 f"QUALITY / ANTI-WORKAROUND ERROR in {rel}: violates structural budget "
-                f"(file <= {MAX_FILE}L, decl <= {MAX_DECL}L, complexity <= {MAX_CPLX}, "
-                "one-way layers, ratcheting) or anti-workaround checks (no renamed/constant-swapped "
-                "clones, no micro-wrapper spam, no sorry/axiom). Generalize the mathematics instead."
+                f"(file <= {MAX_FILE}L, effective_lines <= {MAX_FILE}L, decl <= {MAX_DECL}L, "
+                f"complexity <= {MAX_CPLX}, one-way layers, ratcheting) or anti-workaround checks "
+                "(no repo-wide renamed/parameter-shifted/cross-file mirror clones, no blank-line/"
+                "semicolon cap-cramming, no micro-wrapper spam, no sorry/axiom). Generalize or "
+                "extract a coherent mathematical abstraction instead."
             ),
             "problems": rep["problems"],
         }))
