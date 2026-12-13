@@ -22,8 +22,9 @@ This rule is mechanically enforced by stateless PreToolUse scripts (`lean-workfl
 The purpose of the A -> B <-> C loop is to **force genuine mathematical generalization** (see also `spin-jordan/CLAUDE.md`):
 - Collapse special-value lemmas (`p = 1`, `p = 2`, `p >= 3`, `k = 1`/`2`, `c = 2`, `d <= 36`) into ONE general parameterized theorem with its exact characterizing hypothesis.
 - Relax overly narrow typeclasses and concrete coordinate types (`Field` -> `CommRing`, `Fin d -> K` -> abstract `[Module K V]`, fixed algebra -> `LinearExpAlg` / character `ε` / predicate `P`).
-- Lift general lemmas to `ForMathlib/` and canonical bundled objects/APIs to `Core/`, migrate all callers, and **delete** subsumed specialized copies (no `_v2`/`_new`/`_aux2` siblings, no compatibility shims, no isolated proof towers).
-- Never try to game `lean-dedup`, `lean-structure`, or `lean-workflow-gate` with variable renaming, tactic reordering, line-joining, `step1`/`step2`/`step3` one-use chop-ups, micro-file splitting, or `private abbrev`/micro-wrapper spam.
+- Lift genuinely reusable lemmas to `ForMathlib/` and canonical bundled objects/APIs to `Core/`, migrate all callers, and **delete** subsumed specialized copies (no `_v2`/`_new`/`_aux2` siblings, no compatibility shims, no isolated proof towers, and no sinking single-theorem proof steps into lower layers merely to shrink upper layers).
+- **Non-vacuity & non-degeneracy audit:** Reviewer B enforces a 4-point non-vacuity check (hypothesis satisfiability/non-collapse at interior and boundary values, conclusion non-tautology across claimed regimes, proof-body inspection for dead-hypothesis boundary discharges, and docstring-vs-type fidelity) backed by a hard `vacuity_detected` approval gate.
+- Never try to game `lean-dedup`, `lean-structure`, or `lean-workflow-gate` with variable renaming, tactic reordering, line-joining, `step1`/`step2`/`step3` one-use chop-ups, cap-driven linear file splitting, or `private abbrev`/micro-wrapper spam.
 - Report before/after layer-shift line counts (`ForMathlib+Core` vs `Theory+Main`, computed automatically in `lean_generalize_loop.py`'s output).
 
 ## Procedure

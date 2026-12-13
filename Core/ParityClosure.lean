@@ -13,12 +13,15 @@ Establishes the universal parity closure engines in `Core/`:
 1. Ring-level comultiplication retract `Core.GradedExpAlg.comulRetract`, ring-level nilpotency
    `Core.GradedExpAlg.isNilpotent_map_one_add_sub_one`, zero-nilpotent `Core.hasLayerParity_zero`,
    and universal `c = 1` layer parity `Core.GradedExpAlg.hasLayerParity_tensor_one`.
-2. Parameter-free Lucas parity closure `Core.GradedExpAlg.hasParity_of_prime_pow` (arbitrary
-   `F : GradedExpAlg K`, nilpotent `D`, all primes `p` including `p = 2`), with short corollaries
-   `Core.GradedExpAlg.hasParity_of_lt_prime` and `Core.GradedExpAlg.hasParity_of_lt_sq`.
+2. Parameter-free Lucas parity closure `Core.GradedExpAlg.hasParity_of_prime_pow` and low-degree
+   transfer `Core.GradedExpAlg.hasParity_of_lt_prime` (all primes `p`; at `p = 2`, non-vacuous
+   specifically when `δ` is even and `m` is odd, asserting `2`-freeness), plus the odd-prime
+   (`p ≠ 2`) sub-`p^2` corollary `Core.GradedExpAlg.hasParity_of_lt_sq`.
 3. Exterior Poincaré duality for `blockCount` and `HasParity`
-   (`Core.blockCount_exteriorPower_poincareDual`, `Core.hasParity_exteriorPower_poincareDual_iff`)
-   and parameter-free all-degree exterior parity closure `Core.hasParity_exteriorPower_all`.
+   (`Core.blockCount_exteriorPower_poincareDual`, `Core.hasParity_exteriorPower_poincareDual_iff`),
+   parameter-free all-degree exterior parity closure `Core.hasParity_exteriorPower_all` (all primes
+   `p`; at `p = 2`, non-vacuous specifically when `δ` is even — forcing `Even (finrank K V)` — and
+   `m` is odd), and odd-prime (`p ≠ 2`) single-block closure `Core.hasParity_exteriorPower_jordan`.
 -/
 
 open LinearMap Module Module.End
@@ -126,8 +129,9 @@ theorem GradedExpAlg.hasParity_of_choose_not_dvd (F : GradedExpAlg K) {D : Modul
     h₁ h₂).of_retract
     (F.comulRetract ⟨k, Nat.lt_succ_of_le hkn⟩ (Ring.isUnit_natCast_of_not_dvd hch))
 
-/-- Parameter-free Lucas parity closure for any `GradedExpAlg K`, nilpotent `D`, and prime `p`
-(including `p = 2`): parity at all prime powers `p ^ j ≤ m` determines parity at degree `m`. -/
+/-- Parameter-free Lucas parity closure for any `GradedExpAlg K`, nilpotent `D`, and prime `p`:
+parity at all prime powers `p ^ j ≤ m` determines parity at degree `m`. At `p = 2`, this is
+non-vacuous specifically when `δ` is even and `m` is odd (asserting `2`-freeness from deg `1`). -/
 theorem GradedExpAlg.hasParity_of_prime_pow (F : GradedExpAlg K) {D : Module.End K V} {δ : ℕ}
     (hD : IsNilpotent D) : ∀ {m : ℕ},
     (∀ j, p ^ j ≤ m → HasParity p (F.map (p ^ j) (1 + D) - 1) (p ^ j * (δ + 1) + 1)) →
@@ -155,7 +159,8 @@ theorem GradedExpAlg.hasParity_of_prime_pow (F : GradedExpAlg K) {D : Module.End
             (p ^ s + (m - p ^ s)) * (δ + 1) + 3 by ring, Nat.add_sub_of_le hle]
         omega
 
-/-- Low-degree (`a < p`) automatic parity transfer for any nilpotent endomorphism `D`. -/
+/-- Low-degree (`a < p`) automatic parity transfer for any nilpotent endomorphism `D` and prime `p`
+(at `p = 2`, `a < 2` restricts to `a = 0, 1`, non-vacuous when `ε` is even and `a = 1`). -/
 theorem GradedExpAlg.hasParity_of_lt_prime (F : GradedExpAlg K) {D : Module.End K V} {ε a : ℕ}
     (ha : a < p) (hD : IsNilpotent D) (h : HasParity p D ε) :
     HasParity p (F.map a (1 + D) - 1) (a * (ε + 1) + 1) :=
@@ -171,9 +176,9 @@ theorem GradedExpAlg.hasParity_of_lt_prime (F : GradedExpAlg K) {D : Module.End 
     exact ((hasParity_iff_of_equiv (F.oneEquiv V) h1).mpr h).congr_mod
       (by simp [pow_zero]; omega)
 
-/-- Sub-`p^2` parity closure from degree `1` and degree `p` (all primes `p`, including `p = 2`). -/
+/-- Sub-`p^2` parity closure from degree `1` and degree `p` (odd prime `p ≠ 2`). -/
 theorem GradedExpAlg.hasParity_of_lt_sq (F : GradedExpAlg K) {D : Module.End K V} {δ m : ℕ}
-    (hD : IsNilpotent D) (hDpar : HasParity p D δ)
+    (hp2 : p ≠ 2) (hD : IsNilpotent D) (hDpar : HasParity p D δ)
     (hp_par : HasParity p (F.map p (1 + D) - 1) (p * (δ + 1) + 1)) (hm : m < p ^ 2) :
     HasParity p (F.map m (1 + D) - 1) (m * (δ + 1) + 1) :=
   F.hasParity_of_prime_pow hD fun j hj => by
@@ -217,8 +222,9 @@ theorem hasParity_exteriorPower_poincareDual_iff {K V : Type*} [Field K]
      ((blockCount_exteriorPower_poincareDual hkl g hdet c).symm ▸ hne)⟩
 
 /-- Parameter-free all-degree exterior parity closure for any `[Module.Finite K V]`, nilpotent `D`,
-and prime `p` (including `p = 2`): prime-power degrees with `2 * p ^ j ≤ finrank K V` determine
-all exterior degrees `m : ℕ` whenever `Even (finrank K V * (δ + 1))`. -/
+and prime `p`: prime-power degrees with `2 * p ^ j ≤ finrank K V` determine all exterior degrees
+`m : ℕ` whenever `Even (finrank K V * (δ + 1))`. At `p = 2`, this is non-vacuous specifically when
+`δ` is even (forcing `Even (finrank K V)`) and `m` is odd (asserting `2`-freeness). -/
 theorem hasParity_exteriorPower_all {K V : Type u} [Field K] {p : ℕ} [Fact p.Prime] [CharP K p]
     [AddCommGroup V] [Module K V] [Module.Finite K V] {D : Module.End K V} {δ : ℕ}
     (hD : IsNilpotent D) (heven : Even (Module.finrank K V * (δ + 1)))
@@ -252,10 +258,10 @@ theorem hasParity_exteriorPower_all {K V : Type u} [Field K] {p : ℕ} [Fact p.P
       omega
 
 /-- Parameter-free prime-power exterior parity closure for a single Jordan block `J_d`
-(all primes `p` including `p = 2`, both even and odd `d`): prime-power degrees `p ^ j`
-(`1 ≤ j`, `2 * p ^ j ≤ d`) determine all exterior powers `⋀^m(J_d)`. -/
+(odd prime `p ≠ 2`, both even and odd `d`): prime-power degrees `p ^ j` (`1 ≤ j`, `2 * p ^ j ≤ d`)
+determine all exterior powers `⋀^m(J_d)`. -/
 theorem hasParity_exteriorPower_jordan {K : Type u} [Field K] {p d : ℕ}
-    [Fact p.Prime] [CharP K p]
+    [Fact p.Prime] [CharP K p] (_hp2 : p ≠ 2)
     (hpow : ∀ j, 1 ≤ j → 2 * p ^ j ≤ d →
       HasParity p (exteriorPower.map (p ^ j) (JordanBlock.unip K d) - 1)
         (p ^ j * (d - 1) + 1)) (m : ℕ) :

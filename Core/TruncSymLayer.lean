@@ -15,6 +15,8 @@ General `Core/` layer-decomposition and Frobenius-twist bottom-layer equivalence
 vanishing middle binomials (covering all primes `p` and prime powers `p ^ e`):
 
 * `Core.isFreeNilpotent_truncSym_jordan_of_lt_add`: ring-level Lemma A freeness for `S̄^m(J_c)`.
+* `Core.hasParity_truncSymDegP_of_lt_add`: ring-level all-`N ≥ 1` top-range Symonds duality parity
+  for `S̄^p(J_w)` at odd primes `p ≠ 2`.
 * `Core.subsingleton_truncSymPiComp_of_free`: bottom-layer vanishing of composition pieces with a
   free factor.
 * `Core.comm_truncSymDegP_lTensor_rTensor`, `Core.truncSymDegP_mk_intertwine`: ring-level
@@ -75,6 +77,20 @@ noncomputable def truncSymDegP_jordan_bottomLayerEquiv {p c : ℕ} (hp : p.Prime
     (by simpa using (show p - c < p - 1 by omega))).trans <|
     (Submodule.subquotientEquivOfEq (by rw [hpc]) (by rw [hpc])).trans
       (JordanBlock.bottomLayerEquiv R (by simp only [pow_one, Nat.sub_self, pow_zero]; omega))
+
+/-- All-`N ≥ 1` top-range Symonds duality parity for `S̄^p(J_w)` (`w ≤ p ^ N`, `p ^ N < w + p`,
+odd prime `p ≠ 2`) over any `[CommRing R] [StrongRankCondition R]` with `(p : R) = 0`. -/
+theorem hasParity_truncSymDegP_of_lt_add [StrongRankCondition R] {p N w : ℕ}
+    (hp : p.Prime) (hp2 : p ≠ 2) (hp0 : (p : R) = 0)
+    (hN : 1 ≤ N) (hw : w ≤ p ^ N) (hlt : p ^ N < w + p) :
+    HasParity p (TruncatedSymmetricAlgebra.mapDeg R p (JordanBlock.unip R w) p - 1) w := by
+  have hodd : p % 2 = 1 := hp.eq_two_or_odd.resolve_left hp2
+  refine (HasParity.shift fun _ => ?_).of_sameModIp
+    (sameModIp_truncSymDegP_of_lt_add hp hp0 hN hw hlt).symm
+  have hpow (k : ℕ) : (p ^ k) % 2 = 1 := by rw [Nat.pow_mod, hodd, one_pow, Nat.one_mod]
+  have := hpow N
+  have := hpow (N - 1)
+  omega
 
 /-- Commutativity of `mapDeg (f.rTensor U) m` with `mapDeg (1 + D.lTensor V) m - 1` over any
 `[CommRing R]`. -/
@@ -471,28 +487,6 @@ theorem eq_zero_of_isNilpotent_of_finrank_le_one {D : Module.End K V}
         omega
       simp [JordanBlock.shift, show ¬ 0 < j.1 by omega]
   exact LinearMap.ext fun v => by simpa [hpi0] using LinearMap.congr_fun heJ v
-
-/-- `N = 1` Symonds duality parity for `S̄^p(J_w)` (`1 ≤ w ≤ p`, all primes `p`). -/
-theorem hasParity_truncSymDegP_jordan {p w δ : ℕ} [Fact p.Prime] [CharP K p] (hw1 : 1 ≤ w)
-    (hwp : w ≤ p) (hlt : w < p → w % 2 = δ % 2) (heq : w = p → p = 2 ∨ δ % 2 = 1) :
-    HasParity p (TruncatedSymmetricAlgebra.mapDeg K p (JordanBlock.unip K w) p - 1)
-      (p * (δ + 1) + 1) := by
-  have hp : p.Prime := Fact.out
-  refine (HasParity.shift fun hndvd => ?_).of_sameModIp
-    (sameModIp_truncSymDegP_of_lt_add hp (CharP.cast_eq_zero K p) (N := 1) le_rfl
-      (by simpa using hwp) (by simpa using Nat.lt_add_of_pos_left (n := p) hw1)).symm
-  rw [show p ^ 1 + p ^ (1 - 1) - w = p + 1 - w by simp] at hndvd ⊢
-  rcases hp.eq_two_or_odd with rfl | hodd
-  · rcases eq_or_lt_of_le hwp with rfl | hltp
-    · omega
-    · exact absurd (show 2 ∣ 2 + 1 - w by rw [show w = 1 by omega]) hndvd
-  · have hpm : (p * (δ + 1) + 1) % 2 = δ % 2 := by
-      rw [Nat.add_mod, Nat.mul_mod, hodd]
-      omega
-    rcases eq_or_lt_of_le hwp with rfl | hltp
-    · exact (heq rfl).elim (by omega) (by omega)
-    · have := hlt hltp
-      omega
 
 end LTensorParity
 

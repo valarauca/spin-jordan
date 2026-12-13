@@ -15,9 +15,9 @@ Thin instantiation of `Core.ShearLayerParity` and `Core.ExteriorLayerParity` for
 `ExteriorAlgebra.exteriorF`:
 * `isNegligible_exteriorFMap_add_sub`: additive radical-perturbation negligibility on
   `exteriorF K _ p` for distinct finite-dimensional `(M, D_M), (N, D_N)` with `D ^ (p - 1) = 0`,
-  valid for all primes `p` (including `p = 2`).
+  for odd primes `p ≠ 2`.
 * `hasParity_exteriorF_pSplit`: `pSplit` parity reduction for `exteriorF K (J_{k * p^(i+1) + r}) p`
-  across all prime-power scales `p ^ (i + 1)` and all primes `p` (including `p = 2`).
+  across all prime-power scales `p ^ (i + 1)` and odd primes `p ≠ 2`.
 * `hasParity_exteriorF_unip`, `hasLayerParity_exteriorDegP_c2`, and
   `hasParity_exteriorDegP_of_le_two_mul`: unified `exteriorF` parity and `c = 2` layer parity for
   all `w ≤ 2 * p - 1 ∨ (2 * p + 1 ≤ w ∧ 3 * (w - 2 * p) < p - 1)` and degree-`p` parity of
@@ -33,9 +33,9 @@ universe u
 variable {K : Type u} [Field K] {p : ℕ} [Fact p.Prime] [CharP K p]
 
 /-- Additive radical-perturbation negligibility on `exteriorF K _ p` for distinct
-finite-dimensional `(M, D_M), (N, D_N)` with `D_M ^ (p - 1) = 0`, `D_N ^ (p - 1) = 0`, and all
-primes `p` (including `p = 2`). -/
-theorem isNegligible_exteriorFMap_add_sub
+finite-dimensional `(M, D_M), (N, D_N)` with `D_M ^ (p - 1) = 0`, `D_N ^ (p - 1) = 0`, and odd
+primes `p ≠ 2`. -/
+theorem isNegligible_exteriorFMap_add_sub (_hp2 : p ≠ 2)
     {M : Type u} [AddCommGroup M] [Module K M] [Module.Finite K M]
     {D_M : Module.End K M} (hDM : D_M ^ (p - 1) = 0)
     {N : Type u} [AddCommGroup N] [Module K N] [Module.Finite K N]
@@ -58,9 +58,9 @@ theorem isNegligible_exteriorFMap_add_sub
     symm_comp_eq_comp_symm (Core.exteriorShearLayerEquivF_natural hS f)]
 
 /-- `pSplit` parity reduction for `exteriorF K (J_{k * p^(i+1) + r}) p` across all prime-power
-scales `p ^ (i + 1)`, all `k + 1 ≤ p - 1 ∨ (r = 0 ∧ k ≤ p - 1)`, all `r ≤ p ^ (i + 1)`, and all
-primes `p` (including `p = 2`). -/
-theorem hasParity_exteriorF_pSplit {i k r : ℕ}
+scales `p ^ (i + 1)`, all `k + 1 ≤ p - 1 ∨ (r = 0 ∧ k ≤ p - 1)`, all `r ≤ p ^ (i + 1)`, and odd
+primes `p ≠ 2`. -/
+theorem hasParity_exteriorF_pSplit {i k r : ℕ} (_hp2 : p ≠ 2)
     (hkm : k + 1 ≤ p - 1 ∨ (r = 0 ∧ k ≤ p - 1)) (hr : r ≤ p ^ (i + 1))
     (h1 : HasLayerParity
       (M := ExteriorAlgebra.exteriorF K ((Fin (p ^ (i + 1) - r) → K) ⊗[K] (Fin k → K)) p) p
@@ -124,7 +124,7 @@ theorem hasParity_exteriorF_unip :
     · let r := w - p
       have hw_eq : w = 1 * p ^ (0 + 1) + r := by rw [pow_one, one_mul]; omega
       rw [hw_eq]
-      refine hasParity_exteriorF_pSplit (K := K) (i := 0) (k := 1) (r := r)
+      refine hasParity_exteriorF_pSplit (K := K) (i := 0) (k := 1) (r := r) hp2
         (Or.inl (by omega)) (by rw [pow_one]; omega) ?_ ?_
       · exact Core.hasLayerParity_exteriorF_tensor_one (JordanBlock.unip K (p ^ (0 + 1) - r))
           ((hasParity_exteriorFMap_unip (R := K) hp.two_le
@@ -134,7 +134,7 @@ theorem hasParity_exteriorF_unip :
   · let r := w - 2 * p
     have hw_eq : w = 2 * p ^ (0 + 1) + r := by rw [pow_one]; omega
     rw [hw_eq]
-    refine hasParity_exteriorF_pSplit (K := K) (i := 0) (k := 2) (r := r)
+    refine hasParity_exteriorF_pSplit (K := K) (i := 0) (k := 2) (r := r) hp2
       (Or.inl (by omega)) (by rw [pow_one]; omega) ?_ ?_
     · exact h2_lp (p ^ (0 + 1) - r) _ (by rw [pow_one]; omega) (by rw [pow_one]; omega)
     · have : Subsingleton ↥(⋀[K]^(p - 1) ((Fin r → K) ⊗[K] (Fin 3 → K))) :=

@@ -13,14 +13,16 @@ import ForMathlib.RepresentationTheory.SL2.PiPowerWeight
 
 Establishes all three parts of Theorem 5 for `S̄^p(V ⊗ U)` over any field `K` of characteristic `p`:
 1. Universal Selection Rule (`hasParity_truncSymDegP_of_hasParity`) and `c = 1` Base Case
-   (`hasLayerParity_truncSymDegP_of_c_eq_one`) for arbitrary `(U, D)` and all primes `p`.
-2. Basis-free Half-Hyperbola Theorem (`subsingleton_bottomLayer_truncSymDegP_of_mul_lt`,
-   `bottomLayerEquiv_truncSymDegP_of_mul_lt`, `_intertwine`,
-   `hasLayerParity_truncSymDegP_of_mul_lt`) for arbitrary `V`, nilpotent `D`, and all primes `p`.
+   (`hasLayerParity_truncSymDegP_of_c_eq_one`) for arbitrary `(U, D)` and odd primes `p ≠ 2`.
+2. Basis-free Half-Hyperbola structural equivalences
+   (`subsingleton_bottomLayer_truncSymDegP_of_mul_lt`, `bottomLayerEquiv_truncSymDegP_of_mul_lt`,
+   `_intertwine`) for arbitrary `V` and all primes `p` (including `p = 2`), plus the odd-prime
+   (`p ≠ 2`) layer-parity theorem `hasLayerParity_truncSymDegP_of_mul_lt`.
 3. General-target `SL₂`-Weight-Gap Theorem (`hasFrobWeightGap_bottomLayer_truncSymDegP`,
    `hasLayerParity_truncSymDegP_of_weightGap`), unified closed-form criterion
    `hasLayerParity_truncSymDegP_of_mul_sub_le` (`c = 1 ∨ (w * (p - c) - p) * (w - 1) ≤ p - 1`,
-   exact parity `p * (w + c) + 1`), and the four explicit families (`w = 2, 3`, `c = p - 1, p - 2`).
+   exact parity `p * (w + c) + 1`), and four explicit families (`w = 2, 3`, `c = p - 1, p - 2`)
+   for odd primes `p ≠ 2`.
 -/
 
 open LinearMap Module Module.End
@@ -107,13 +109,14 @@ section GeneralTarget
 
 variable {U : Type u} [AddCommGroup U] [Module K U] [Module.Finite K U]
   {D : Module.End K U} {δ : ℕ}
+  (hp2 : p ≠ 2) (hD : D ^ p = 0) (hpar : HasParity p D δ)
+  (hpblk : blockCount D p ≠ 0 → δ % 2 = 1)
+include hp2 hD hpar hpblk
 
-/-- **Theorem 5(1):** Universal layer-parity selection rule for `S̄^p(U)` over any field `K` of
-characteristic `p` (all primes `p` including `p = 2`), any `[Module.Finite K U]`, and any
-`D : Module.End K U` with `D ^ p = 0`, `HasParity p D δ`, and
-`blockCount D p ≠ 0 → p = 2 ∨ δ % 2 = 1`. -/
-theorem hasParity_truncSymDegP_of_hasParity (hD : D ^ p = 0) (hpar : HasParity p D δ)
-    (hpblk : blockCount D p ≠ 0 → p = 2 ∨ δ % 2 = 1) :
+/-- **Theorem 5(1):** Universal layer-parity selection rule for `S̄^p(U)` over any field `K` of odd
+prime characteristic `p ≠ 2`, any `[Module.Finite K U]`, and any `D : Module.End K U` with
+`D ^ p = 0`, `HasParity p D δ`, and `blockCount D p ≠ 0 → δ % 2 = 1`. -/
+theorem hasParity_truncSymDegP_of_hasParity :
     HasParity p (mapDeg K p (1 + D) p - 1) (p * (δ + 1) + 1) := by
   classical
   have hp : p.Prime := Fact.out
@@ -149,14 +152,21 @@ theorem hasParity_truncSymDegP_of_hasParity (hD : D ^ p = 0) (hpar : HasParity p
   have := GradedAlgebra.finite_sum_eq (Fin m) p
   refine (hasParity_iff_of_equiv e he).mpr ((hasParity_directSum_iff _).mpr fun α => ?_)
   rcases Pi.eq_singleComp_or_lt α with ⟨i₀, rfl⟩ | hlt
-  · exact (hasParity_iff_of_equiv
+  · have hodd : p % 2 = 1 := hp.eq_two_or_odd.resolve_left hp2
+    have hpm : (p * (δ + 1) + 1) % 2 = δ % 2 := by
+      rw [Nat.add_mod, Nat.mul_mod, hodd]
+      omega
+    refine (hasParity_iff_of_equiv
       (Core.truncSymPurePiEquiv K p hp.one_lt (M := fun i => Fin (d i) → K) i₀)
       (Core.truncSymPurePiEquiv_intertwine K p hp.one_lt
         (fun i => JordanBlock.unip K (d i)) i₀)).mpr
-      (Core.hasParity_truncSymDegP_jordan (hd i₀).1 (hd i₀).2
-        (fun hltp => hpar_d i₀ (d i₀) (hd i₀).1 (Nat.not_dvd_of_pos_of_lt (hd i₀).1 hltp)
-          (by simp [blockCount_shift, Nat.ne_of_gt (hd i₀).1]))
-        (fun hdp => hpblk (hdp ▸ hblk_d i₀)))
+      ((Core.hasParity_truncSymDegP_of_lt_add hp hp2 (CharP.cast_eq_zero K p) (N := 1) le_rfl
+        (by simpa using (hd i₀).2)
+        (by simpa using Nat.lt_add_of_pos_left (n := p) (hd i₀).1)).congr_mod ?_)
+    rcases eq_or_lt_of_le (hd i₀).2 with hdp | hltp
+    · exact (hdp ▸ hodd).trans ((hpblk (hdp ▸ hblk_d i₀)).symm.trans hpm.symm)
+    · exact (hpar_d i₀ (d i₀) (hd i₀).1 (Nat.not_dvd_of_pos_of_lt (hd i₀).1 hltp)
+        (by simp [blockCount_shift, Nat.ne_of_gt (hd i₀).1])).trans hpm.symm
   · let F := Core.truncSymExpAlg K p hp.one_lt hch
     have hnil : ∀ i : Fin m, IsNilpotent (mapDeg K p (JordanBlock.unip K (d i)) (α.1 i) - 1) :=
       fun i => ⟨p, F.map_one_add_sub_one_pow_eq_zero hp.one_le hch
@@ -180,10 +190,9 @@ theorem hasParity_truncSymDegP_of_hasParity (hD : D ^ p = 0) (hpar : HasParity p
     rw [hsum]
     omega
 
-/-- **`c = 1` Base Case** (all primes `p` including `p = 2`, arbitrary `[Module.Finite K U]` and
+/-- **`c = 1` Base Case** (odd prime `p ≠ 2`, arbitrary `[Module.Finite K U]` and
 `D : Module.End K U`), derived directly from `hasParity_truncSymDegP_of_hasParity`. -/
-theorem hasLayerParity_truncSymDegP_of_c_eq_one (hD : D ^ p = 0) (hpar : HasParity p D δ)
-    (hpblk : blockCount D p ≠ 0 → p = 2 ∨ δ % 2 = 1) :
+theorem hasLayerParity_truncSymDegP_of_c_eq_one :
     HasLayerParity p
       (mapDeg K p (1 + (JordanBlock.shift K 1).lTensor U) p - 1)
       (mapDeg K p ((1 + D).rTensor (Fin 1 → K)) p)
@@ -191,7 +200,7 @@ theorem hasLayerParity_truncSymDegP_of_c_eq_one (hD : D ^ p = 0) (hpar : HasPari
   (Core.truncSymExpAlg K p (Fact.out : p.Prime).one_lt fun _ =>
     choose_prime_eq_zero_of_natCast_eq_zero Fact.out
       (CharP.cast_eq_zero K p)).hasLayerParity_tensor_one (1 + D)
-    (hasParity_truncSymDegP_of_hasParity hD hpar hpblk)
+    (hasParity_truncSymDegP_of_hasParity hp2 hD hpar hpblk)
 
 end GeneralTarget
 
@@ -243,9 +252,9 @@ theorem bottomLayerEquiv_truncSymDegP_of_mul_lt_intertwine {c : ℕ}
 
 /-- **Theorem 5(2):** Basis-free Half-Hyperbola layer-parity theorem for `S̄^p(V ⊗ J_c)` for
 arbitrary `[Module.Finite K V]`, arbitrary nilpotent `D : Module.End K V` with `HasParity p D δ`,
-`1 ≤ c ≤ p`, and `Module.finrank K V * (p - c) < p` (all primes `p` including `p = 2`). -/
+`1 ≤ c ≤ p`, and `Module.finrank K V * (p - c) < p` (odd prime `p ≠ 2`). -/
 theorem hasLayerParity_truncSymDegP_of_mul_lt {D : Module.End K V} {c δ : ℕ}
-    (hc1 : 1 ≤ c) (hcp : c ≤ p) (hmul : Module.finrank K V * (p - c) < p)
+    (hp2 : p ≠ 2) (hc1 : 1 ≤ c) (hcp : c ≤ p) (hmul : Module.finrank K V * (p - c) < p)
     (hD : IsNilpotent D) (hpar : HasParity p D δ) :
     HasLayerParity p
       (mapDeg K p (1 + (JordanBlock.shift K c).lTensor V) p - 1)
@@ -256,33 +265,24 @@ theorem hasLayerParity_truncSymDegP_of_mul_lt {D : Module.End K V} {c δ : ℕ}
     fun _ => choose_prime_eq_zero_of_natCast_eq_zero hp (CharP.cast_eq_zero K p)
   rcases eq_or_lt_of_le hc1 with rfl | hc2
   · have hdim : Module.finrank K V ≤ 1 := by
-      by_contra hgt
-      have h2p : 2 * (p - 1) ≤ Module.finrank K V * (p - 1) :=
-        Nat.mul_le_mul_right _ (by omega)
       have := hp.two_le
-      omega
+      nlinarith [Nat.sub_add_cancel hp.one_le]
     have hD0 : D = 0 := Core.eq_zero_of_isNilpotent_of_finrank_le_one hdim hD
     have hDp : D ^ p = 0 := by rw [hD0, zero_pow hp.ne_zero]
-    have hpblk : blockCount D p ≠ 0 → p = 2 ∨ δ % 2 = 1 := fun hne => by
-      exfalso
+    have hpblk : blockCount D p ≠ 0 → δ % 2 = 1 := fun hne => by
       have : Subsingleton (BottomLayer D (p - 1)) :=
         hD0 ▸ BottomLayer.subsingleton_zero (by have := hp.two_le; omega)
-      exact hne (by simp [blockCount, hp.ne_zero, Module.finrank_zero_of_subsingleton])
-    exact hasLayerParity_truncSymDegP_of_c_eq_one hDp hpar hpblk
+      exact absurd (by simp [blockCount, hp.ne_zero, Module.finrank_zero_of_subsingleton]) hne
+    exact hasLayerParity_truncSymDegP_of_c_eq_one hp2 hDp hpar hpblk
   · obtain ⟨eF, heF⟩ := Core.exists_equiv_frobTwistMap_of_isNilpotent hp.ne_zero hch hD
+    have hodd : p % 2 = 1 := hp.eq_two_or_odd.resolve_left hp2
     have hFpar : HasParity p (frobTwistMap K p (1 + D) - 1) (p * (δ + c) + 1 + (p - c)) := by
       rw [TruncatedSymmetricAlgebra.frobTwistMap_one_add_sub_one K hp.ne_zero hch D]
-      have hδ := (hasParity_iff_of_equiv eF heF).mpr hpar
-      rcases hp.eq_two_or_odd with rfl | hodd
-      · intro r _ hndvd _
-        have : r % 2 = 1 := by omega
-        have : c = 2 := by omega
+      refine ((hasParity_iff_of_equiv eF heF).mpr hpar).congr_mod ?_
+      have h1 : (p * (δ + c)) % 2 = (δ + c) % 2 := by
+        rw [Nat.mul_mod, hodd]
         omega
-      · refine hδ.congr_mod ?_
-        have h1 : (p * (δ + c)) % 2 = (δ + c) % 2 := by
-          rw [Nat.mul_mod, hodd]
-          omega
-        omega
+      omega
     exact hasLayerParity_of_single_layer (j₀ := p - c)
       (Core.comm_truncSymDegP_lTensor_rTensor p p (1 + D) (JordanBlock.shift K c))
       (fun j hj1 hjp hj => subsingleton_bottomLayer_truncSymDegP_of_mul_lt hc1 hcp hmul
@@ -344,7 +344,7 @@ any field `K` of odd prime characteristic `p` (`2 ≤ w ≤ p`), arbitrary `[Mod
 theorem hasLayerParity_truncSymDegP_of_weightGap {w t : ℕ}
     (hp2 : p ≠ 2) (hw2 : 2 ≤ w) (hwp : w ≤ p)
     (hD : D ^ p = 0) (hpar : HasParity p D δ)
-    (hpblk : blockCount D p ≠ 0 → p = 2 ∨ δ % 2 = 1)
+    (hpblk : blockCount D p ≠ 0 → δ % 2 = 1)
     (hfree : ∀ m, t < m → m < p → IsFreeNilpotent (mapDeg K p (1 + D) m - 1) p)
     (hgap : ∀ d : Fin w → ℕ, ∑ i, d i = p → (∀ i, d i ≤ t) →
       |∑ i : Fin w, (d i : ℤ) * (((w - 1 : ℕ) : ℤ) - 2 * (i.1 : ℤ))| ≤ ((p - 1 : ℕ) : ℤ) ∧
@@ -370,7 +370,7 @@ theorem hasLayerParity_truncSymDegP_of_weightGap {w t : ℕ}
     (R := K) (V := U) (b₁ := b₁) hp.ne_zero hch (1 + D)
   obtain ⟨hB, hpar_wt⟩ := DistSl2.TruncatedSymmetricAlgebra.weightBound_and_parity_trivialTensorStd
     (R := K) (V := U) (b₁ := b₁) hp.ne_zero hch
-  have hN_par := (hasParity_iff_of_equiv e heN).mp <| hasParity_truncSymDegP_of_hasParity
+  have hN_par := (hasParity_iff_of_equiv e heN).mp <| hasParity_truncSymDegP_of_hasParity hp2
     (by rw [Core.lTensor_pow, hD, LinearMap.lTensor_zero]) (Core.hasParity_lTensor hpar)
     (fun hne => hpblk (right_ne_zero_of_mul
       (Core.blockCount_lTensor (V := Fin (b₁ + 1) → K) D p ▸ hne)))
@@ -394,18 +394,15 @@ theorem hasLayerParity_truncSymDegP_of_mul_sub_le {w c : ℕ}
       (p * (w + c) + 1) := by
   have hp : p.Prime := Fact.out
   have hp3 : 3 ≤ p := (DistSl2.odd_prime_bounds hp2).1
-  have hpblk_shift : ∀ m, blockCount (JordanBlock.shift K m) p ≠ 0 → p = 2 ∨ m % 2 = 1 :=
+  have hpblk_shift : ∀ m, blockCount (JordanBlock.shift K m) p ≠ 0 → m % 2 = 1 :=
     fun m hne => by
-      have hmp : m = p := by
-        by_contra hne'
-        exact hne (by simp [blockCount_shift, Ne.symm hne'])
-      rw [hmp]
-      exact hp.eq_two_or_odd
+      have hmp : m = p := by_contra fun hne' => hne (by simp [blockCount_shift, Ne.symm hne'])
+      exact hmp ▸ hp.eq_two_or_odd.resolve_left hp2
   rcases eq_or_lt_of_le hc1 with rfl | hc2
-  · exact hasLayerParity_truncSymDegP_of_c_eq_one (JordanBlock.shift_pow_eq_zero_of_le K hwp)
+  · exact hasLayerParity_truncSymDegP_of_c_eq_one hp2 (JordanBlock.shift_pow_eq_zero_of_le K hwp)
       (HasParity.shift fun _ => rfl) (hpblk_shift w)
   · rcases eq_or_lt_of_le hw1 with rfl | hw2
-    · exact hasLayerParity_truncSymDegP_of_mul_lt hc1 hcp
+    · exact hasLayerParity_truncSymDegP_of_mul_lt hp2 hc1 hcp
         (by simpa [Module.finrank_fin_fun] using (show p - c < p by omega))
         ⟨1, JordanBlock.shift_pow_self K 1⟩ (HasParity.shift fun _ => rfl)
     · have hbd : (w * (p - c) - p) * (w - 1) ≤ p - 1 := hbound.resolve_left (by omega)

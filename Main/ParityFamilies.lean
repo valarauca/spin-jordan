@@ -12,8 +12,9 @@ import Theory.TruncatedSymmetricPower.WeightGapLayerParity
 /-!
 # Main Exterior Parity Closure and Corollary 9 Families
 
-* `Main.ExteriorParity`, `Main.exteriorParity_of_lt_two_mul`, and
-  `Main.exteriorParity_of_degP_of_lt_two_sq` (all primes `p` including `p = 2`, even & odd `d`).
+* `Main.ExteriorParity` (at `p = 2`, non-vacuous specifically for even `d` at odd degrees `m`),
+  and odd-prime (`p ≠ 2`, even & odd `d`) closures `Main.exteriorParity_of_lt_two_mul` and
+  `Main.exteriorParity_of_degP_of_lt_two_sq`.
 * `Main.hasParity_truncSymDegP_of_pSplit_bound` (free `k`, `1 ≤ k`, `k + 1 ≤ p`, `r < p`).
 * `Main.hasParity_exteriorDegP_lowerStrip`, `Main.hasParity_exteriorDegP_upperStrip`,
   `Main.exteriorParity_corollary9`, and `Main.exteriorParity_char5_landmarks`.
@@ -27,7 +28,9 @@ namespace Main
 
 universe u
 
-/-- All exterior powers `⋀^m(J_d)` satisfy Jordan block parity `m * (d - 1) + 1` in char `p`. -/
+/-- All exterior powers `⋀^m(J_d)` satisfy Jordan block parity `m * (d - 1) + 1` in char `p`.
+At `p = 2`, this is non-vacuous specifically when `d` is even and `m` is odd (asserting
+`2`-freeness), and vacuous for odd `d` or even `m`. -/
 def ExteriorParity (K : Type*) [Field K] (p d : ℕ) : Prop :=
   ∀ m : ℕ, HasParity p (exteriorPower.map m (JordanBlock.unip K d) - 1) (m * (d - 1) + 1)
 
@@ -35,18 +38,19 @@ section ParityFamilies
 
 variable {K : Type u} [Field K] {p : ℕ} [Fact p.Prime] [CharP K p]
 
-/-- Unconditional all-primes (`p = 2` included) exterior parity for every `d < 2 * p`. -/
-theorem exteriorParity_of_lt_two_mul {d : ℕ} (hd : d < 2 * p) : ExteriorParity K p d :=
-  Core.hasParity_exteriorPower_jordan fun j hj hle => by
+/-- Unconditional odd-prime (`p ≠ 2`, even and odd `d`) exterior parity for every `d < 2 * p`. -/
+theorem exteriorParity_of_lt_two_mul {d : ℕ} (hp2 : p ≠ 2) (hd : d < 2 * p) :
+    ExteriorParity K p d :=
+  Core.hasParity_exteriorPower_jordan hp2 fun j hj hle => by
     have : p ≤ p ^ j := le_self_pow₀ (Fact.out : p.Prime).one_le (Nat.ne_of_gt hj)
     omega
 
-/-- All-primes (`p = 2` included), even and odd `d` degree-`p` exterior parity closure for
-every `d < 2 * p ^ 2`. -/
-theorem exteriorParity_of_degP_of_lt_two_sq {d : ℕ} (hd : d < 2 * p ^ 2)
+/-- Odd-prime (`p ≠ 2`, even and odd `d`) degree-`p` exterior parity closure for every
+`d < 2 * p ^ 2`. -/
+theorem exteriorParity_of_degP_of_lt_two_sq {d : ℕ} (hp2 : p ≠ 2) (hd : d < 2 * p ^ 2)
     (hdegP : HasParity p (exteriorPower.map p (JordanBlock.unip K d) - 1) (p * (d - 1) + 1)) :
     ExteriorParity K p d :=
-  Core.hasParity_exteriorPower_jordan fun j hj hle => by
+  Core.hasParity_exteriorPower_jordan hp2 fun j hj hle => by
     rcases eq_or_lt_of_le hj with rfl | hj2
     · have h1 : p ^ 1 = p := pow_one p
       revert h1
@@ -162,17 +166,17 @@ theorem exteriorParity_corollary9 {d : ℕ} (hp2 : p ≠ 2)
   have hp3 : 3 ≤ p := (DistSl2.odd_prime_bounds hp2).1
   have h3p : 3 * p ≤ p ^ 2 := by nlinarith
   rcases hd with h1 | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hp5, rfl⟩ | ⟨hp8, rfl⟩
-  · exact exteriorParity_of_degP_of_lt_two_sq (by omega)
+  · exact exteriorParity_of_degP_of_lt_two_sq hp2 (by omega)
       (Theory.ExteriorPower.hasParity_exteriorDegP_of_le_two_mul hp2 h1)
-  · exact exteriorParity_of_degP_of_lt_two_sq (by omega)
+  · exact exteriorParity_of_degP_of_lt_two_sq hp2 (by omega)
       (hasParity_exteriorDegP_lowerStrip hp2 hhi (Or.inl (by omega)))
-  · refine exteriorParity_of_degP_of_lt_two_sq (by omega) ?_
+  · refine exteriorParity_of_degP_of_lt_two_sq hp2 (by omega) ?_
     rw [show d = p ^ 2 + (d - p ^ 2) by omega]
     exact hasParity_exteriorDegP_upperStrip hp2 (Or.inl (by omega))
-  · refine exteriorParity_of_degP_of_lt_two_sq (by nlinarith) ?_
+  · refine exteriorParity_of_degP_of_lt_two_sq hp2 (by nlinarith) ?_
     rw [show (p + 1) ^ 2 = p ^ 2 + (2 * p + 1) by ring]
     exact hasParity_exteriorDegP_upperStrip hp2 (Or.inr (by omega))
-  · refine exteriorParity_of_degP_of_lt_two_sq (by nlinarith) ?_
+  · refine exteriorParity_of_degP_of_lt_two_sq hp2 (by nlinarith) ?_
     rw [show p ^ 2 + 2 * p + 2 = p ^ 2 + (2 * p + 2) by omega]
     exact hasParity_exteriorDegP_upperStrip hp2 (Or.inr (by omega))
 
@@ -183,7 +187,7 @@ theorem exteriorParity_char5_landmarks {K : Type u} [Field K] [CharP K 5]
     ExteriorParity K 5 d := by
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
   rcases Finset.mem_insert.mp hd with rfl | hd'
-  · exact exteriorParity_of_degP_of_lt_two_sq (by norm_num)
+  · exact exteriorParity_of_degP_of_lt_two_sq (by norm_num) (by norm_num)
       (hasParity_exteriorDegP_lowerStrip (by norm_num) (by norm_num) (Or.inr (by norm_num)))
   · have hmem : ∀ x ∈ ({14, 16, 32, 34, 36} : Finset ℕ),
         x ≤ 2 * 5 ∨ (5 ^ 2 - 2 * 5 - 2 ≤ x ∧ x ≤ 5 ^ 2 - 5) ∨
