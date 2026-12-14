@@ -2,11 +2,13 @@
 Copyright (c) 2026 Spin-Jordan Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import ForMathlib.LinearAlgebra.End.BottomLayer
 import ForMathlib.LinearAlgebra.End.JordanBlock
 import ForMathlib.LinearAlgebra.SymmetricAlgebra.Comul
 import ForMathlib.RingTheory.ForwardDiffBinomial
 import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 
 /-!
 # Multivariate-Polynomial Unipotent Jordan-Block Operator
@@ -279,5 +281,185 @@ theorem symmetricAlgebra_mapDeg_unip_sub_one_pow_prime_pow {R : Type*} [CommRing
     (by
       rw [hpow, hunip, Module.End.one_eq_id, SymmetricAlgebra.mapDeg_id]
       rfl)
+
+section SymTwoBottomLayer
+
+open scoped DirectSum
+
+private noncomputable def finTwoExp (a : ℕ) (j : Fin (a + 1)) : Fin 2 →₀ ℕ :=
+  Finsupp.single 0 j.1 + Finsupp.single 1 (a - j.1)
+
+private theorem finTwoExp_degree (a : ℕ) (j : Fin (a + 1)) : (finTwoExp a j).degree = a := by
+  change (Finsupp.single (0 : Fin 2) j.1 + Finsupp.single (1 : Fin 2) (a - j.1)).sum
+    (fun _ e => e) = a
+  rw [Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), Finsupp.sum_single_index rfl,
+    Finsupp.sum_single_index rfl]
+  omega
+
+private theorem finTwoExp_injective (a : ℕ) : Function.Injective (finTwoExp a) := fun j k h =>
+  Fin.ext <| by
+    have h0 := congrArg (fun f : Fin 2 →₀ ℕ => f 0) h
+    simpa [finTwoExp] using h0
+
+private noncomputable def symDegTwoEquivDirectSum (R : Type*) [CommSemiring R] (a : ℕ) :
+    ↥(TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R) a) ≃ₗ[R]
+      ⨁ _ : Fin (a + 1), R := by
+  let b := Pi.basisFun R (Fin 2)
+  let eMv := SymmetricAlgebra.equivMvPolynomial b
+  let mon : Fin (a + 1) → ↥(TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R) a) :=
+    fun j => ⟨eMv.symm (MvPolynomial.monomial (finTwoExp a j) 1),
+      (SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff R (Fin 2 → R) b a _).mp <| by
+        rw [AlgEquiv.apply_symm_apply]
+        exact MvPolynomial.isHomogeneous_monomial (1 : R) (finTwoExp_degree a j)⟩
+  let toF : ↥(TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R) a) →ₗ[R]
+      ⨁ _ : Fin (a + 1), R :=
+    (DirectSum.linearEquivFunOnFintype R (Fin (a + 1)) (fun _ => R)).symm.toLinearMap ∘ₗ
+      LinearMap.pi fun j => (MvPolynomial.lcoeff R (finTwoExp a j)) ∘ₗ eMv.toLinearMap ∘ₗ
+        (TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R) a).subtype
+  let invF : (⨁ _ : Fin (a + 1), R) →ₗ[R]
+      ↥(TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R) a) :=
+    DirectSum.toModule R (Fin (a + 1)) _ fun j => LinearMap.toSpanSingleton R _ (mon j)
+  refine LinearEquiv.ofLinearMap toF invF (DirectSum.linearMap_ext R fun j =>
+    LinearMap.ext_ring <| (DirectSum.linearEquivFunOnFintype R (Fin (a + 1))
+      (fun _ => R)).injective <| funext fun k => ?_) (LinearMap.ext fun x => Subtype.ext <|
+    eMv.injective <| MvPolynomial.ext _ _ fun α => ?_)
+  · simp only [LinearMap.comp_apply, LinearMap.id_apply, toF, invF, DirectSum.toModule_lof,
+      LinearMap.toSpanSingleton_apply, one_smul, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, LinearMap.pi_apply, MvPolynomial.lcoeff_apply,
+      AlgEquiv.toLinearMap_apply, Submodule.coe_subtype, mon, AlgEquiv.apply_symm_apply,
+      MvPolynomial.coeff_monomial, DirectSum.linearEquivFunOnFintype_lof, Pi.single_apply]
+    by_cases hjk : j = k
+    · subst hjk; simp
+    · simp only [Ne.symm hjk, ↓reduceIte]
+      exact ite_eq_right fun h => hjk (finTwoExp_injective a h)
+  · simp only [LinearMap.comp_apply, LinearMap.id_apply]
+    have hsum : ∀ v : ⨁ _ : Fin (a + 1), R,
+        invF v = ∑ j : Fin (a + 1), DirectSum.component R (Fin (a + 1)) (fun _ => R) j v • mon j :=
+      fun v => by
+        conv_lhs => rw [← DirectSum.sum_univ_of v]
+        rw [map_sum]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [← DirectSum.lof_eq_of R]
+        simp only [invF, DirectSum.toModule_lof, LinearMap.toSpanSingleton_apply]
+        rfl
+    rw [hsum, Submodule.coe_sum, map_sum, MvPolynomial.coeff_sum]
+    simp only [SetLike.val_smul, map_smul, mon, AlgEquiv.apply_symm_apply, MvPolynomial.coeff_smul,
+      MvPolynomial.coeff_monomial, smul_eq_mul, mul_ite, mul_one, mul_zero]
+    have hcomp : ∀ j : Fin (a + 1), DirectSum.component R (Fin (a + 1)) (fun _ => R) j (toF x) =
+        (eMv x.1).coeff (finTwoExp a j) := fun j => by
+      change (DirectSum.linearEquivFunOnFintype R (Fin (a + 1)) (fun _ => R) (toF x)) j = _
+      simp only [toF, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.apply_symm_apply, LinearMap.pi_apply, MvPolynomial.lcoeff_apply,
+        AlgEquiv.toLinearMap_apply, Submodule.coe_subtype]
+    simp only [hcomp]
+    by_cases hdeg : α.degree = a
+    · have hα0 : α 0 + α 1 = a := by
+        rw [← Fin.sum_univ_two, ← Finsupp.sum_fintype α (fun _ e => e) (fun _ => rfl)]
+        exact hdeg
+      let j₀ : Fin (a + 1) := ⟨α 0, by omega⟩
+      have hj₀ : finTwoExp a j₀ = α := Finsupp.ext fun i => by
+        fin_cases i <;> simp [finTwoExp, j₀]
+        omega
+      rw [Finset.sum_eq_single j₀ (fun j _ hne => ite_eq_right fun heq =>
+            hne (finTwoExp_injective a (heq.trans hj₀.symm)))
+          (fun h => absurd (Finset.mem_univ _) h), ite_eq_left hj₀, hj₀]
+    · rw [Finset.sum_eq_zero fun j _ => ite_eq_right fun heq =>
+          hdeg (by rw [← heq]; exact finTwoExp_degree a j)]
+      by_contra hne
+      have hw := (SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff R (Fin 2 → R) b a x.1).mpr
+        x.2 (Ne.symm hne)
+      rw [Finsupp.weight_apply, Finsupp.sum] at hw
+      simp only [Pi.one_apply, smul_eq_mul, mul_one] at hw
+      exact hdeg hw
+
+private theorem symDegTwo_lowering_data (R : Type*) [CommRing R] {a : ℕ}
+    (hu : IsUnit ((a.factorial : ℕ) : R)) :
+    let e := symDegTwoEquivDirectSum R a
+    let N := SymmetricAlgebra.mapDeg R (unip R 2) a - 1
+    GradedLowering.StrictlyLowersGrade e N ∧
+      ∀ j : Fin a, Function.Bijective
+        (GradedLowering.proj e j.castSucc ∘ₗ N ∘ₗ GradedLowering.incl e j.succ) := by
+  intro e N
+  let b := Pi.basisFun R (Fin 2)
+  let eMv := SymmetricAlgebra.equivMvPolynomial b
+  have hcoord : ∀ k j : Fin (a + 1),
+      GradedLowering.proj e j (N (GradedLowering.incl e k 1)) =
+        if j.1 < k.1 then (k.1.choose j.1 : R) else 0 := fun k j => by
+    have hproj : ∀ y, GradedLowering.proj e j y = (eMv y.1).coeff (finTwoExp a j) := fun y => by
+      change (DirectSum.linearEquivFunOnFintype R (Fin (a + 1)) (fun _ => R)
+        ((DirectSum.linearEquivFunOnFintype R (Fin (a + 1)) (fun _ => R)).symm
+          (fun i => (eMv y.1).coeff (finTwoExp a i)))) j = _
+      rw [LinearEquiv.apply_symm_apply]
+    have hincl : eMv (GradedLowering.incl e k 1).1 = X 0 ^ k.1 * X 1 ^ (a - k.1) := by
+      change eMv ((DirectSum.toModule R (Fin (a + 1))
+        ↥(TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R) a) _
+        (DirectSum.lof R (Fin (a + 1)) (fun _ => R) k 1)).1) = _
+      rw [DirectSum.toModule_lof]
+      simp only [LinearMap.toSpanSingleton_apply, one_smul]
+      change eMv (eMv.symm (MvPolynomial.monomial (finTwoExp a k) 1)) = _
+      rw [AlgEquiv.apply_symm_apply, finTwoExp, MvPolynomial.X_pow_eq_monomial,
+        MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul_monomial, one_mul]
+    rw [hproj]
+    have hmap : eMv (N (GradedLowering.incl e k 1)).1 =
+        (X 0 + X 1) ^ k.1 * X 1 ^ (a - k.1) - X 0 ^ k.1 * X 1 ^ (a - k.1) := by
+      change eMv (SymmetricAlgebra.map R (unip R 2) (GradedLowering.incl e k 1).1 -
+        (GradedLowering.incl e k 1).1) = _
+      rw [map_sub, equivMvPolynomial_map_unip, hincl, map_mul, map_pow, map_pow]
+      simp [unipMvAlgHom]
+    rw [hmap, add_pow, Finset.sum_mul, Finset.sum_range_succ, Nat.choose_self, Nat.sub_self,
+      pow_zero, mul_one, Nat.cast_one, mul_one, add_sub_cancel_right, MvPolynomial.coeff_sum]
+    have hcongr : ∑ t ∈ Finset.range k.1,
+          (X 0 ^ t * X 1 ^ (k.1 - t) * (k.1.choose t : MvPolynomial (Fin 2) R) *
+            X 1 ^ (a - k.1)).coeff (finTwoExp a j) =
+        ∑ t ∈ Finset.range k.1, if j.1 = t then (k.1.choose t : R) else 0 := by
+      refine Finset.sum_congr rfl fun t ht => ?_
+      have htk : t < k.1 := Finset.mem_range.mp ht
+      rw [mul_right_comm _ _ (X 1 ^ (a - k.1)), mul_assoc (X 0 ^ t), ← pow_add,
+        show k.1 - t + (a - k.1) = a - t by omega,
+        mul_comm _ (k.1.choose t : MvPolynomial (Fin 2) R), ← map_natCast C,
+        MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
+        MvPolynomial.monomial_mul_monomial, one_mul, MvPolynomial.C_mul_monomial, mul_one,
+        MvPolynomial.coeff_monomial]
+      change (if finTwoExp a ⟨t, by omega⟩ = finTwoExp a j then (k.1.choose t : R) else 0) = _
+      by_cases hjt : j.1 = t
+      · rw [ite_eq_left (by congr 1; exact Fin.ext hjt.symm), ite_eq_left hjt]
+      · rw [ite_eq_right (fun h => hjt (congrArg Fin.val (finTwoExp_injective a h)).symm),
+          ite_eq_right hjt]
+    rw [hcongr]
+    by_cases hjk : j.1 < k.1
+    · rw [Finset.sum_eq_single j.1 (fun _ _ hne => ite_eq_right (Ne.symm hne))
+        (fun h => absurd (Finset.mem_range.mpr hjk) h), ite_eq_left rfl, ite_eq_left hjk]
+    · rw [Finset.sum_eq_zero (fun t ht => ite_eq_right fun heq => by
+          have := Finset.mem_range.mp ht; omega),
+        ite_eq_right hjk]
+  refine ⟨fun k j hkj => LinearMap.ext_ring ?_, fun j => ?_⟩
+  · simpa [LinearMap.comp_apply, show ¬ j.1 < k.1 by omega] using hcoord k j
+  · have hlin : GradedLowering.proj e j.castSucc ∘ₗ N ∘ₗ GradedLowering.incl e j.succ =
+        ((j.1 + 1 : ℕ) : R) • LinearMap.id := LinearMap.ext_ring <| by
+      simpa [LinearMap.comp_apply, Nat.choose_succ_self_right] using hcoord j.succ j.castSucc
+    have hdvd : ((j.1 + 1 : ℕ) : R) ∣ ((a.factorial : ℕ) : R) :=
+      Nat.cast_dvd_cast (Nat.dvd_factorial (Nat.succ_pos j.1) j.2)
+    obtain ⟨u, hu'⟩ := isUnit_of_dvd_unit hdvd hu
+    rw [hlin, ← hu']
+    exact (MulAction.toPerm u).bijective
+
+/-- Ring-level `BottomLayer` identification for `Sym^a(J_2)`: over any `[CommRing R]` in which
+`a!` is a unit, `BottomLayer (SymmetricAlgebra.mapDeg R (JordanBlock.unip R 2) a - 1) a ≃ₗ[R] R`. -/
+noncomputable def bottomLayer_symmetricAlgebra_unip_two_equiv {R : Type*} [CommRing R] {a : ℕ}
+    (hu : IsUnit ((a.factorial : ℕ) : R)) :
+    BottomLayer (SymmetricAlgebra.mapDeg R (unip R 2) a - 1) a ≃ₗ[R] R :=
+  (symDegTwo_lowering_data R hu).1.bottomLayerEquivZero (symDegTwoEquivDirectSum R a)
+    (symDegTwo_lowering_data R hu).2
+
+/-- Ring-level `BottomLayer` vanishing for `Sym^a(J_2)`: over any `[CommRing R]` in which `a!` is
+a unit, `BottomLayer (SymmetricAlgebra.mapDeg R (JordanBlock.unip R 2) a - 1) k` is `Subsingleton`
+for every `k ≠ a`. -/
+theorem subsingleton_bottomLayer_symmetricAlgebra_unip_two_of_ne {R : Type*} [CommRing R]
+    {a k : ℕ} (hu : IsUnit ((a.factorial : ℕ) : R)) (hk : k ≠ a) :
+    Subsingleton (BottomLayer (SymmetricAlgebra.mapDeg R (unip R 2) a - 1) k) :=
+  (symDegTwo_lowering_data R hu).1.subsingleton_bottomLayer_of_ne (symDegTwoEquivDirectSum R a)
+    (symDegTwo_lowering_data R hu).2 hk
+
+end SymTwoBottomLayer
 
 end JordanBlock

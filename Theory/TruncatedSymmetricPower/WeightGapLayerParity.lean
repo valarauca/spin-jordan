@@ -35,34 +35,6 @@ universe u
 
 variable {K : Type u} [Field K] {p : ℕ} [Fact p.Prime] [CharP K p]
 
-omit [Fact p.Prime] [CharP K p] in
-/-- Polymorphic single-layer `HasLayerParity` builder: if `BottomLayer N (j - 1)` vanishes for all
-`j - 1 ≠ j₀` (`1 ≤ j < p`) and `e : BottomLayer N j₀ ≃ₗ[K] W` intertwines `BottomLayer.map hcomm j₀`
-with `f : Module.End K W`, then `HasParity p (f - 1) (ε + j₀)` gives `HasLayerParity p N g ε`. -/
-private theorem hasLayerParity_of_single_layer {M W : Type u} [AddCommGroup M] [Module K M]
-    [AddCommGroup W] [Module K W] {N g : Module.End K M} {f : Module.End K W} {j₀ ε : ℕ}
-    (hcomm : g ∘ₗ N = N ∘ₗ g)
-    (hsub : ∀ j, 1 ≤ j → j < p → j - 1 ≠ j₀ → Subsingleton (BottomLayer N (j - 1)))
-    (e : BottomLayer N j₀ ≃ₗ[K] W)
-    (he : e.toLinearMap ∘ₗ BottomLayer.map hcomm j₀ = f ∘ₗ e.toLinearMap)
-    (hf : HasParity p (f - 1) (ε + j₀)) : HasLayerParity p N g ε := by
-  refine ⟨hcomm, fun j hj1 hjp => ?_⟩
-  by_cases hj : j - 1 = j₀
-  · have hsub_eq : BottomLayer.map (intertwine_sub_one hcomm) j₀ =
-        BottomLayer.map hcomm j₀ - 1 :=
-      LinearMap.ext fun z => Submodule.Quotient.induction_on _ z fun ⟨_, _⟩ => rfl
-    have he' : e.toLinearMap ∘ₗ BottomLayer.map (intertwine_sub_one hcomm) j₀ =
-        (f - 1) ∘ₗ e.toLinearMap := by
-      rw [hsub_eq]
-      exact intertwine_sub_one_iff.mpr he
-    have hpar0 : HasParity p (BottomLayer.map (intertwine_sub_one hcomm) j₀) (ε + j₀) :=
-      (hasParity_iff_of_equiv e he').mpr hf
-    have hε : ε + j - 1 = ε + j₀ := by omega
-    rw [hj, hε]
-    exact hpar0
-  · have := hsub j hj1 hjp hj
-    exact HasParity.of_subsingleton _
-
 /-- Polymorphic `HasFrobWeightGap` → `HasLayerParity` transfer for any `[DistSl2Module K M]`. -/
 private theorem hasLayerParity_of_hasFrobWeightGap {M : Type u} [AddCommGroup M] [Module K M]
     [Module.Finite K M] [DistSl2.DistSl2Module K M] {N : Module.End K M} {b₁ δ B : ℕ}
@@ -283,12 +255,12 @@ theorem hasLayerParity_truncSymDegP_of_mul_lt {D : Module.End K V} {c δ : ℕ}
         rw [Nat.mul_mod, hodd]
         omega
       omega
-    exact hasLayerParity_of_single_layer (j₀ := p - c)
+    exact (hasLayerParity_iff_of_single_layer (j₀ := p - c) (by omega)
       (Core.comm_truncSymDegP_lTensor_rTensor p p (1 + D) (JordanBlock.shift K c))
       (fun j hj1 hjp hj => subsingleton_bottomLayer_truncSymDegP_of_mul_lt hc1 hcp hmul
         (by omega) (Or.inr hj))
       (bottomLayerEquiv_truncSymDegP_of_mul_lt hc2 hcp hmul)
-      (bottomLayerEquiv_truncSymDegP_of_mul_lt_intertwine hc2 hcp hmul (1 + D)) hFpar
+      (bottomLayerEquiv_truncSymDegP_of_mul_lt_intertwine hc2 hcp hmul (1 + D))).mpr hFpar
 
 end HalfHyperbola
 

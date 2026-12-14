@@ -189,47 +189,57 @@ variable (R : Type u) [CommRing R] (n : ℕ) (hn : 1 < n)
   (hchoose : ∀ k, 0 < k → k < n → (n.choose k : R) = 0)
 
 /-- Truncated symmetric `SignedPrimGenAlg R` for any `1 < n` with vanishing middle binomials. -/
-noncomputable def truncSymSignedPrimGenAlg : SignedPrimGenAlg R :=
-  haveI (V : Type u) [AddCommGroup V] [Module R V] :
-      ((truncIdeal R n V).restrictScalars R).IsCoideal :=
-    TruncatedSymmetricAlgebra.isCoideal_truncIdeal_of_choose_eq_zero R n V (by omega) hchoose
-  { alg := fun V _ _ => TruncatedSymmetricAlgebra R n V
-    piece := fun V _ _ m => TruncatedSymmetricAlgebra.homogeneousSubmodule R n V m
-    algMap := fun f => TruncatedSymmetricAlgebra.map R n f
-    algMap_id := TruncatedSymmetricAlgebra.map_id R n
-    algMap_comp := fun g f => TruncatedSymmetricAlgebra.map_comp R n g f
-    preserves := fun f => TruncatedSymmetricAlgebra.preservesGrading_map R n f
-    comul := fun _ _ _ => Coalgebra.comul (R := R)
-    eps := 1
-    hpg := fun V _ _ => (TruncatedSymmetricAlgebra.isPrimitivelyGenerated R n V).toSigned _
-    prodSplit := fun V W _ _ _ _ => TruncatedSymmetricAlgebra.prodSplitting R n V W
-    prodSplit_inl := fun _ _ _ _ _ _ => rfl
-    prodSplit_inr := fun _ _ _ _ _ _ => rfl
-    prodSplit_diag := fun V _ _ x => by
-      have h : ((TruncatedSymmetricAlgebra.prodEquiv R n V V).toAlgHom.comp
-          (TruncatedSymmetricAlgebra.map R n (prod id id))) =
-          TruncatedSymmetricAlgebra.comul R n V :=
-        TruncatedSymmetricAlgebra.algHom_ext R n <| LinearMap.ext fun v => by
-          change TruncatedSymmetricAlgebra.prodEquiv R n V V
-              (TruncatedSymmetricAlgebra.map R n (prod id id)
-                (TruncatedSymmetricAlgebra.ι R n V v)) =
-            Coalgebra.comul (R := R) (TruncatedSymmetricAlgebra.ι R n V v)
-          simp
-      exact AlgHom.congr_fun h x
-    zeroEquiv := fun V _ _ => TruncatedSymmetricAlgebra.zeroEquiv R n V (by omega)
-    zeroEquiv_one := fun V _ _ => TruncatedSymmetricAlgebra.zeroEquiv_one R n V (by omega)
-    oneEquiv := fun V _ _ =>
-      (TruncatedSymmetricAlgebra.lowDegEquiv R n V hn).symm.trans
-        (TauCeti.SymmetricAlgebra.homogeneousSubmoduleOneEquiv R V)
-    algMap_coe_oneEquiv_symm := fun {V W _ _ _ _} f v => by
-      change TruncatedSymmetricAlgebra.map R n f
-          (TruncatedSymmetricAlgebra.mk R n V
-            ((TauCeti.SymmetricAlgebra.homogeneousSubmoduleOneEquiv R V).symm v :
-              SymmetricAlgebra R V)) =
-        TruncatedSymmetricAlgebra.mk R n W
-          ((TauCeti.SymmetricAlgebra.homogeneousSubmoduleOneEquiv R W).symm (f v) :
-            SymmetricAlgebra R W)
-      simp [TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleOneEquiv_symm_apply] }
+noncomputable def truncSymSignedPrimGenAlg : SignedPrimGenAlg R where
+  alg V _ _ := TruncatedSymmetricAlgebra R n V
+  piece V _ _ m := TruncatedSymmetricAlgebra.homogeneousSubmodule R n V m
+  algMap f := TruncatedSymmetricAlgebra.map R n f
+  algMap_id := TruncatedSymmetricAlgebra.map_id R n
+  algMap_comp g f := TruncatedSymmetricAlgebra.map_comp R n g f
+  preserves f := TruncatedSymmetricAlgebra.preservesGrading_map R n f
+  comul V _ _ :=
+    haveI : ((truncIdeal R n V).restrictScalars R).IsCoideal :=
+      TruncatedSymmetricAlgebra.isCoideal_truncIdeal_of_choose_eq_zero R n V (by omega) hchoose
+    Coalgebra.comul (R := R)
+  eps := 1
+  hpg V _ _ :=
+    haveI : ((truncIdeal R n V).restrictScalars R).IsCoideal :=
+      TruncatedSymmetricAlgebra.isCoideal_truncIdeal_of_choose_eq_zero R n V (by omega) hchoose
+    (TruncatedSymmetricAlgebra.isPrimitivelyGenerated R n V).toSigned _
+  prodSplit V W _ _ _ _ :=
+    haveI : ((truncIdeal R n (V × W)).restrictScalars R).IsCoideal :=
+      TruncatedSymmetricAlgebra.isCoideal_truncIdeal_of_choose_eq_zero R n (V × W)
+        (by omega) hchoose
+    TruncatedSymmetricAlgebra.prodSplitting R n V W
+  prodSplit_inl _ _ _ _ _ _ := rfl
+  prodSplit_inr _ _ _ _ _ _ := rfl
+  prodSplit_diag V _ _ x := by
+    have (W : Type u) [AddCommGroup W] [Module R W] :
+        ((truncIdeal R n W).restrictScalars R).IsCoideal :=
+      TruncatedSymmetricAlgebra.isCoideal_truncIdeal_of_choose_eq_zero R n W (by omega) hchoose
+    have h : ((TruncatedSymmetricAlgebra.prodEquiv R n V V).toAlgHom.comp
+        (TruncatedSymmetricAlgebra.map R n (prod id id))) =
+        TruncatedSymmetricAlgebra.comul R n V :=
+      TruncatedSymmetricAlgebra.algHom_ext R n <| LinearMap.ext fun v => by
+        change TruncatedSymmetricAlgebra.prodEquiv R n V V
+            (TruncatedSymmetricAlgebra.map R n (prod id id)
+              (TruncatedSymmetricAlgebra.ι R n V v)) =
+          Coalgebra.comul (R := R) (TruncatedSymmetricAlgebra.ι R n V v)
+        simp
+    exact AlgHom.congr_fun h x
+  zeroEquiv V _ _ := TruncatedSymmetricAlgebra.zeroEquiv R n V (by omega)
+  zeroEquiv_one V _ _ := TruncatedSymmetricAlgebra.zeroEquiv_one R n V (by omega)
+  oneEquiv V _ _ :=
+    (TruncatedSymmetricAlgebra.lowDegEquiv R n V hn).symm.trans
+      (TauCeti.SymmetricAlgebra.homogeneousSubmoduleOneEquiv R V)
+  algMap_coe_oneEquiv_symm {V W _ _ _ _} f v := by
+    change TruncatedSymmetricAlgebra.map R n f
+        (TruncatedSymmetricAlgebra.mk R n V
+          ((TauCeti.SymmetricAlgebra.homogeneousSubmoduleOneEquiv R V).symm v :
+            SymmetricAlgebra R V)) =
+      TruncatedSymmetricAlgebra.mk R n W
+        ((TauCeti.SymmetricAlgebra.homogeneousSubmoduleOneEquiv R W).symm (f v) :
+          SymmetricAlgebra R W)
+    simp [TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleOneEquiv_symm_apply]
 
 /-- Truncated symmetric graded exponential algebra over any `[CommRing R]` and `1 < n` with
 vanishing middle binomials. -/

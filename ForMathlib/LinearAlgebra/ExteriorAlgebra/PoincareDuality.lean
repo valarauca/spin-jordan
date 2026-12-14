@@ -97,29 +97,71 @@ theorem finrank_bottomLayer_poincareDual {K V : Type*} [Field K] [AddCommGroup V
       Module.finrank K (BottomLayer (map l g.toLinearMap - 1) c) := by
   let vol : ↥(⋀[K]^(Module.finrank K V) V) ≃ₗ[K] K :=
     topBasisEquiv (Module.finBasis K V) (Fintype.card_fin _)
-  have hB : (wedgePairing vol hkl).Nondegenerate :=
-    (instIsPerfPairWedgePairing vol hkl).nondegenerate
-  have hadj : ∀ x y,
-      wedgePairing vol hkl ((map k g.toLinearMap - 1) x) y =
-        wedgePairing vol hkl x ((map l g.symm.toLinearMap - 1) y) := fun x y => by
-    have hnat := LinearMap.congr_fun (LinearMap.congr_fun (poincareDualEquiv_natural vol hkl g) x) y
-    simp only [poincareDualEquiv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.ofBijective_apply, LinearMap.dualMap_apply, hdet, one_smul] at hnat
-    simp only [LinearMap.sub_apply, Module.End.one_apply, map_sub, hnat]
-  have hsymm : BottomLayer (map l g.symm.toLinearMap - 1) c ≃ₗ[K]
-      BottomLayer (map l g.toLinearMap - 1) c := by
-    have h1 : (mapEquiv l g).symm.toLinearMap = map l g.symm.toLinearMap :=
-      LinearMap.ext fun y => (mapEquiv l g).injective <| by
-        rw [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-        symm
-        change (mapEquiv l g).toLinearMap (map l g.symm.toLinearMap y) = y
-        rw [mapEquiv_toLinearMap, ← LinearMap.comp_apply, ← map_comp, g.comp_symm, map_id,
-          LinearMap.id_apply]
-    have h2 : (mapEquiv l g).toLinearMap = map l g.toLinearMap := mapEquiv_toLinearMap l g
-    rw [← h1, ← h2]
-    exact BottomLayer.symmSubOneEquiv (mapEquiv l g) c
-  exact (finrank_bottomLayer_of_nondegenerate hB hadj c).trans hsymm.finrank_eq
+  rw [← mapEquiv_toLinearMap k g, ← mapEquiv_toLinearMap l g]
+  exact finrank_bottomLayer_of_invariant_pairing
+    (instIsPerfPairWedgePairing vol hkl).nondegenerate (mapEquiv k g) (mapEquiv l g)
+    (fun x y => by
+      change wedgePairing vol hkl ((mapEquiv k g).toLinearMap x) ((mapEquiv l g).toLinearMap y) = _
+      rw [mapEquiv_toLinearMap, mapEquiv_toLinearMap, wedgePairing_map, hdet, one_mul]) c
 
 end FieldPoincare
+
+section JordanLayers
+
+/-- All-`c`, ring-level `BottomLayer` dimension of `⋀^a(J_c)` for `a ≤ 1 ∨ c ≤ a` over any
+`[CommRing R] [StrongRankCondition R]`.
+(Boundary notes: at `c = 0`, only `(a, k) = (0, 0)` is `1`-dimensional; at `c = 1`, `(0, 0)` and
+`(1, 0)` are `1`-dimensional; for `c = 2`, `hdeg` holds for all `a : ℕ`.) -/
+theorem finrank_bottomLayer_jordan {R : Type u} [CommRing R] [StrongRankCondition R]
+    {c a k : ℕ} (hdeg : a ≤ 1 ∨ c ≤ a) :
+    Module.finrank R (BottomLayer (map a (JordanBlock.unip R c) - 1) k) =
+      if (a = 0 ∨ a = c) ∧ k = 0 then 1
+      else if a = 1 ∧ 1 ≤ c ∧ k = c - 1 then 1
+      else 0 := by
+  have hzero : ∀ {M : Type u} [AddCommGroup M] [Module R M] (e : M ≃ₗ[R] R),
+      Module.finrank R (BottomLayer (0 : Module.End R M) k) = if k = 0 then 1 else 0 := by
+    intro M _ _ e
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · rw [(BottomLayer.zeroZeroEquiv.trans e).finrank_eq, Module.finrank_self]
+      simp
+    · have := BottomLayer.subsingleton_zero (R := R) (M := M) hk
+      rw [Module.finrank_zero_of_subsingleton]
+      simp [Nat.ne_of_gt hk]
+  by_cases ha0 : a = 0
+  · subst ha0
+    have hmap : map 0 (JordanBlock.unip R c) - 1 = 0 :=
+      sub_eq_zero.mpr (LinearMap.ext fun x => (zeroEquiv R _).injective
+        (LinearMap.congr_fun (zeroEquiv_naturality (JordanBlock.unip R c)) x))
+    rw [hmap, hzero (zeroEquiv R _)]
+    simp
+  · by_cases ha1 : a = 1
+    · subst ha1
+      have h1 : (oneEquiv R (Fin c → R)).toLinearMap ∘ₗ (map 1 (JordanBlock.unip R c) - 1) =
+          JordanBlock.shift R c ∘ₗ (oneEquiv R (Fin c → R)).toLinearMap := by
+        simpa [JordanBlock.unip] using
+          intertwine_sub_one_iff.mpr (oneEquiv_naturality (JordanBlock.unip R c))
+      rw [(BottomLayer.equiv (oneEquiv R _) h1 k).finrank_eq]
+      by_cases hck : 1 ≤ c ∧ k = c - 1
+      · rw [hck.2, (JordanBlock.bottomLayerEquiv R hck.1).finrank_eq, Module.finrank_self]
+        split_ifs with h' h'' <;> omega
+      · have := JordanBlock.subsingleton_bottomLayer R (d := c) (k := k) (by omega)
+        have hnc : ¬(1 = c ∧ k = 0) := fun h => hck ⟨by omega, by omega⟩
+        rw [Module.finrank_zero_of_subsingleton]
+        simp [hck, hnc]
+    · by_cases hac : a = c
+      · subst hac
+        have htop : map a (JordanBlock.unip R a) - 1 = 0 := by
+          have hdim : Module.finrank R (Fin a → R) = a := Module.finrank_fin_fun R
+          have hdet := map_top_eq_det_smul (JordanBlock.unip R a)
+          rw [hdim, JordanBlock.det_unip, one_smul] at hdet
+          rw [hdet, ← Module.End.one_eq_id, sub_self]
+        rw [htop, hzero (topBasisEquiv (Pi.basisFun R (Fin a)) (Fintype.card_fin a))]
+        simp [ha1]
+      · have : Subsingleton ↥(⋀[R]^a (Fin c → R)) :=
+          subsingleton_of_finrank_lt (by rw [Module.finrank_fin_fun]; omega)
+        rw [Module.finrank_zero_of_subsingleton]
+        simp [ha0, ha1, hac]
+
+end JordanLayers
 
 end exteriorPower

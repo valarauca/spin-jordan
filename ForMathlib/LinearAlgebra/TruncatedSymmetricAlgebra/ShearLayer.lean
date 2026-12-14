@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import ForMathlib.LinearAlgebra.TruncatedSymmetricAlgebra.Comul
 import ForMathlib.RingTheory.GradedAlgebra.Contraction
 import ForMathlib.RingTheory.GradedAlgebra.ShearLayer
+import ForMathlib.RingTheory.MvPolynomial.TruncAlternant
 import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
@@ -32,34 +33,6 @@ local notation "Trunc[" R ", " n ", " M "]^" k:arg => homogeneousSubmodule R n M
 variable (R : Type u) [CommRing R]
 
 section PolynomialBridge
-
-/-- A polynomial lies in `⟨X_i^n⟩` iff every monomial with all exponents `< n` has coeff `0`. -/
-theorem mem_ideal_span_X_pow_iff {I : Type*} {n : ℕ} (f : MvPolynomial I R) :
-    f ∈ Ideal.span (Set.range fun i : I => (X i : MvPolynomial I R) ^ n) ↔
-      ∀ d : I →₀ ℕ, (∀ i, d i < n) → f.coeff d = 0 := by
-  classical
-  constructor
-  · refine Submodule.span_induction
-      (p := fun (g : MvPolynomial I R) _ => ∀ d : I →₀ ℕ, (∀ i, d i < n) → g.coeff d = 0)
-      ?_ (fun _ _ => by simp) (fun _ _ _ _ ha hb d hd => by simp [ha d hd, hb d hd])
-      (fun p q _ hq d hd => by
-        rw [smul_eq_mul, MvPolynomial.coeff_mul]
-        exact Finset.sum_eq_zero fun x hx => by
-          rw [hq x.2 fun i => lt_of_le_of_lt (by simp [← Finset.mem_antidiagonal.mp hx]) (hd i),
-            mul_zero])
-    rintro _ ⟨i, rfl⟩ d hd
-    simp only [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial]
-    exact ite_eq_right_iff.mpr fun he =>
-      absurd (he ▸ Finsupp.single_eq_same : d i = n) (Nat.ne_of_lt (hd i))
-  · intro h
-    rw [f.as_sum]
-    refine sum_mem fun d hd => ?_
-    obtain ⟨i, hi⟩ : ∃ i, n ≤ d i := not_forall_not.mp fun hall =>
-      MvPolynomial.mem_support_iff.mp hd (h d fun i => Nat.lt_of_not_ge (hall i))
-    rw [show monomial d (f.coeff d) = X i ^ n * monomial (d - Finsupp.single i n) (f.coeff d) by
-      rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul_monomial, one_mul,
-        add_tsub_cancel_of_le (Finsupp.single_le_iff.mpr hi)]]
-    exact Ideal.mul_mem_right _ _ (Ideal.subset_span ⟨i, rfl⟩)
 
 /-- Under vanishing middle binomial coefficients (`n ≠ 0`), `equivMvPolynomial b` maps
 `truncIdeal R n M` onto `⟨X_i^n⟩`. -/
@@ -159,13 +132,13 @@ theorem comulProj_step_one_injective_of_basis {n : ℕ} (h : IsShearExponent R n
         TruncatedSymmetricAlgebra R n M) = 0
     rw [hx, _root_.map_zero, _root_.map_zero, Submodule.coe_zero]
   have hfmem : f ∈ Ideal.span (Set.range fun j : I => (X j : MvPolynomial I R) ^ n) :=
-    (mem_ideal_span_X_pow_iff R f).mpr fun d hd => by_contra fun hne => by
+    (MvPolynomial.mem_ideal_span_X_pow_iff f).mpr fun d hd => by_contra fun hne => by
       have hdeg :=
         (SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff R M b (m + 1) y.1).mpr y.2 hne
       obtain ⟨i, hi⟩ : ∃ i, 0 < d i := not_forall_not.mp fun hall => by
         have : d = 0 := Finsupp.ext fun j => Nat.eq_zero_of_not_pos (hall j)
         simp [this] at hdeg
-      have h0 := (mem_ideal_span_X_pow_iff R (pderiv i f)).mp (hpderiv i)
+      have h0 := (MvPolynomial.mem_ideal_span_X_pow_iff (pderiv i f)).mp (hpderiv i)
         (d - Finsupp.single i 1) fun j => lt_of_le_of_lt tsub_le_self (hd j)
       rw [MvPolynomial.coeff_pderiv, tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr hi),
         ← Nat.cast_succ, Finsupp.tsub_apply, Finsupp.single_eq_same, Nat.succ_eq_add_one,

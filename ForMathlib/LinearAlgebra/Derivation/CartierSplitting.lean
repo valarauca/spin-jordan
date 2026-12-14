@@ -381,26 +381,38 @@ theorem finrank_frobTwist (M : Type v) [AddCommGroup M] [Module R M]
     finrank R (frobTwist R M n) = finrank R M := by
   simp [finrank, rank_frobTwist R hn hchoose M]
 
+/-- Canonical `R`-linear lift of an additive `n`-homogeneous map `φ : M → P` to
+`frobTwist R M n →ₗ[R] P` for any `[Module.Projective R M]`, `[AddCommMonoid P] [Module R P]`,
+`n ≠ 0`, and vanishing middle binomials (non-vacuous for all `n ≥ 1`, including `n = 1`). -/
+noncomputable def frobTwistLift {M : Type v} {P : Type*} [AddCommGroup M] [Module R M]
+    [Projective R M] [AddCommMonoid P] [Module R P] (φ : M → P)
+    (_hadd : ∀ u v, φ (u + v) = φ u + φ v) (_hsmul : ∀ (r : R) (v : M), φ (r • v) = r ^ n • φ v) :
+    frobTwist R M n →ₗ[R] P :=
+  ((powBasis R hn hchoose (Finsupp.basisSingleOne : Basis M R (M →₀ R))).constr R φ) ∘ₗ
+    frobTwistMap R n (Classical.choose (Module.projective_lifting_property
+      (Finsupp.linearCombination R (id : M → M)) LinearMap.id
+      (Finsupp.linearCombination_id_surjective R M)))
+
+@[simp] theorem frobTwistLift_pow {M : Type v} {P : Type*} [AddCommGroup M] [Module R M]
+    [Projective R M] [AddCommMonoid P] [Module R P] (φ : M → P)
+    (hadd : ∀ u v, φ (u + v) = φ u + φ v) (hsmul : ∀ (r : R) (v : M), φ (r • v) = r ^ n • φ v)
+    (v : M) : frobTwistLift R hn hchoose φ hadd hsmul (frobTwistPow R M n v) = φ v := by
+  let b : Basis M R (M →₀ R) := Finsupp.basisSingleOne
+  let hs := Classical.choose_spec (Module.projective_lifting_property
+    (Finsupp.linearCombination R (id : M → M)) LinearMap.id
+    (Finsupp.linearCombination_id_surjective R M))
+  let φHom : M →+ P := AddMonoidHom.mk ⟨φ, by simpa [zero_pow hn] using hsmul 0 0⟩ hadd
+  change ((powBasis R hn hchoose b).constr R φ) (frobTwistMap R n _ (frobTwistPow R M n v)) = φ v
+  rw [frobTwistMap_pow, frobTwistPow_eq_sum R hn hchoose b, _root_.map_sum,
+    Finset.sum_congr rfl fun i _ => by
+      rw [LinearMap.map_smul, ← powBasis_apply R hn hchoose b i, Basis.constr_basis, ← hsmul]]
+  exact (_root_.map_sum φHom _ _).symm.trans (congrArg φ (LinearMap.congr_fun hs v))
+
 end BinomialBasis
 
 section BasisAndProjective
 variable {n : ℕ} (h : IsShearExponent R n)
 include h
-
-noncomputable def cartierSectionOfBasis {M : Type v} [AddCommGroup M] [Module R M]
-    [((truncIdeal R n M).restrictScalars R).IsCoideal] {I : Type*} (b : Basis I R M) :
-    frobTwist R M n →ₗ[R] cartierQ R M h.two_le :=
-  (powBasis R h.ne_zero (fun _ => h.choose_eq_zero) b).constr R fun i => cartierSigma R M h (b i)
-
-theorem cartierSectionOfBasis_pow {M : Type v} [AddCommGroup M] [Module R M]
-    [((truncIdeal R n M).restrictScalars R).IsCoideal] {I : Type*} (b : Basis I R M) (v : M) :
-    cartierSectionOfBasis R h b (frobTwistPow R M n v) = cartierSigma R M h v := by
-  rw [frobTwistPow_eq_sum R h.ne_zero (fun _ => h.choose_eq_zero) b v, _root_.map_sum]
-  conv_rhs => rw [← b.linearCombination_repr v, Finsupp.linearCombination_apply, Finsupp.sum]
-  rw [_root_.map_sum]
-  exact Finset.sum_congr rfl fun i _ => by
-    rw [← powBasis_apply R h.ne_zero (fun _ => h.choose_eq_zero) b i, LinearMap.map_smul,
-      cartierSectionOfBasis, Basis.constr_basis, cartierSigma_smul]
 
 section Projective
 variable (M : Type v) [AddCommGroup M] [Module R M]
@@ -409,22 +421,13 @@ variable (M : Type v) [AddCommGroup M] [Module R M]
 /-- Canonical `R`-linear Cartier section for any `[Module.Projective R M]`. -/
 noncomputable def cartierSection [Projective R M] :
     frobTwist R M n →ₗ[R] cartierQ R M h.two_le :=
-  have := h.isCoideal_truncIdeal (M →₀ R)
-  let p : (M →₀ R) →ₗ[R] M := Finsupp.linearCombination R id
-  let s : M →ₗ[R] (M →₀ R) := Classical.choose (Module.projective_lifting_property p LinearMap.id
-    (Finsupp.linearCombination_id_surjective R M))
-  cartierQMap R h p ∘ₗ cartierSectionOfBasis R h (Finsupp.basisSingleOne : Basis M R (M →₀ R)) ∘ₗ
-    frobTwistMap R n s
+  frobTwistLift R h.ne_zero (fun _ => h.choose_eq_zero) (cartierSigma R M h)
+    (cartierSigma_add R M h) (cartierSigma_smul R M h)
 
 @[simp] theorem cartierSection_pow [Projective R M] (v : M) :
-    cartierSection R h M (frobTwistPow R M n v) = cartierSigma R M h v := by
-  have := h.isCoideal_truncIdeal (M →₀ R)
-  dsimp only [cartierSection, LinearMap.comp_apply]
-  rw [frobTwistMap_pow, cartierSectionOfBasis_pow, cartierSigma_natural]
-  have hs := Classical.choose_spec
-    (Module.projective_lifting_property (Finsupp.linearCombination R (id : M → M)) LinearMap.id
-      (Finsupp.linearCombination_id_surjective R M))
-  exact congrArg (cartierSigma R M h) (LinearMap.congr_fun hs v)
+    cartierSection R h M (frobTwistPow R M n v) = cartierSigma R M h v :=
+  frobTwistLift_pow R h.ne_zero (fun _ => h.choose_eq_zero) (cartierSigma R M h)
+    (cartierSigma_add R M h) (cartierSigma_smul R M h) v
 
 theorem cartierSection_unique [Projective R M] {s : frobTwist R M n →ₗ[R] cartierQ R M h.two_le}
     (hs : ∀ v, s (frobTwistPow R M n v) = cartierSigma R M h v) : s = cartierSection R h M :=

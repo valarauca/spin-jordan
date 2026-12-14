@@ -27,6 +27,56 @@ Establishes the universal parity closure engines in `Core/`:
 open LinearMap Module Module.End
 open scoped TensorProduct
 
+namespace Module.End
+
+/-- For the zero endomorphism over an arbitrary nontrivial `[Ring R]`, `blockCount 0 c` is
+`Module.finrank R M` when `c = 1` and `0` otherwise. -/
+theorem blockCount_zero {R M : Type*} [Ring R] [Nontrivial R] [AddCommGroup M] [Module R M]
+    (c : ℕ) :
+    blockCount (0 : Module.End R M) c = if c = 1 then Module.finrank R M else 0 := by
+  rcases c with _ | _ | c
+  · simp [blockCount]
+  · simpa [blockCount] using (BottomLayer.zeroZeroEquiv (R := R) (M := M)).finrank_eq
+  · have := BottomLayer.subsingleton_zero (R := R) (M := M) (k := c + 1) (Nat.succ_pos c)
+    simp [blockCount, Module.finrank_zero_of_subsingleton]
+
+/-- Polymorphic single-layer `HasLayerParity` characterization over an arbitrary nontrivial
+`[Ring R]` and independent module universes: if `j₀ < p - 1`, `BottomLayer N (j - 1)` vanishes for
+all `j - 1 ≠ j₀` (`1 ≤ j < p`), and `e : BottomLayer N j₀ ≃ₗ[R] W` intertwines
+`BottomLayer.map hcomm j₀` with `f : Module.End R W`, then `HasLayerParity p N g ε` holds iff
+`HasParity p (f - 1) (ε + j₀)`. -/
+theorem hasLayerParity_iff_of_single_layer {R M W : Type*} [Ring R] [Nontrivial R]
+    [AddCommGroup M] [Module R M] [AddCommGroup W] [Module R W]
+    {N g : Module.End R M} {f : Module.End R W} {p j₀ ε : ℕ}
+    (hj₀ : j₀ < p - 1) (hcomm : g ∘ₗ N = N ∘ₗ g)
+    (hsub : ∀ j, 1 ≤ j → j < p → j - 1 ≠ j₀ → Subsingleton (BottomLayer N (j - 1)))
+    (e : BottomLayer N j₀ ≃ₗ[R] W)
+    (he : e.toLinearMap ∘ₗ BottomLayer.map hcomm j₀ = f ∘ₗ e.toLinearMap) :
+    HasLayerParity p N g ε ↔ HasParity p (f - 1) (ε + j₀) := by
+  have hsub_eq : BottomLayer.map (intertwine_sub_one hcomm) j₀ =
+      BottomLayer.map hcomm j₀ - 1 :=
+    LinearMap.ext fun z => Submodule.Quotient.induction_on _ z fun ⟨_, _⟩ => rfl
+  have he' : e.toLinearMap ∘ₗ BottomLayer.map (intertwine_sub_one hcomm) j₀ =
+      (f - 1) ∘ₗ e.toLinearMap := by
+    rw [hsub_eq]
+    exact intertwine_sub_one_iff.mpr he
+  constructor
+  · intro h
+    have hpar0 := h.2 (j₀ + 1) (Nat.succ_pos j₀) (by omega)
+    have hε : ε + (j₀ + 1) - 1 = ε + j₀ := by omega
+    rw [Nat.add_sub_cancel, hε] at hpar0
+    exact (hasParity_iff_of_equiv e he').mp hpar0
+  · intro hf
+    refine ⟨hcomm, fun j hj1 hjp => ?_⟩
+    by_cases hj : j - 1 = j₀
+    · have hε : ε + j - 1 = ε + j₀ := by omega
+      rw [hj, hε]
+      exact (hasParity_iff_of_equiv e he').mpr hf
+    · have := hsub j hj1 hjp hj
+      exact HasParity.of_subsingleton _
+
+end Module.End
+
 namespace Core
 
 universe u
@@ -293,5 +343,69 @@ theorem hasParity_exteriorPower_jordan {K : Type u} [Field K] {p d : ℕ}
   · exact hpar.congr_mod (hmod m hd1).symm
 
 end PoincareParity
+
+/-- Lift single-Jordan-block parity to an arbitrary finite-dimensional nilpotent endomorphism `D`
+with uniform Jordan-block parity `∀ c, blockCount D c ≠ 0 → c % 2 = δ % 2` for any
+`F : GradedExpAlg K` and any prime `p`. At `p = 2`, every even block is `2`-free so `HasParity 2`
+constrains only odd blocks (which satisfy `c % 2 = 1`), matching `hasParity_of_prime_pow` and
+`hasParity_exteriorPower_all`; for odd primes `p`, all non-free block sizes are constrained. -/
+theorem GradedExpAlg.hasParity_of_jordanBlock {K V : Type u} [Field K] {p : ℕ}
+    [Fact p.Prime] [CharP K p] [AddCommGroup V] [Module K V] [Module.Finite K V]
+    (F : GradedExpAlg K) {D : Module.End K V} {δ : ℕ} (hD : IsNilpotent D)
+    (hpar : ∀ c, blockCount D c ≠ 0 → c % 2 = δ % 2)
+    (hsingle : ∀ d, blockCount D d ≠ 0 → ∀ m,
+      HasParity p (F.map m (JordanBlock.unip K d) - 1) (m * (d - 1) + 1)) (m : ℕ) :
+    HasParity p (F.map m (1 + D) - 1) (m * (δ + 1) + 1) := by
+  have hpi : ∀ (r : ℕ) (sz : Fin r → ℕ), (∀ i, 1 ≤ sz i) → (∀ i, sz i % 2 = δ % 2) →
+      (∀ i m, HasParity p (F.map m (JordanBlock.unip K (sz i)) - 1) (m * (sz i - 1) + 1)) →
+      ∀ m, HasParity p (F.map m (1 + LinearMap.piMap fun i => JordanBlock.shift K (sz i)) - 1)
+        (m * (δ + 1) + 1) := by
+    intro r
+    induction r with
+    | zero =>
+      intro sz _ _ _ m
+      rcases Nat.eq_zero_or_pos m with rfl | hmpos
+      · rw [F.map_zero_eq _ LinearMap.id, F.map_id, ← Module.End.one_eq_id, sub_self]
+        simpa using HasParity.zero (R := K) (M := F.obj (∀ i : Fin 0, Fin (sz i) → K) 0)
+      · have := F.subsingleton_of_subsingleton_of_pos (V := ∀ i : Fin 0, Fin (sz i) → K) hmpos
+        exact HasParity.of_subsingleton _
+    | succ r ih =>
+      intro sz hsz hszp hszs m
+      let e := (F.mapEquiv m (piSuccEquiv (R := K) sz)).trans (F.prodEquiv _ _ m)
+      have he : e.toLinearMap ∘ₗ
+          (F.map m (1 + LinearMap.piMap fun i => JordanBlock.shift K (sz i)) - 1) =
+          (DirectSum.lmap fun k : Fin (m + 1) =>
+            groupTensor (F.map k.1 (JordanBlock.unip K (sz 0)) - 1)
+              (F.map (m - k.1) (1 + LinearMap.piMap fun i : Fin r =>
+                JordanBlock.shift K (sz i.succ)) - 1)) ∘ₗ e.toLinearMap := by
+        change ((F.prodEquiv _ _ m).toLinearMap ∘ₗ F.map m (piSuccEquiv sz).toLinearMap) ∘ₗ _ = _
+        rw [LinearMap.comp_assoc, F.map_intertwine_sub_one (piSuccEquiv_intertwine sz) m,
+          ← LinearMap.comp_assoc, F.prodEquiv_intertwine_sub_one _ _ m, LinearMap.comp_assoc]
+        rfl
+      rw [hasParity_iff_of_equiv e he, hasParity_directSum_iff]
+      intro k
+      have htail : IsNilpotent (LinearMap.piMap fun i : Fin r => JordanBlock.shift K (sz i.succ)) :=
+        ⟨∑ i : Fin r, sz i.succ, piMap_shift_pow_eq_zero fun i =>
+          Finset.single_le_sum (f := fun j : Fin r => sz j.succ) (fun _ _ => by omega) (by simp)⟩
+      refine (hasParity_groupTensor (p := p)
+        (F.isNilpotent_map_one_add_sub_one Fact.out (CharP.cast_eq_zero K p)
+          ⟨sz 0, JordanBlock.shift_pow_self K (sz 0)⟩ k.1)
+        (F.isNilpotent_map_one_add_sub_one Fact.out (CharP.cast_eq_zero K p) htail (m - k.1))
+        (hszs 0 k.1) (ih (fun i => sz i.succ) (fun i => hsz i.succ) (fun i => hszp i.succ)
+          (fun i => hszs i.succ) (m - k.1))).congr_mod ?_
+      have hpar0 : (k.1 * (sz 0 - 1)) % 2 = (k.1 * (δ + 1)) % 2 := by
+        rw [Nat.mul_mod, Nat.mul_mod k.1 (δ + 1),
+          show (sz 0 - 1) % 2 = (δ + 1) % 2 from by have := hsz 0; have := hszp 0; omega]
+      have hadd : k.1 * (δ + 1) + (m - k.1) * (δ + 1) = m * (δ + 1) := by
+        rw [← add_mul, Nat.add_sub_cancel' (Nat.lt_succ_iff.mp k.2)]
+      omega
+  obtain ⟨r, sz, hsz, e, he⟩ := JordanBlock.exists_jordanDecomposition hD.choose_spec
+  have hbc (i : Fin r) : blockCount D (sz i) ≠ 0 := by
+    rw [blockCount_eq_of_equiv e he, blockCount_piMap]
+    exact Nat.ne_of_gt <| lt_of_lt_of_le (by simp [blockCount_shift, Nat.ne_of_gt (hsz i).1])
+      (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i))
+  exact (hasParity_iff_of_equiv (F.mapEquiv m e) (F.map_intertwine_sub_one he m)).mpr
+    (hpi r sz (fun i => (hsz i).1) (fun i => hpar (sz i) (hbc i))
+      (fun i => hsingle (sz i) (hbc i)) m)
 
 end Core

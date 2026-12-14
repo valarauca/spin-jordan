@@ -84,6 +84,21 @@ theorem SameModIp.trans {M₂ M₃ : Type*} [AddCommGroup M₂] [Module R M₂]
     {N₃ : Module.End R M₃} (h₁ : SameModIp p N₁ N₂) (h₂ : SameModIp p N₂ N₃) :
     SameModIp p N₁ N₃ := fun c hc => (h₁ c hc).trans (h₂ c hc)
 
+/-- Any additive-on-Jordan-blocks construction killing `p`-divisible blocks preserves `SameModIp p`. -/
+theorem SameModIp.of_blockCount_eq_sum {M₂ W₁ W₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup W₁] [Module R W₁] [AddCommGroup W₂] [Module R W₂] {p : ℕ} {f : ℕ → ℕ → ℕ}
+    {A₁ : Module.End R M} {A₂ : Module.End R M₂} {T₁ : Module.End R W₁} {T₂ : Module.End R W₂}
+    (hA₁ : IsNilpotent A₁) (hA₂ : IsNilpotent A₂) (hA : SameModIp p A₁ A₂)
+    (h1 : ∀ n c, A₁ ^ n = 0 → ¬ p ∣ c → blockCount T₁ c = ∑ s ∈ Finset.Icc 1 n, blockCount A₁ s * f s c)
+    (h2 : ∀ n c, A₂ ^ n = 0 → ¬ p ∣ c → blockCount T₂ c = ∑ s ∈ Finset.Icc 1 n, blockCount A₂ s * f s c)
+    (hf : ∀ s c, p ∣ s → ¬ p ∣ c → f s c = 0) : SameModIp p T₁ T₂ := fun c hc => by
+  obtain ⟨n₁, hn₁⟩ := hA₁
+  obtain ⟨n₂, hn₂⟩ := hA₂
+  rw [h1 _ c (pow_eq_zero_of_le (le_max_left n₁ n₂) hn₁) hc,
+    h2 _ c (pow_eq_zero_of_le (le_max_right n₁ n₂) hn₂) hc]
+  exact Finset.sum_congr rfl fun s _ =>
+    if hps : p ∣ s then by rw [hf s c hps hc, mul_zero, mul_zero] else by rw [hA s hps]
+
 theorem intertwine_sub_one {D x : Module.End R M} (h : x ∘ₗ D = D ∘ₗ x) :
     (x - 1) ∘ₗ D = D ∘ₗ (x - 1) := by
   rw [sub_comp, comp_sub, h, Module.End.one_eq_id, id_comp, comp_id]
@@ -96,17 +111,8 @@ structure HasLayerParity (p : ℕ) (D x : Module.End R M) (ε : ℕ) : Prop wher
     HasParity p (BottomLayer.map (intertwine_sub_one comm) (c - 1)) (ε + c - 1)
 
 theorem HasParity.of_subsingleton [Nontrivial R] [Subsingleton M] {p ε : ℕ} (N : Module.End R M) :
-    HasParity p N ε := fun c _ _ hne => by
-  cases c with
-  | zero => exact absurd (by simp [blockCount]) hne
-  | succ k =>
-    have : Subsingleton (BottomLayer N k) :=
-      ⟨fun a b => Submodule.Quotient.induction_on _ a fun _ =>
-        Submodule.Quotient.induction_on _ b fun _ =>
-          congrArg Submodule.Quotient.mk (Subtype.ext (Subsingleton.elim _ _))⟩
-    exact absurd (by
-      simp only [blockCount, Nat.succ_ne_zero, ↓reduceIte]
-      exact Module.finrank_zero_of_subsingleton) hne
+    HasParity p N ε := fun c hc _ hne =>
+  absurd (blockCount_eq_zero_of_pow_eq_zero (n := 0) (Subsingleton.elim _ _) hc) hne
 
 theorem HasParity.zero [Nontrivial R] {p : ℕ} : HasParity p (0 : Module.End R M) 1 :=
   fun c hc _ hne => by

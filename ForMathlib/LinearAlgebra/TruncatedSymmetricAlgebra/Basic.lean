@@ -60,7 +60,34 @@ noncomputable def ι : M →ₗ[R] TruncatedSymmetricAlgebra R n M :=
   rw [← mk_ι, ← map_pow]
   exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨v, rfl⟩)
 
+/-- Induction principle on `TruncatedSymmetricAlgebra R n M`. -/
+@[elab_as_elim]
+theorem induction {C : TruncatedSymmetricAlgebra R n M → Prop}
+    (algebraMap : ∀ r, C (algebraMap R _ r)) (ι : ∀ v, C (ι R n M v))
+    (mul : ∀ a b, C a → C b → C (a * b)) (add : ∀ a b, C a → C b → C (a + b))
+    (x : TruncatedSymmetricAlgebra R n M) : C x := by
+  obtain ⟨y, rfl⟩ := mk_surjective R n M x
+  induction y using SymmetricAlgebra.induction with
+  | algebraMap r => simpa using algebraMap r
+  | ι v => exact ι v
+  | mul a b ha hb => simpa using mul _ _ ha hb
+  | add a b ha hb => simpa using add _ _ ha hb
+
 variable {M}
+
+section SemiringExt
+variable {A : Type*} [Semiring A] [Algebra R A]
+
+@[ext 1200] theorem algHom_ext {F G : TruncatedSymmetricAlgebra R n M →ₐ[R] A}
+    (h : F.toLinearMap.comp (ι R n M) = G.toLinearMap.comp (ι R n M)) : F = G := by
+  ext x
+  induction x using TruncatedSymmetricAlgebra.induction with
+  | algebraMap r => rw [AlgHom.commutes, AlgHom.commutes]
+  | ι v => exact LinearMap.congr_fun h v
+  | mul a b ha hb => rw [map_mul, map_mul, ha, hb]
+  | add a b ha hb => rw [map_add, map_add, ha, hb]
+
+end SemiringExt
 
 section Lift
 variable {A : Type*} [CommSemiring A] [Algebra R A]
@@ -84,13 +111,45 @@ noncomputable def lift : TruncatedSymmetricAlgebra R n M →ₐ[R] A :=
 
 end Lift
 
+section LiftOfComm
+variable {A : Type*} [Semiring A] [Algebra R A]
+  (f : M →ₗ[R] A) (hcomm : ∀ u v : M, f u * f v = f v * f u)
+  (hf : ∀ v : M, (f v) ^ n = 0)
+
+/-- Lift a pairwise-commuting `n`-nilpotent linear map into any `[Semiring A] [Algebra R A]`
+by factoring through the commutative subalgebra `Algebra.adjoin R (Set.range f)`.
+Boundary cases: at `n = 0`, `(f v)^0 = 1 = 0` forces `Subsingleton A` (matching `lift`); at `n = 1`,
+`hf` forces `f = 0` and `TruncatedSymmetricAlgebra R 1 M ≃ R`. Non-degenerate for `2 ≤ n`. -/
+noncomputable def liftOfComm : TruncatedSymmetricAlgebra R n M →ₐ[R] A := by
+  let C : Subalgebra R A := Algebra.adjoin R (Set.range f)
+  have hCcomm : ∀ x y : C, x * y = y * x := fun ⟨x, hx⟩ ⟨y, hy⟩ => Subtype.ext <| by
+    change x * y = y * x
+    induction hx using Algebra.adjoin_induction with
+    | mem u hu =>
+      rcases hu with ⟨u, rfl⟩
+      induction hy using Algebra.adjoin_induction with
+      | mem v hv => rcases hv with ⟨v, rfl⟩; exact hcomm u v
+      | algebraMap r => exact (Algebra.commutes r (f u)).symm
+      | add a b _ _ ha hb => rw [mul_add, add_mul, ha, hb]
+      | mul a b _ _ ha hb => rw [← mul_assoc, ha, mul_assoc, hb, ← mul_assoc]
+    | algebraMap r => exact Algebra.commutes r y
+    | add a b _ _ ha hb => rw [add_mul, mul_add, ha, hb]
+    | mul a b _ _ ha hb => rw [mul_assoc, hb, ← mul_assoc, ha, mul_assoc]
+  letI : CommSemiring C := { (inferInstance : Semiring C) with mul_comm := hCcomm }
+  let fC : M →ₗ[R] C := f.codRestrict C.toSubmodule fun v => Algebra.subset_adjoin ⟨v, rfl⟩
+  exact C.val.comp (lift R n fC fun v => Subtype.ext <| by
+    change (fC v : A) ^ n = 0
+    exact hf v)
+
+@[simp] theorem liftOfComm_ι (v : M) : liftOfComm R n f hcomm hf (ι R n M v) = f v := by
+  unfold liftOfComm
+  simp [lift_ι]
+  rfl
+
+end LiftOfComm
+
 section LiftEquiv
 variable {A : Type*} [CommSemiring A] [Algebra R A]
-
-@[ext 1200] theorem algHom_ext {F G : TruncatedSymmetricAlgebra R n M →ₐ[R] A}
-    (h : F.toLinearMap.comp (ι R n M) = G.toLinearMap.comp (ι R n M)) : F = G := by
-  refine Ideal.Quotient.algHom_ext R (SymmetricAlgebra.algHom_ext ?_)
-  ext v; exact LinearMap.congr_fun h v
 
 /-- Equivalence between `n`-nilpotent linear maps `M →ₗ[R] A` and algebra homs from
 `TruncatedSymmetricAlgebra R n M`. -/
@@ -111,19 +170,6 @@ noncomputable def liftEquiv :
       change F (ι R n M v) ^ n = 0; rw [← map_pow, ι_pow_eq_zero, map_zero]⟩ := rfl
 
 end LiftEquiv
-
-/-- Induction principle on `TruncatedSymmetricAlgebra R n M`. -/
-@[elab_as_elim]
-theorem induction {C : TruncatedSymmetricAlgebra R n M → Prop}
-    (algebraMap : ∀ r, C (algebraMap R _ r)) (ι : ∀ v, C (ι R n M v))
-    (mul : ∀ a b, C a → C b → C (a * b)) (add : ∀ a b, C a → C b → C (a + b))
-    (x : TruncatedSymmetricAlgebra R n M) : C x := by
-  obtain ⟨y, rfl⟩ := mk_surjective R n M x
-  induction y using SymmetricAlgebra.induction with
-  | algebraMap r => simpa using algebraMap r
-  | ι v => exact ι v
-  | mul a b ha hb => simpa using mul _ _ ha hb
-  | add a b ha hb => simpa using add _ _ ha hb
 
 end Basic
 

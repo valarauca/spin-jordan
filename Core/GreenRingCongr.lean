@@ -206,15 +206,11 @@ theorem blockCount_lieTensor_eq_sum_add_sum_of_sameModIp {A : Module.End K V₁}
 theorem SameModIp.lieTensor_congr_left {A₁ : Module.End K V₁} {A₂ : Module.End K V₂}
     {B : Module.End K W₁} (hA₁ : IsNilpotent A₁) (hA₂ : IsNilpotent A₂) (hB : IsNilpotent B)
     (hA : SameModIp p A₁ A₂) :
-    SameModIp p (lieTensor A₁ B) (lieTensor A₂ B) := fun c hc => by
-  obtain ⟨n₁, hn₁⟩ := hA₁
-  obtain ⟨n₂, hn₂⟩ := hA₂
-  rw [blockCount_lieTensor_eq_sum (pow_eq_zero_of_le (le_max_left _ _) hn₁) B c,
-    blockCount_lieTensor_eq_sum (pow_eq_zero_of_le (le_max_right _ _) hn₂) B c]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  by_cases hps : p ∣ s
-  · rw [blockCount_lieTensor_shift_left_eq_zero_of_dvd hB hps hc, mul_zero, mul_zero]
-  · rw [hA s hps]
+    SameModIp p (lieTensor A₁ B) (lieTensor A₂ B) :=
+  SameModIp.of_blockCount_eq_sum hA₁ hA₂ hA
+    (fun _ c hn _ => blockCount_lieTensor_eq_sum hn B c)
+    (fun _ c hn _ => blockCount_lieTensor_eq_sum hn B c)
+    (fun _ _ hs hc => blockCount_lieTensor_shift_left_eq_zero_of_dvd hB hs hc)
 
 section Congr
 

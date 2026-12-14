@@ -92,13 +92,14 @@ theorem hasParity_truncSymDegP_of_lt_add [StrongRankCondition R] {p N w : ℕ}
   have := hpow (N - 1)
   omega
 
-/-- Commutativity of `mapDeg (f.rTensor U) m` with `mapDeg (1 + D.lTensor V) m - 1` over any
-`[CommRing R]`. -/
-theorem comm_truncSymDegP_lTensor_rTensor {V U : Type*} [AddCommGroup V] [Module R V]
-    [AddCommGroup U] [Module R U] (n m : ℕ) (f : Module.End R V) (D : Module.End R U) :
+/-- Commutativity of `mapDeg (f.rTensor U) m` with `mapDeg (1 + D.lTensor _) m - 1` for an
+arbitrary linear map `f : V₁ →ₗ[R] V₂` over any `[CommRing R]`. -/
+theorem comm_truncSymDegP_lTensor_rTensor {V₁ V₂ U : Type*} [AddCommGroup V₁] [Module R V₁]
+    [AddCommGroup V₂] [Module R V₂] [AddCommGroup U] [Module R U]
+    (n m : ℕ) (f : V₁ →ₗ[R] V₂) (D : Module.End R U) :
     TruncatedSymmetricAlgebra.mapDeg R n (f.rTensor U) m ∘ₗ
-        (TruncatedSymmetricAlgebra.mapDeg R n (1 + D.lTensor V) m - 1) =
-      (TruncatedSymmetricAlgebra.mapDeg R n (1 + D.lTensor V) m - 1) ∘ₗ
+        (TruncatedSymmetricAlgebra.mapDeg R n (1 + D.lTensor V₁) m - 1) =
+      (TruncatedSymmetricAlgebra.mapDeg R n (1 + D.lTensor V₂) m - 1) ∘ₗ
         TruncatedSymmetricAlgebra.mapDeg R n (f.rTensor U) m := by
   refine intertwine_sub_one_iff.mpr ?_
   rw [← TruncatedSymmetricAlgebra.mapDeg_comp, ← TruncatedSymmetricAlgebra.mapDeg_comp]

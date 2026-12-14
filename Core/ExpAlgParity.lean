@@ -254,6 +254,18 @@ theorem GradedExpAlg.map_one_add_sub_one_pow_p_eq_zero {p : ℕ} [Fact p.Prime] 
     (F.map k (1 + D) - 1) ^ p = 0 :=
   F.map_one_add_sub_one_pow_eq_zero (Fact.out : p.Prime).one_le choose_prime_cast_eq_zero hD k
 
+/-- Trivial `a = 0` block layer-parity for any positive degree `1 ≤ m` over `[CommRing R]`. -/
+theorem GradedExpAlg.hasPSplitBlockLayerParity_zero [Nontrivial R] {p m w b : ℕ} (hm : 1 ≤ m) :
+    F.HasPSplitBlockLayerParity p m w 0 b := by
+  have : Subsingleton ((Fin 0 → R) ⊗[R] (Fin b → R)) := subsingleton_iff.mpr fun x y => by
+    have h0 (z : (Fin 0 → R) ⊗[R] (Fin b → R)) : z = 0 :=
+      TensorProduct.inductionOn (motive := (· = 0)) z
+        (fun u _ => by rw [Subsingleton.elim u 0, TensorProduct.zero_tmul])
+        fun _ _ hx hy => by rw [hx, hy, add_zero]
+    rw [h0 x, h0 y]
+  have := F.subsingleton_of_subsingleton_of_pos (V := (Fin 0 → R) ⊗[R] (Fin b → R)) hm
+  exact ⟨Subsingleton.elim _ _, fun _ _ _ => HasParity.of_subsingleton _⟩
+
 end PSplitDefs
 
 section FieldEngine

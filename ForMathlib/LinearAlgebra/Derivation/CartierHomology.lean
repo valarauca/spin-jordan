@@ -438,6 +438,60 @@ theorem cartierSplitting_intertwine [Projective R M] (h : IsShearExponent R n)
 
 end EndomorphismAPI
 
+section FrobTwistProd
+
+variable {n : ℕ} (hn : n ≠ 0) (hchoose : ∀ k, 0 < k → k < n → (n.choose k : R) = 0)
+  {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+include hn hchoose
+
+/-- Binary-product additivity `frobTwist R (M × N) n ≃ₗ[R] frobTwist R M n × frobTwist R N n`
+over any `[CommRing R]`, arbitrary `[Module R M] [Module R N]`, `n ≠ 0`, and vanishing middle
+binomials (non-vacuous for all `n ≥ 1`, including `n = 1`). -/
+noncomputable def frobTwistProdEquiv :
+    frobTwist R (M × N) n ≃ₗ[R] frobTwist R M n × frobTwist R N n :=
+  LinearEquiv.ofLinearMap
+    ((frobTwistMap R n (LinearMap.fst R M N)).prod (frobTwistMap R n (LinearMap.snd R M N)))
+    ((frobTwistMap R n (LinearMap.inl R M N)).coprod (frobTwistMap R n (LinearMap.inr R M N)))
+    (LinearMap.ext fun ⟨x, y⟩ => by
+      have h1 := LinearMap.comp_coprod (frobTwistMap R n (LinearMap.fst R M N))
+        (frobTwistMap R n (LinearMap.inl R M N)) (frobTwistMap R n (LinearMap.inr R M N))
+      have h2 := LinearMap.comp_coprod (frobTwistMap R n (LinearMap.snd R M N))
+        (frobTwistMap R n (LinearMap.inl R M N)) (frobTwistMap R n (LinearMap.inr R M N))
+      simp only [← frobTwistMap_comp, LinearMap.fst_comp_inl, LinearMap.fst_comp_inr,
+        LinearMap.snd_comp_inl, LinearMap.snd_comp_inr, frobTwistMap_id,
+        frobTwistMap_zero R hn] at h1 h2
+      exact Prod.ext (by simpa using LinearMap.congr_fun h1 (x, y))
+        (by simpa using LinearMap.congr_fun h2 (x, y)))
+    (frobTwist_linearMap_ext R fun ⟨u, v⟩ => by
+      change frobTwistMap R n (LinearMap.inl R M N)
+            (frobTwistMap R n (LinearMap.fst R M N) (frobTwistPow R (M × N) n (u, v))) +
+          frobTwistMap R n (LinearMap.inr R M N)
+            (frobTwistMap R n (LinearMap.snd R M N) (frobTwistPow R (M × N) n (u, v))) =
+        frobTwistPow R (M × N) n (u, v)
+      rw [frobTwistMap_pow, frobTwistMap_pow, frobTwistMap_pow, frobTwistMap_pow]
+      refine Subtype.ext <| Subtype.ext ?_
+      change (SymmetricAlgebra.ι R (M × N) (u, 0)) ^ n +
+          (SymmetricAlgebra.ι R (M × N) (0, v)) ^ n =
+        (SymmetricAlgebra.ι R (M × N) (u, v)) ^ n
+      rw [← add_pow_eq_add_pow_of_choose_eq_zero hn hchoose, ← _root_.map_add]
+      congr 2; ext <;> simp)
+
+@[simp] theorem frobTwistProdEquiv_pow (u : M) (v : N) :
+    frobTwistProdEquiv R hn hchoose (frobTwistPow R (M × N) n (u, v)) =
+      (frobTwistPow R M n u, frobTwistPow R N n v) :=
+  Prod.ext (frobTwistMap_pow R n (LinearMap.fst R M N) (u, v))
+    (frobTwistMap_pow R n (LinearMap.snd R M N) (u, v))
+
+theorem frobTwistProdEquiv_natural {M' N' : Type*} [AddCommGroup M'] [Module R M']
+    [AddCommGroup N'] [Module R N'] (f : M →ₗ[R] M') (g : N →ₗ[R] N') :
+    (frobTwistProdEquiv R hn hchoose (M := M') (N := N')).toLinearMap ∘ₗ
+        frobTwistMap R n (f.prodMap g) =
+      (frobTwistMap R n f).prodMap (frobTwistMap R n g) ∘ₗ
+        (frobTwistProdEquiv R hn hchoose (M := M) (N := N)).toLinearMap :=
+  frobTwist_linearMap_ext R fun ⟨u, v⟩ => Prod.ext (by simp) (by simp)
+
+end FrobTwistProd
+
 end FunctorialityAndShortExact
 
 end TruncatedSymmetricAlgebra

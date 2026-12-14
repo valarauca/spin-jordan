@@ -256,14 +256,8 @@ theorem symDegPKerFrobSubEquiv_intertwine {N w : ℕ} (hN : 1 ≤ N) (hw₁ : p 
   have hch : ∀ m, 0 < m → m < p → (p.choose m : R) = 0 :=
     fun _ => choose_prime_eq_zero_of_natCast_eq_zero hp hp0
   have h1 := LinearMap.congr_fun
-    (TruncatedSymmetricAlgebra.frobTwistBasisEquiv_intertwine R hp.ne_zero hch
-      (Pi.basisFun R (Fin (w - p ^ (N - 1)))) (D := JordanBlock.shift R (w - p ^ (N - 1)))
-      fun i j => by
-        simp only [Pi.basisFun_repr, Pi.basisFun_apply, JordanBlock.shift_single]
-        split_ifs
-        · simp only [Pi.single_apply]
-          split_ifs <;> simp [zero_pow hp.ne_zero]
-        · simp [zero_pow hp.ne_zero]) v
+    (TruncatedSymmetricAlgebra.frobTwistBasisEquiv_intertwine_shift R hp.ne_zero hch
+      (w - p ^ (N - 1))) v
   have h2 : TruncatedSymmetricAlgebra.frobTwistMap R p (JordanBlock.incl R hw₁) ∘ₗ
         TruncatedSymmetricAlgebra.frobTwistMap R p (JordanBlock.shift R (w - p ^ (N - 1))) =
       (TruncatedSymmetricAlgebra.frobTwistMap R p (JordanBlock.unip R w) - 1) ∘ₗ

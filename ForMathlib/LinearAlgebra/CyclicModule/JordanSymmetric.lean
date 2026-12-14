@@ -29,27 +29,15 @@ section FrobTwistEquivSection
 
 variable {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
-/-- Linear equivalence on `frobTwist` induced by `e : M ≃ₗ[R] N`, obtained by restricting
-`SymmetricAlgebra.mapDegEquiv R e n`. -/
+/-- Linear equivalence on `frobTwist` induced by `e : M ≃ₗ[R] N`. -/
 noncomputable def frobTwistEquiv (n : ℕ) (e : M ≃ₗ[R] N) :
     frobTwist R M n ≃ₗ[R] frobTwist R N n :=
-  LinearEquiv.ofSubmodules (SymmetricAlgebra.mapDegEquiv R e n) (frobTwist R M n) (frobTwist R N n)
-    (Submodule.ext fun y =>
-      ⟨fun ⟨x, hx, hxy⟩ => hxy ▸ by
-          change (SymmetricAlgebra.mapDegEquiv R e n).toLinearMap x ∈ frobTwist R N n
-          rw [SymmetricAlgebra.mapDegEquiv_toLinearMap]
-          exact (frobTwistMap R n e.toLinearMap ⟨x, hx⟩).2,
-       fun hy => ⟨(SymmetricAlgebra.mapDegEquiv R e n).symm y, by
-          change (SymmetricAlgebra.mapDegEquiv R e n).symm.toLinearMap y ∈ frobTwist R M n
-          rw [SymmetricAlgebra.mapDegEquiv_symm_toLinearMap]
-          exact (frobTwistMap R n e.symm.toLinearMap ⟨y, hy⟩).2,
-        (SymmetricAlgebra.mapDegEquiv R e n).apply_symm_apply y⟩⟩)
+  LinearEquiv.ofLinearMap (frobTwistMap R n e.toLinearMap) (frobTwistMap R n e.symm.toLinearMap)
+    (by rw [← frobTwistMap_comp, e.comp_symm, frobTwistMap_id])
+    (by rw [← frobTwistMap_comp, e.symm_comp, frobTwistMap_id])
 
 @[simp] theorem frobTwistEquiv_toLinearMap (n : ℕ) (e : M ≃ₗ[R] N) :
-    (frobTwistEquiv R n e).toLinearMap = frobTwistMap R n e.toLinearMap :=
-  LinearMap.ext fun x => Subtype.ext <| by
-    change (SymmetricAlgebra.mapDegEquiv R e n).toLinearMap x.1 = _
-    rw [SymmetricAlgebra.mapDegEquiv_toLinearMap]; rfl
+    (frobTwistEquiv R n e).toLinearMap = frobTwistMap R n e.toLinearMap := rfl
 
 end FrobTwistEquivSection
 
@@ -76,21 +64,21 @@ noncomputable def frobTwistBasisEquiv {M I : Type*} [AddCommGroup M] [Module R M
     frobTwistBasisEquiv R hn hchoose b (b i) = frobTwistPow R M n (b i) := by
   simp [frobTwistBasisEquiv]
 
-/-- Any endomorphism whose matrix entries in basis `b` satisfy `a ^ n = a` is conjugated to
-`frobTwistMap R n D` by `frobTwistBasisEquiv R hn hchoose b`. -/
-theorem frobTwistBasisEquiv_intertwine {M I : Type*} [AddCommGroup M] [Module R M]
-    (b : Module.Basis I R M) {D : Module.End R M}
-    (hD : ∀ i j, (b.repr (D (b i)) j) ^ n = b.repr (D (b i)) j) :
-    (frobTwistBasisEquiv R hn hchoose b).toLinearMap ∘ₗ D =
-      frobTwistMap R n D ∘ₗ (frobTwistBasisEquiv R hn hchoose b).toLinearMap := by
-  refine b.ext fun i => ?_
+/-- Any linear map `f : M →ₗ[R] N` whose matrix entries in bases `b₁, b₂` satisfy `a ^ n = a`
+is intertwined with `frobTwistMap R n f` by `frobTwistBasisEquiv`. -/
+theorem frobTwistBasisEquiv_intertwine {M N I J : Type*} [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] (b₁ : Module.Basis I R M) (b₂ : Module.Basis J R N)
+    {f : M →ₗ[R] N} (hf : ∀ i j, (b₂.repr (f (b₁ i)) j) ^ n = b₂.repr (f (b₁ i)) j) :
+    (frobTwistBasisEquiv R hn hchoose b₂).toLinearMap ∘ₗ f =
+      frobTwistMap R n f ∘ₗ (frobTwistBasisEquiv R hn hchoose b₁).toLinearMap := by
+  refine b₁.ext fun i => ?_
   simp only [comp_apply, LinearEquiv.coe_toLinearMap, frobTwistBasisEquiv_apply_basis,
-    frobTwistMap_pow, frobTwistPow_eq_sum R hn hchoose b (D (b i))]
+    frobTwistMap_pow, frobTwistPow_eq_sum R hn hchoose b₂ (f (b₁ i))]
   conv_lhs =>
-    rw [← b.linearCombination_repr (D (b i)), Finsupp.linearCombination_apply, Finsupp.sum,
+    rw [← b₂.linearCombination_repr (f (b₁ i)), Finsupp.linearCombination_apply, Finsupp.sum,
       _root_.map_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [_root_.map_smul, frobTwistBasisEquiv_apply_basis, hD i j]
+  rw [_root_.map_smul, frobTwistBasisEquiv_apply_basis, hf i j]
 
 /-- Any product of Jordan shift blocks has `{0, 1}` matrix entries in the standard product basis,
 so `frobTwistBasisEquiv` conjugates `piMap (shift)` to `frobTwistMap (piMap (shift))`. -/
@@ -99,22 +87,32 @@ theorem frobTwistBasisEquiv_intertwine_piShift {m : ℕ} (d : Fin m → ℕ) :
     let S : Module.End R (∀ i : Fin m, Fin (d i) → R) :=
       LinearMap.piMap fun i => JordanBlock.shift R (d i)
     (frobTwistBasisEquiv R hn hchoose b).toLinearMap ∘ₗ S =
-      frobTwistMap R n S ∘ₗ (frobTwistBasisEquiv R hn hchoose b).toLinearMap := by
-  refine frobTwistBasisEquiv_intertwine R hn hchoose _ fun ⟨i, j⟩ ⟨i', j'⟩ => ?_
-  simp only [Pi.basis_apply, Pi.basis_repr, Pi.basisFun_apply, Pi.basisFun_repr]
-  change (JordanBlock.shift R (d i')
-      (Pi.single (M := fun k => Fin (d k) → R) i (Pi.single j (1 : R)) i') j') ^ n =
-    JordanBlock.shift R (d i')
-      (Pi.single (M := fun k => Fin (d k) → R) i (Pi.single j (1 : R)) i') j'
-  by_cases hi : i' = i
-  · subst hi
-    simp only [Pi.single_eq_same, JordanBlock.shift_apply]
-    split_ifs with hlt
-    · by_cases hj : (⟨j'.1 - 1, by omega⟩ : Fin (d i')) = j
-      · simp [hj, one_pow]
-      · simp [Pi.single_eq_of_ne hj, zero_pow hn]
-    · exact zero_pow hn
-  · simp [Pi.single_eq_of_ne hi, zero_pow hn]
+      frobTwistMap R n S ∘ₗ (frobTwistBasisEquiv R hn hchoose b).toLinearMap :=
+  frobTwistBasisEquiv_intertwine R hn hchoose _ _ fun ⟨i, j⟩ ⟨i', j'⟩ => by
+    simp only [Pi.basis_apply, Pi.basis_repr, Pi.basisFun_apply, Pi.basisFun_repr,
+      LinearMap.coe_piMap, Pi.map_apply]
+    rcases eq_or_ne i' i with rfl | hi
+    · rw [Pi.single_eq_same, JordanBlock.shift_single]
+      split_ifs
+      · simp only [Pi.single_apply]
+        split_ifs <;> simp [zero_pow hn]
+      · simp [zero_pow hn]
+    · simp [Pi.single_eq_of_ne hi, zero_pow hn]
+
+/-- Any single Jordan shift block has `{0, 1}` matrix entries in the standard basis, so
+`frobTwistBasisEquiv` conjugates `JordanBlock.shift R d` to `frobTwistMap R n (shift R d)`. -/
+theorem frobTwistBasisEquiv_intertwine_shift (d : ℕ) :
+    (frobTwistBasisEquiv R hn hchoose (Pi.basisFun R (Fin d))).toLinearMap ∘ₗ
+        JordanBlock.shift R d =
+      frobTwistMap R n (JordanBlock.shift R d) ∘ₗ
+        (frobTwistBasisEquiv R hn hchoose (Pi.basisFun R (Fin d))).toLinearMap :=
+  frobTwistBasisEquiv_intertwine R hn hchoose (Pi.basisFun R (Fin d)) (Pi.basisFun R (Fin d))
+    fun i j => by
+      simp only [Pi.basisFun_repr, Pi.basisFun_apply, JordanBlock.shift_single]
+      split_ifs
+      · simp only [Pi.single_apply]
+        split_ifs <;> simp [zero_pow hn]
+      · simp [zero_pow hn]
 
 section FrobTwistSplit
 
@@ -128,19 +126,17 @@ any right-split short exact sequence `E : SplitShortExact R K V W`, identifying
 noncomputable def frobTwistKerEquivOfSplit :
     frobTwist R K n ≃ₗ[R] ↥(LinearMap.ker (frobTwistMap R n E.π)) :=
   let retract : V →ₗ[R] K := LinearMap.fst R K W ∘ₗ E.equiv.toLinearMap
-  have hπi : E.π ∘ₗ E.i = 0 := LinearMap.ext fun k => (E.exact _).mpr ⟨k, rfl⟩
   have hri : retract ∘ₗ E.i = LinearMap.id := LinearMap.ext fun k => by
     simp [retract, KoszulComplex.SplitShortExact.equiv]
   have hsplit : E.i ∘ₗ retract + E.s ∘ₗ E.π = LinearMap.id := LinearMap.ext fun v => by
-    have h1 := (E.equiv.symm_apply_apply v).symm
-    simp only [LinearMap.add_apply, comp_apply, id_apply, retract, LinearEquiv.coe_toLinearMap,
-      LinearMap.fst_apply]
-    conv_rhs => rw [h1]
-    rw [KoszulComplex.SplitShortExact.equiv, LinearEquiv.ofSplitExact_symm_apply,
-      LinearEquiv.ofSplitExact_apply_snd]
+    simpa only [LinearMap.add_apply, comp_apply, id_apply, retract, LinearEquiv.coe_toLinearMap,
+      LinearMap.fst_apply, KoszulComplex.SplitShortExact.equiv,
+      LinearEquiv.ofSplitExact_symm_apply, LinearEquiv.ofSplitExact_apply_snd] using
+      E.equiv.symm_apply_apply v
   LinearEquiv.ofLinearMap
     ((frobTwistMap R n E.i).codRestrict _ fun z => LinearMap.mem_ker.mpr <| by
-      rw [← comp_apply, ← frobTwistMap_comp, hπi, frobTwistMap_zero R hn, LinearMap.zero_apply])
+      rw [← comp_apply, ← frobTwistMap_comp, E.π_comp_i, frobTwistMap_zero R hn,
+        LinearMap.zero_apply])
     (frobTwistMap R n retract ∘ₗ (LinearMap.ker (frobTwistMap R n E.π)).subtype)
     (LinearMap.ext fun z => Subtype.ext <| by
       have hid := LinearMap.congr_fun
@@ -233,13 +229,7 @@ theorem frobTwistZModEquivFin_intertwine (k : ℕ) :
       ← TruncatedSymmetricAlgebra.frobTwistMap_comp, ← TruncatedSymmetricAlgebra.frobTwistMap_comp,
       symm_comp_eq_comp_symm (regularShiftEquivJordanBlock_intertwine_unip R (p ^ k) _)]
   have h2 := symm_comp_eq_comp_symm
-    (TruncatedSymmetricAlgebra.frobTwistBasisEquiv_intertwine R hp.ne_zero hch
-      (Pi.basisFun R (Fin (p ^ k))) (D := shift R (p ^ k)) fun i j => by
-        simp only [Pi.basisFun_repr, Pi.basisFun_apply, shift_single]
-        split_ifs
-        · simp only [Pi.single_apply]
-          split_ifs <;> simp [zero_pow hp.ne_zero]
-        · simp [zero_pow hp.ne_zero])
+    (TruncatedSymmetricAlgebra.frobTwistBasisEquiv_intertwine_shift R hp.ne_zero hch (p ^ k))
   exact trans_intertwine
     (by simpa only [TruncatedSymmetricAlgebra.frobTwistEquiv_toLinearMap] using h1) h2
 
@@ -292,24 +282,29 @@ theorem symDegPProj_comp_proj {N w₁ w₂ : ℕ} (hN : 1 ≤ N) (hw₁ : p ^ (N
   dsimp only [symDegPProj, zmodPurePowProj]
   rw [comp_assoc, ← SymmetricAlgebra.mapDeg_comp, comp_assoc, proj_comp]
 
-theorem symDegPProj_self {N : ℕ} (hN : 1 ≤ N) :
-    symDegPProj hp hp0 hN (pow_le_pow_right₀ hp.pos (Nat.sub_le N 1)) =
-      zmodCastDegPProj R (N := N) hp hp0 ∘ₗ
-        SymmetricAlgebra.mapDeg R (primePowRegEquiv hp hp0 N).toLinearMap p := by
-  have : NeZero p := ⟨hp.ne_zero⟩
+theorem primePowRegEquiv_comp_proj {N : ℕ} :
+    letI : NeZero p := ⟨hp.ne_zero⟩
+    (primePowRegEquiv hp hp0 (N - 1)).toLinearMap ∘ₗ
+        proj R (pow_le_pow_right₀ hp.pos (Nat.sub_le N 1)) =
+      funPushforward R (ZMod.castHom (pow_dvd_pow p (Nat.sub_le N 1)) (ZMod (p ^ (N - 1)))) ∘ₗ
+        (primePowRegEquiv hp hp0 N).toLinearMap := by
+  let : NeZero p := ⟨hp.ne_zero⟩
   have hle : p ^ (N - 1) ≤ p ^ N := pow_le_pow_right₀ hp.pos (Nat.sub_le N 1)
   have hcast := regularShiftEquivJordanBlock_comp_of_intertwine
     (pow_dvd_pow p (Nat.sub_le N 1))
     (choose_prime_pow_eq_zero_of_natCast_eq_zero hp hp0 N)
     (choose_prime_pow_eq_zero_of_natCast_eq_zero hp hp0 (N - 1))
     (proj R hle) (unipShortExact R hle).intertwine_q (proj_single_zero R hle (pow_pos hp.pos _))
-  have hlin : (primePowRegEquiv hp hp0 (N - 1)).toLinearMap ∘ₗ proj R hle =
-      funPushforward R (ZMod.castHom (pow_dvd_pow p (Nat.sub_le N 1)) (ZMod (p ^ (N - 1)))) ∘ₗ
-        (primePowRegEquiv hp hp0 N).toLinearMap := by
-    rw [← hcast, comp_assoc, comp_assoc, LinearEquiv.comp_coe, LinearEquiv.self_trans_symm,
-      LinearEquiv.refl_toLinearMap, comp_id]
+  rw [← hcast, comp_assoc, comp_assoc, LinearEquiv.comp_coe, LinearEquiv.self_trans_symm,
+    LinearEquiv.refl_toLinearMap, comp_id]
+
+theorem symDegPProj_self {N : ℕ} (hN : 1 ≤ N) :
+    symDegPProj hp hp0 hN (pow_le_pow_right₀ hp.pos (Nat.sub_le N 1)) =
+      zmodCastDegPProj R (N := N) hp hp0 ∘ₗ
+        SymmetricAlgebra.mapDeg R (primePowRegEquiv hp hp0 N).toLinearMap p := by
+  have : NeZero p := ⟨hp.ne_zero⟩
   dsimp only [symDegPProj, zmodCastDegPProj, zmodPurePowProj]
-  rw [comp_assoc, ← SymmetricAlgebra.mapDeg_comp, ← hlin]
+  rw [comp_assoc, ← SymmetricAlgebra.mapDeg_comp, ← primePowRegEquiv_comp_proj hp hp0]
 
 theorem symDegPProj_comp_frobTwist_subtype {N w : ℕ} (hN : 1 ≤ N) (hw₁ : p ^ (N - 1) ≤ w) :
     symDegPProj hp hp0 hN hw₁ ∘ₗ (TruncatedSymmetricAlgebra.frobTwist R (Fin w → R) p).subtype =
@@ -320,16 +315,13 @@ theorem symDegPProj_comp_frobTwist_subtype {N w : ℕ} (hN : 1 ≤ N) (hw₁ : p
   refine TruncatedSymmetricAlgebra.frobTwist_linearMap_ext R fun v => ?_
   dsimp only [symDegPProj, zmodPurePowProj, comp_apply, Submodule.coe_subtype]
   have hval : SymmetricAlgebra.mapDeg R f p
-        (TruncatedSymmetricAlgebra.frobTwistPow R (Fin w → R) p v).1 =
+      (TruncatedSymmetricAlgebra.frobTwistPow R (Fin w → R) p v).1 =
       (TruncatedSymmetricAlgebra.frobTwistPow R (ZMod (p ^ (N - 1)) → R) p (f v)).1 :=
-    Subtype.ext <| by
-      change SymmetricAlgebra.map R f ((SymmetricAlgebra.ι R (Fin w → R) v) ^ p) =
-        (SymmetricAlgebra.ι R (ZMod (p ^ (N - 1)) → R) (f v)) ^ p
-      rw [_root_.map_pow, SymmetricAlgebra.map_apply_ι]
+    congrArg Subtype.val (TruncatedSymmetricAlgebra.frobTwistMap_pow R p f v)
   rw [hval, TruncatedSymmetricAlgebra.frobTwistMap_pow]
-  exact LinearMap.congr_fun
-    (purePowProj_comp_subtype hp.ne_zero (fun _ => choose_prime_eq_zero_of_natCast_eq_zero hp hp0)
-      (Pi.basisFun R (ZMod (p ^ (N - 1)))))
+  exact LinearMap.congr_fun (purePowProj_comp_subtype hp.ne_zero
+    (fun _ => choose_prime_eq_zero_of_natCast_eq_zero hp hp0)
+    (Pi.basisFun R (ZMod (p ^ (N - 1)))))
     (TruncatedSymmetricAlgebra.frobTwistPow R (ZMod (p ^ (N - 1)) → R) p (f v))
 
 /-- Equivariant section `frobTwist (ZMod q' → R) →ₗ[R] S^p(J_w)` of `symDegPProj` (`q' ≤ w ≤ q`). -/
@@ -391,6 +383,64 @@ theorem symDegPSection_intertwine {N w : ℕ} (hN : 1 ≤ N) (hw₂ : w ≤ p ^ 
     regularShift_single] at hc
   rw [hc, ← comp_apply (f := SymmetricAlgebra.mapDeg R _ p), hmap, comp_apply]
 
+/-- On the coset summand `J_{p^(N-1)} ⊆ S^p(J_v)`, `S^p(proj_w)` factors as
+`frobTwistBasisEquiv ∘ proj_w` for `N ≥ 1`, `w ≤ p ^ (N - 1)`, and `w ≤ v ≤ p ^ N`. -/
+theorem mapDeg_proj_comp_symDegPSection {N v w : ℕ} (hN : 1 ≤ N)
+    (hw : w ≤ p ^ (N - 1)) (hwv : w ≤ v) (hv : v ≤ p ^ N) :
+    SymmetricAlgebra.mapDeg R (proj R hwv) p ∘ₗ symDegPSection hp hp0 hN hv ∘ₗ
+        (frobTwistZModEquivFin hp hp0 (N - 1)).symm.toLinearMap =
+      (TruncatedSymmetricAlgebra.frobTwist R (Fin w → R) p).subtype ∘ₗ
+        (TruncatedSymmetricAlgebra.frobTwistBasisEquiv R hp.ne_zero
+          (fun _ => choose_prime_eq_zero_of_natCast_eq_zero hp hp0)
+          (Pi.basisFun R (Fin w))).toLinearMap ∘ₗ proj R hw := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have hch : ∀ m, 0 < m → m < p → (p.choose m : R) = 0 :=
+    fun _ => choose_prime_eq_zero_of_natCast_eq_zero hp hp0
+  have hle : p ^ (N - 1) ≤ p ^ N := pow_le_pow_right₀ hp.pos (Nat.sub_le N 1)
+  have hproj : proj R hwv ∘ₗ proj R hv ∘ₗ (primePowRegEquiv hp hp0 N).symm.toLinearMap =
+      (proj R hw ∘ₗ (primePowRegEquiv hp hp0 (N - 1)).symm.toLinearMap) ∘ₗ
+        funPushforward R (ZMod.castHom (pow_dvd_pow p (Nat.sub_le N 1)) (ZMod (p ^ (N - 1)))) := by
+    rw [← comp_assoc, proj_comp, show hwv.trans hv = hw.trans hle from rfl, ← proj_comp R hw hle,
+      comp_assoc, comp_assoc]
+    exact congrArg (proj R hw ∘ₗ ·) <| LinearMap.ext fun x =>
+      (primePowRegEquiv hp hp0 (N - 1)).injective (by
+        simpa [comp_apply] using
+          LinearMap.congr_fun (primePowRegEquiv_comp_proj hp hp0)
+            ((primePowRegEquiv hp hp0 N).symm x))
+  have hsec : SymmetricAlgebra.mapDeg R (proj R hwv) p ∘ₗ symDegPSection hp hp0 hN hv =
+      (TruncatedSymmetricAlgebra.frobTwist R (Fin w → R) p).subtype ∘ₗ
+        TruncatedSymmetricAlgebra.frobTwistMap R p
+          (proj R hw ∘ₗ (primePowRegEquiv hp hp0 (N - 1)).symm.toLinearMap) :=
+    (zmodPowBasis hp hp0 (N - 1)).ext fun a => by
+      dsimp only [symDegPSection]
+      rw [← comp_assoc, ← comp_assoc, ← comp_assoc, ← SymmetricAlgebra.mapDeg_comp, hproj,
+        SymmetricAlgebra.mapDeg_comp]
+      simp only [comp_apply, LinearEquiv.coe_toLinearMap, Submodule.coe_subtype, Basis.equiv_apply,
+        Equiv.refl_apply, Pi.basisFun_apply]
+      rw [cosetSubmoduleEquiv_single, SymmetricAlgebra.mapDeg_funPushforward]
+      refine congrArg (SymmetricAlgebra.mapDeg R _ p) (Subtype.ext ?_)
+      rw [SymmetricAlgebra.coe_monomialBasis]
+      dsimp only
+      rw [mapDomain_castHom_cosetMonomial,
+        Finsupp.prod_single_index (h := fun i e => (SymmetricAlgebra.ι R _ (Pi.basisFun R _ i)) ^ e)
+          (pow_zero _), zmodPowBasis, TruncatedSymmetricAlgebra.powBasis_apply]
+      rfl
+  rw [← comp_assoc, hsec, comp_assoc,
+    TruncatedSymmetricAlgebra.frobTwistBasisEquiv_intertwine R hp.ne_zero hch
+      (Pi.basisFun R (Fin (p ^ (N - 1)))) (Pi.basisFun R (Fin w)) (f := proj R hw) fun j i => by
+        simp only [Pi.basisFun_repr, Pi.basisFun_apply, proj_apply, Pi.single_apply]
+        split_ifs <;> simp [zero_pow hp.ne_zero], ← comp_assoc, comp_assoc]
+  refine congrArg ((TruncatedSymmetricAlgebra.frobTwist R (Fin w → R) p).subtype ∘ₗ ·) <|
+    LinearMap.ext fun x => ?_
+  rw [comp_apply, LinearEquiv.coe_toLinearMap, frobTwistZModEquivFin, LinearEquiv.symm_trans_apply,
+    LinearEquiv.symm_symm]
+  have hcancel : TruncatedSymmetricAlgebra.frobTwistMap R p
+        (proj R hw ∘ₗ (primePowRegEquiv hp hp0 (N - 1)).symm.toLinearMap) ∘ₗ
+      TruncatedSymmetricAlgebra.frobTwistMap R p (primePowRegEquiv hp hp0 (N - 1)).toLinearMap =
+      TruncatedSymmetricAlgebra.frobTwistMap R p (proj R hw) := by
+    rw [← TruncatedSymmetricAlgebra.frobTwistMap_comp, comp_assoc, LinearEquiv.symm_comp, comp_id]
+  exact LinearMap.congr_fun hcancel _
+
 /-- On `frobTwist R (Fin w → R) p`, vanishing under `symDegPProj` is equivalent to vanishing under
 `frobTwistMap R p (JordanBlock.proj R hw₁)`. -/
 theorem mem_ker_symDegPProj_iff_of_mem_frobTwist {N w : ℕ} (hN : 1 ≤ N) (hw₁ : p ^ (N - 1) ≤ w)
@@ -423,28 +473,25 @@ theorem isFreeNilpotent_ker_symDegPProj_self {N : ℕ} (hN : 1 ≤ N) :
   let eSym := SymmetricAlgebra.mapDegEquiv R (primePowRegEquiv hp hp0 N) p
   let eQ : ↥(LinearMap.ker (symDegPProj hp hp0 hN hle)) ≃ₗ[R]
       ↥(LinearMap.ker (zmodCastDegPProj R (N := N) hp hp0)) :=
-    LinearEquiv.ofLinearMap
-      ((eSym.toLinearMap ∘ₗ (LinearMap.ker (symDegPProj hp hp0 hN hle)).subtype).codRestrict _
-        fun x => LinearMap.mem_ker.mpr <| by
-          simpa [eSym, symDegPProj_self hp hp0 hN] using LinearMap.mem_ker.mp x.2)
-      ((eSym.symm.toLinearMap ∘ₗ
-        (LinearMap.ker (zmodCastDegPProj R (N := N) hp hp0)).subtype).codRestrict _ fun x =>
-        LinearMap.mem_ker.mpr <| by
-          have h1 := LinearMap.congr_fun (symDegPProj_self hp hp0 hN) (eSym.symm x.1)
-          simp only [comp_apply, LinearEquiv.coe_toLinearMap, Submodule.coe_subtype] at h1 ⊢
-          rw [h1, ← SymmetricAlgebra.mapDegEquiv_toLinearMap]
-          change zmodCastDegPProj R (N := N) hp hp0 (eSym (eSym.symm x.1)) = 0
-          rw [LinearEquiv.apply_symm_apply]
-          exact LinearMap.mem_ker.mp x.2)
-      (LinearMap.ext fun x => Subtype.ext (by simp))
-      (LinearMap.ext fun x => Subtype.ext (by simp))
+    { toFun := fun x => ⟨eSym x.1, LinearMap.mem_ker.mpr <| by
+        simpa [eSym, symDegPProj_self hp hp0 hN, ← SymmetricAlgebra.mapDegEquiv_toLinearMap] using
+          LinearMap.mem_ker.mp x.2⟩
+      invFun := fun x => ⟨eSym.symm x.1, LinearMap.mem_ker.mpr <| by
+        have h1 := LinearMap.congr_fun (symDegPProj_self hp hp0 hN) (eSym.symm x.1)
+        rw [comp_apply, ← SymmetricAlgebra.mapDegEquiv_toLinearMap,
+          LinearEquiv.coe_toLinearMap, eSym.apply_symm_apply] at h1
+        exact h1.trans (LinearMap.mem_ker.mp x.2)⟩
+      map_add' := fun _ _ => Subtype.ext (map_add eSym _ _)
+      map_smul' := fun _ _ => Subtype.ext (map_smul eSym _ _)
+      left_inv := fun _ => Subtype.ext (eSym.symm_apply_apply _)
+      right_inv := fun _ => Subtype.ext (eSym.apply_symm_apply _) }
   exact (isFreeNilpotent_iff_of_equiv eQ (LinearMap.ext fun x => Subtype.ext <| by
-    simp only [comp_apply, LinearEquiv.coe_toLinearMap, eQ, LinearEquiv.coe_ofLinearMap,
-      LinearMap.codRestrict_apply, Submodule.coe_subtype, LinearMap.restrict_apply,
+    simp only [comp_apply, eQ, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.restrict_apply,
       regularShiftSymDegPSubOne, LinearMap.sub_apply, Module.End.one_eq_id, id_apply, map_sub,
-      eSym, SymmetricAlgebra.mapDegEquiv_toLinearMap]
+      eSym]
     congr 1
-    rw [← comp_apply, ← comp_apply, ← SymmetricAlgebra.mapDeg_comp, ← SymmetricAlgebra.mapDeg_comp,
+    simp only [← LinearEquiv.coe_toLinearMap, SymmetricAlgebra.mapDegEquiv_toLinearMap,
+      ← comp_apply, ← SymmetricAlgebra.mapDeg_comp,
       regularShiftEquivJordanBlock_intertwine_unip])).mpr
     (isFreeNilpotent_ker_purePowProj_zmodCast R hp hN hp0)
 

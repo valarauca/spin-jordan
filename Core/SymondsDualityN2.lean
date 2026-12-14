@@ -3,72 +3,21 @@ Copyright (c) 2026 Spin-Jordan Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Core.SymondsDuality
+import Core.SymondsDualitySmall
 import ForMathlib.LinearAlgebra.End.CyclicSplit
 import ForMathlib.LinearAlgebra.SymmetricAlgebra.UnipMvPolynomial
 
 /-!
-# General Duality Bridges, All-`N` Lifting to `CyclicSummand`, and `N = 2` Symonds Duality
+# All-`N` Lifting to `CyclicSummand` and Full-Range `N = 2` Symonds Duality
 
-General `Module.End` `BottomLayer`/`HasParity` transfer bridges, all-`N ≥ 1` ring-level lifting
-to `JordanBlock.CyclicSummand` and `BottomLayer` duality over `[CommRing R]`, and all-prime
-`N = 2` integral lifting, `BottomLayer` duality, block counts, and parity bridge (`p = 2` included).
+All-`N ≥ 1` ring-level lifting to `JordanBlock.CyclicSummand` and `BottomLayer` duality over
+`[CommRing R]`, and all-prime `N = 2` integral lifting, `BottomLayer` duality, block counts, and
+full-range `[0, p ^ 2]` parity bridge (`p = 2` included, merging `Core.SymondsDualitySmall`).
 -/
 
 open LinearMap Module Module.End
 open MvPolynomial (X)
 open scoped TensorProduct
-
-namespace Module.End
-
-/-- Block-count additivity across any `BottomLayer` product equivalence over `[DivisionRing K]`. -/
-theorem blockCount_eq_of_bottomLayerEquiv_prod {K V₀ V₁ V₂ : Type*} [DivisionRing K]
-    [AddCommGroup V₀] [Module K V₀] [Module.Finite K V₀]
-    [AddCommGroup V₁] [Module K V₁]
-    [AddCommGroup V₂] [Module K V₂] [Module.Finite K V₂]
-    {N₀ : Module.End K V₀} {N₁ : Module.End K V₁} {N₂ : Module.End K V₂}
-    {c₀ c₁ c₂ : ℕ} (hc₀ : 1 ≤ c₀) (hc₁ : 1 ≤ c₁) (hc₂ : 1 ≤ c₂)
-    (e : BottomLayer N₁ (c₁ - 1) ≃ₗ[K] BottomLayer N₀ (c₀ - 1) × BottomLayer N₂ (c₂ - 1)) :
-    blockCount N₁ c₁ = blockCount N₀ c₀ + blockCount N₂ c₂ := by
-  simp only [blockCount, show c₀ ≠ 0 by omega, show c₁ ≠ 0 by omega, show c₂ ≠ 0 by omega,
-    ↓reduceIte, e.finrank_eq, Module.finrank_prod]
-
-/-- Pure block-count transfer of `HasParity` over any `[Ring R] [Nontrivial R]` when `N₁` differs
-from `N₂` (possibly reversed modulo `q`) by a summand `N₀` already having `HasParity p N₀ ε₁`. -/
-theorem hasParity_iff_of_blockCount_eq_add {R M₀ M₁ M₂ : Type*} [Ring R] [Nontrivial R]
-    [AddCommGroup M₀] [Module R M₀] [AddCommGroup M₁] [Module R M₁]
-    [AddCommGroup M₂] [Module R M₂]
-    {p q ε₁ ε₂ : ℕ} {N₀ : Module.End R M₀} {N₁ : Module.End R M₁} {N₂ : Module.End R M₂}
-    (hpq : p ∣ q) (h₁ : N₁ ^ q = 0) (h₂ : N₂ ^ q = 0) (h₀ : HasParity p N₀ ε₁) (rev : Bool)
-    (hpar : ∀ c, 1 ≤ c → c < q →
-      (c % 2 = ε₁ % 2 ↔ (if rev then q - c else c) % 2 = ε₂ % 2))
-    (hbc : ∀ c, 1 ≤ c → c < q →
-      blockCount N₁ c = blockCount N₀ c + blockCount N₂ (if rev then q - c else c)) :
-    HasParity p N₁ ε₁ ↔ HasParity p N₂ ε₂ := by
-  have hlt_q : ∀ c, ¬ p ∣ c → c ≤ q → c < q :=
-    fun c hpc hle => lt_of_le_of_ne hle fun heq => hpc (heq ▸ hpq)
-  have hstep : ∀ c, 1 ≤ c → c < q → ¬ p ∣ c →
-      let c' := if rev then q - c else c
-      1 ≤ c' ∧ c' < q ∧ ¬ p ∣ c' ∧ (if rev then q - c' else c') = c := fun c hc hcq hpc => by
-    cases rev
-    · exact ⟨hc, hcq, hpc, rfl⟩
-    · simp only [↓reduceIte]
-      exact ⟨by omega, by omega,
-        fun hd => hpc ((Nat.dvd_sub_iff_right hcq.le hpq).mp hd), by omega⟩
-  refine ⟨fun hN₁ c hc hpc hne => ?_, fun hN₂ c hc hpc hne => ?_⟩
-  · have hcq := hlt_q c hpc (not_lt.mp fun hgt => hne (blockCount_eq_zero_of_pow_eq_zero h₂ hgt))
-    obtain ⟨hc'1, hc'q, hpc', hinv⟩ := hstep c hc hcq hpc
-    have hne₁ : blockCount N₁ (if rev then q - c else c) ≠ 0 := by
-      rw [hbc _ hc'1 hc'q, hinv]
-      omega
-    exact hinv ▸ (hpar _ hc'1 hc'q).mp (hN₁ _ hc'1 hpc' hne₁)
-  · have hcq := hlt_q c hpc (not_lt.mp fun hgt => hne (blockCount_eq_zero_of_pow_eq_zero h₁ hgt))
-    rw [hbc c hc hcq] at hne
-    by_cases h0 : blockCount N₀ c = 0
-    · obtain ⟨hc'1, _, hpc', _⟩ := hstep c hc hcq hpc
-      exact (hpar c hc hcq).mpr (hN₂ _ hc'1 hpc' (by omega))
-    · exact h₀ c hc hpc h0
-
-end Module.End
 
 namespace Core
 
@@ -463,37 +412,41 @@ theorem blockCount_truncSymDegP_sq {K : Type u} [Field K] {p w c : ℕ}
   rw [hbc, blockCount_shift, add_comm]
   simp [show p ^ 2 + p - w ≠ 0 by have := hp.pos; omega]
 
-/-- All-prime `N = 2` Symonds Duality parity bridge over `[Field K]` (including `p = 2`) for every
-`p ≤ w ≤ p ^ 2`. -/
+/-- All-prime `N = 2` Symonds Duality parity bridge over `[Field K]` for every `0 ≤ w ≤ p ^ 2`.
+At `p = 2`, `HasParity 2` is non-vacuous at even `w` (asserting `2`-freeness on both sides) and
+tautological at odd `w`. -/
 theorem hasParity_truncSymDegP_sq_iff {K : Type u} [Field K] {p w : ℕ}
-    (hp : p.Prime) (hp0 : (p : K) = 0) (hw₁ : p ≤ w) (hw₂ : w ≤ p ^ 2) :
+    (hp : p.Prime) (hp0 : (p : K) = 0) (hw : w ≤ p ^ 2) :
     HasParity p (TruncatedSymmetricAlgebra.mapDeg K p (JordanBlock.unip K w) p - 1) w ↔
       HasParity p (exteriorPower.map p (JordanBlock.unip K (p ^ 2 - w)) - 1) (p ^ 2 - w) := by
-  have h1 : (TruncatedSymmetricAlgebra.mapDeg K p (JordanBlock.unip K w) p - 1) ^ (p ^ 2) = 0 :=
-    (truncSymDegPShortExact hp hp0 (N := 2) (by omega) (by simpa using hw₁)).pow_eq_zero_right
-      (symDegPKerEnd_pow_prime_pow hp hp0 (N := 2) (by omega) (by simpa using hw₁) hw₂)
-  have h2 : (exteriorPower.map p (JordanBlock.unip K (p ^ 2 - w)) - 1) ^ (p ^ 2) = 0 :=
-    sub_one_pow_eq_zero_of_pow_eq_one _ (Nat.one_le_pow 2 p hp.pos)
-      (fun r hr0 hr => natCast_end_eq_zero_of_natCast_eq_zero
-        (choose_prime_pow_eq_zero_of_natCast_eq_zero hp hp0 2 r hr0 hr))
-      (JordanBlock.exteriorPower_unip_pow_prime_pow_eq_one hp hp0 (Nat.sub_le (p ^ 2) w) p)
-  have hshift : HasParity p (JordanBlock.shift K (p ^ 2 + p - w)) w :=
-    HasParity.shift fun _ => by
-      obtain ⟨m, hm⟩ : Even (p ^ 2 + p) := by
-        simpa [show p * (p + 1) = p ^ 2 + p by ring] using Nat.even_mul_succ_self p
-      omega
-  refine hasParity_iff_of_blockCount_eq_add (dvd_pow_self p (by omega)) h1 h2 hshift
-    (decide (¬ Even p)) (fun c hc₁ hc₂ => ?_) (fun c hc₁ hc₂ => ?_)
-  · by_cases hev : Even p
-    · rcases hev.pow_of_ne_zero (by omega : 2 ≠ 0) with ⟨m, hm⟩
-      simp only [hev, not_true_eq_false, decide_false, Bool.false_eq_true, ↓reduceIte]
-      omega
-    · rcases (Nat.not_even_iff_odd.mp hev).pow (n := 2) with ⟨m, hm⟩
-      simp only [hev, not_false_eq_true, decide_true, ↓reduceIte]
-      omega
-  · rw [blockCount_truncSymDegP_sq hp hp0 hw₁ hw₂ hc₁ hc₂, blockCount_shift, add_comm]
-    have hpos : p ^ 2 + p - w ≠ 0 := by have := hp.pos; omega
-    by_cases hev : Even p <;> simp [hpos, hev]
+  rcases le_total p w with hw₁ | hwp
+  · have h1 : (TruncatedSymmetricAlgebra.mapDeg K p (JordanBlock.unip K w) p - 1) ^ (p ^ 2) = 0 :=
+      (truncSymDegPShortExact hp hp0 (N := 2) (by omega) (by simpa using hw₁)).pow_eq_zero_right
+        (symDegPKerEnd_pow_prime_pow hp hp0 (N := 2) (by omega) (by simpa using hw₁) hw)
+    have h2 : (exteriorPower.map p (JordanBlock.unip K (p ^ 2 - w)) - 1) ^ (p ^ 2) = 0 :=
+      sub_one_pow_eq_zero_of_pow_eq_one _ (Nat.one_le_pow 2 p hp.pos)
+        (fun r hr0 hr => natCast_end_eq_zero_of_natCast_eq_zero
+          (choose_prime_pow_eq_zero_of_natCast_eq_zero hp hp0 2 r hr0 hr))
+        (JordanBlock.exteriorPower_unip_pow_prime_pow_eq_one hp hp0 (Nat.sub_le (p ^ 2) w) p)
+    have hshift : HasParity p (JordanBlock.shift K (p ^ 2 + p - w)) w :=
+      HasParity.shift fun _ => by
+        obtain ⟨m, hm⟩ : Even (p ^ 2 + p) := by
+          simpa [show p * (p + 1) = p ^ 2 + p by ring] using Nat.even_mul_succ_self p
+        omega
+    refine hasParity_iff_of_blockCount_eq_add (dvd_pow_self p (by omega)) h1 h2 hshift
+      (decide (¬ Even p)) (fun c hc₁ hc₂ => ?_) (fun c hc₁ hc₂ => ?_)
+    · by_cases hev : Even p
+      · rcases hev.pow_of_ne_zero (by omega : 2 ≠ 0) with ⟨m, hm⟩
+        simp only [hev, not_true_eq_false, decide_false, Bool.false_eq_true, ↓reduceIte]
+        omega
+      · rcases (Nat.not_even_iff_odd.mp hev).pow (n := 2) with ⟨m, hm⟩
+        simp only [hev, not_false_eq_true, decide_true, ↓reduceIte]
+        omega
+    · rw [blockCount_truncSymDegP_sq hp hp0 hw₁ hw hc₁ hc₂, blockCount_shift, add_comm]
+      have hpos : p ^ 2 + p - w ≠ 0 := by have := hp.pos; omega
+      by_cases hev : Even p <;> simp [hpos, hev]
+  · exact hasParity_truncSymDegP_iff_of_le_pow_sub_one hp hp0 (N := 2) (by omega)
+      (by simpa using hwp) (Or.inl le_rfl)
 
 end N2SymondsDuality
 

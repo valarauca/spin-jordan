@@ -6,7 +6,6 @@ import Core.CartierLayer
 import Core.ExteriorLayerParity
 import Core.ShearLayerParity
 import Theory.ExteriorPower.HigherWidthExtremal
-import Theory.ExteriorPower.TwoBlockLayerParity
 
 /-!
 # Higher-Width `exteriorF` Radical Splitting, `pSplit`, and `c = 2` Layer Parity
@@ -119,7 +118,7 @@ theorem hasParity_exteriorF_unip :
       ((hasLayerParity_exteriorF_tensor_two_of_le_sub_one (K := K) (p := p) hp2 hm).congr_mod hmod)
   rcases hw with hw1 | ⟨hw_lo, hw_hi⟩
   · by_cases hwp : w ≤ p
-    · exact hasParity_exteriorFMap_unip (R := K) hp.two_le
+    · exact Core.hasParity_exteriorFMap_unip (R := K) hp.two_le
         (fun _ => choose_prime_eq_zero_of_natCast_eq_zero hp (CharP.cast_eq_zero K p)) dvd_rfl hwp
     · let r := w - p
       have hw_eq : w = 1 * p ^ (0 + 1) + r := by rw [pow_one, one_mul]; omega
@@ -127,7 +126,7 @@ theorem hasParity_exteriorF_unip :
       refine hasParity_exteriorF_pSplit (K := K) (i := 0) (k := 1) (r := r) hp2
         (Or.inl (by omega)) (by rw [pow_one]; omega) ?_ ?_
       · exact Core.hasLayerParity_exteriorF_tensor_one (JordanBlock.unip K (p ^ (0 + 1) - r))
-          ((hasParity_exteriorFMap_unip (R := K) hp.two_le
+          ((Core.hasParity_exteriorFMap_unip (R := K) hp.two_le
             (fun _ => choose_prime_eq_zero_of_natCast_eq_zero hp (CharP.cast_eq_zero K p))
             dvd_rfl (by rw [pow_one]; omega)).congr_mod (by rw [pow_one, one_mul]; omega))
       · exact h2_lp r _ (by omega) (by rw [pow_one, one_mul]; omega)

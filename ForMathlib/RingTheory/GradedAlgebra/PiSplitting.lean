@@ -379,6 +379,15 @@ noncomputable def equivPiOfSubsingleton : (⨁ d : α, G d) ≃ₗ[R] ∀ i : ι
         exact Subsingleton.elim _ _
     right_inv := fun g => funext (heval g) }
 
+/-- Naturality of `DirectSum.equivPiOfSubsingleton` with respect to fiberwise linear maps. -/
+theorem equivPiOfSubsingleton_naturality
+    {H : α → Type*} [∀ d, AddCommMonoid (H d)] [∀ d, Module R (H d)]
+    (hsubH : ∀ d, (∀ i, d ≠ f i) → Subsingleton (H d)) (φ : ∀ d, G d →ₗ[R] H d) :
+    (equivPiOfSubsingleton (R := R) f hf hsubH).toLinearMap ∘ₗ DirectSum.lmap φ =
+      LinearMap.piMap (fun i => φ (f i)) ∘ₗ
+        (equivPiOfSubsingleton (R := R) f hf hsub).toLinearMap :=
+  LinearMap.ext fun _ => funext fun _ => rfl
+
 @[simp]
 theorem equivPiOfSubsingleton_symm_single [DecidableEq ι] (i : ι) (x : G (f i)) :
     (equivPiOfSubsingleton (R := R) f hf hsub).symm (Pi.single i x) =

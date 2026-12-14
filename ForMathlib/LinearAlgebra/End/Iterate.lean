@@ -113,6 +113,12 @@ theorem pow_eq_zero_of_equiv {k : ℕ} (he : e.toLinearMap ∘ₛₗ N = N' ∘�
     (hN : N ^ k = 0) : N' ^ k = 0 :=
   pow_eq_zero_of_surjective he e.surjective hN
 
+/-- Nilpotency transfers across any intertwining semilinear equivalence over `[Semiring R]`. -/
+theorem isNilpotent_iff_of_equiv (he : e.toLinearMap ∘ₛₗ N = N' ∘ₛₗ e.toLinearMap) :
+    IsNilpotent N ↔ IsNilpotent N' :=
+  ⟨fun ⟨k, hk⟩ => ⟨k, pow_eq_zero_of_equiv e he hk⟩,
+    fun ⟨k, hk⟩ => ⟨k, pow_eq_zero_of_equiv e.symm (symm_comp_eq_comp_symm he) hk⟩⟩
+
 /-- Semilinear equivalence between submodules mapped into each other by `e` and `e.symm`. -/
 def submoduleEquivOfMapsTo {S : Submodule R M} {S' : Submodule R' M'}
     (h₁ : Set.MapsTo e.toLinearMap S S') (h₂ : Set.MapsTo e.symm.toLinearMap S' S) :

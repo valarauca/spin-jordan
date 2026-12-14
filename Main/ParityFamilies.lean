@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Core.ParityClosure
 import Core.SymondsDualityN2
+import Core.TruncSymLayer
 import Theory.ExteriorPower.HigherWidthLayerParity
+import Theory.ExteriorPower.TensorIndParity
 import Theory.TruncatedSymmetricPower.SingleBlockSplitting
 import Theory.TruncatedSymmetricPower.TwoBlockLayerParity
 import Theory.TruncatedSymmetricPower.WeightGapLayerParity
@@ -13,11 +15,11 @@ import Theory.TruncatedSymmetricPower.WeightGapLayerParity
 # Main Exterior Parity Closure and Corollary 9 Families
 
 * `Main.ExteriorParity` (at `p = 2`, non-vacuous specifically for even `d` at odd degrees `m`),
-  and odd-prime (`p ≠ 2`, even & odd `d`) closures `Main.exteriorParity_of_lt_two_mul` and
-  `Main.exteriorParity_of_degP_of_lt_two_sq`.
+  and odd-prime (`p ≠ 2`, even & odd `d`) closures `Main.exteriorParity_of_lt_two_mul`,
+  `Main.exteriorParity_of_degP_of_lt_two_sq`, and `Main.exteriorParity_mul_prime_pow`.
 * `Main.hasParity_truncSymDegP_of_pSplit_bound` (free `k`, `1 ≤ k`, `k + 1 ≤ p`, `r < p`).
 * `Main.hasParity_exteriorDegP_lowerStrip`, `Main.hasParity_exteriorDegP_upperStrip`,
-  `Main.exteriorParity_corollary9`, and `Main.exteriorParity_char5_landmarks`.
+  `Main.exteriorParity_corollary9`, and `Main.exteriorParity_char5_le_36`.
 -/
 
 open LinearMap Module Module.End
@@ -83,10 +85,7 @@ theorem hasParity_truncSymDegP_of_pSplit_bound {k r : ℕ} (hp2 : p ≠ 2)
       rw [Nat.add_mod (p * _), Nat.add_mod (p * _), Nat.mul_mod p, Nat.mul_mod p, hodd]
       omega
     rcases Nat.eq_zero_or_pos u with rfl | hu1
-    · have : Subsingleton ((Fin 0 → K) ⊗[K] (Fin c → K)) := Module.finrank_zero_iff (R := K).mp <|
-        by rw [Module.finrank_tensorProduct, Module.finrank_fin_fun, zero_mul]
-      have := F.subsingleton_of_subsingleton_of_pos (V := (Fin 0 → K) ⊗[K] (Fin c → K)) hp.one_le
-      exact ⟨Subsingleton.elim _ _, fun _ _ _ => HasParity.of_subsingleton _⟩
+    · exact F.hasPSplitBlockLayerParity_zero hp.one_le
     · rcases hcond.resolve_left (Nat.ne_of_gt hu1) with rfl | rfl | hbd
       · exact (Theory.TruncatedSymmetricPower.hasLayerParity_truncSymDegP_of_mul_sub_le hp2 hu1
           hup hc1 hcp (Or.inl rfl)).congr_mod hmod
@@ -106,34 +105,49 @@ theorem hasParity_truncSymDegP_of_pSplit_bound {k r : ℕ} (hp2 : p ≠ 2)
   rw [pow_one] at hres
   exact hres.congr_mod (by rw [Nat.add_mod (p * _), Nat.mul_mod, hodd]; omega)
 
-/-- Corollary 9 lower strip for degree-`p` exterior parity (`d ≤ p ^ 2 - p` with sharp weight-gap
-criterion capturing both `[p ^ 2 - 2 * p - 2, p ^ 2 - p]` and `d = 12` at `p = 5`). -/
-theorem hasParity_exteriorDegP_lowerStrip {d : ℕ} (hp2 : p ≠ 2) (hd_hi : d ≤ p ^ 2 - p)
-    (hd_lo : p ^ 2 - d ≤ 2 * p + 2 ∨
-      (p ^ 2 - d ≤ 3 * p - 1 ∧
-        ((p ^ 2 - d - 2 * p) * (p - 3) - p) * (p ^ 2 - d - 2 * p - 1) ≤ p - 1)) :
+/-- Sharp `k = 2` weight-gap inequality at width `w` (transparent `abbrev`, satisfied for all
+`w ≤ 2 * p + 2` when `p ≥ 3`, as well as `w = 13`, i.e., `d = 12`, at `p = 5`). -/
+abbrev WeightGapBound (p w : ℕ) : Prop :=
+  ((w - 2 * p) * (p - 3) - p) * (w - 2 * p - 1) ≤ p - 1
+
+/-- Every width `w ≤ 2 * p + 2` satisfies `WeightGapBound p w` for all `p ≥ 3`. -/
+theorem WeightGapBound.of_le {p w : ℕ} (hp3 : 3 ≤ p) (hw : w ≤ 2 * p + 2) :
+    WeightGapBound p w := by
+  unfold WeightGapBound
+  rcases hsub : w - 2 * p with _ | _ | n
+  · simp
+  · simp
+  · obtain rfl : n = 0 := by omega
+    omega
+
+/-- Corollary 9 lower strip for degree-`p` exterior parity (`d ≤ p ^ 2` with the single sharp
+weight-gap criterion capturing `d = p ^ 2`, `[p ^ 2 - p, p ^ 2 - 1]`,
+`[p ^ 2 - 2 * p - 2, p ^ 2 - p]`, and `d = 12` at `p = 5`). -/
+theorem hasParity_exteriorDegP_lowerStrip {d : ℕ} (hp2 : p ≠ 2) (hd_hi : d ≤ p ^ 2)
+    (hd_3p : p ^ 2 - d ≤ 3 * p - 1) (hd_gap : WeightGapBound p (p ^ 2 - d)) :
     HasParity p (exteriorPower.map p (JordanBlock.unip K d) - 1) (p * (d - 1) + 1) := by
   have hp : p.Prime := Fact.out
   obtain ⟨hp3, hodd⟩ := DistSl2.odd_prime_bounds hp2
   have hp_sq : 3 * p ≤ p ^ 2 := by nlinarith
-  have hw_hi : p ^ 2 - d ≤ 3 * p - 1 := by rcases hd_lo with h | ⟨h, _⟩ <;> omega
   let w := p ^ 2 - d
   have htr : HasParity p (mapDeg K p (JordanBlock.unip K w) p - 1) w := by
-    by_cases h2p : w < 2 * p
-    · rw [show w = 1 * p + (w - p) by omega]
-      exact hasParity_truncSymDegP_of_pSplit_bound hp2 le_rfl (by omega) (by omega)
-        (Or.inl rfl) (Or.inr (Or.inl rfl))
-    · rw [show w = 2 * p + (w - 2 * p) by omega]
-      refine hasParity_truncSymDegP_of_pSplit_bound hp2 (by omega) hp3 (by omega)
-        (Or.inr (Or.inl rfl)) ?_
-      rcases hd_lo with h | ⟨_, h⟩
-      · rcases hsub : w - 2 * p with _ | _ | n
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inr (by simp))
-        · obtain rfl : n = 0 := by omega
-          exact Or.inr (Or.inr (by omega))
-      · exact Or.inr (Or.inr (by simpa [w] using h))
-  have hext := (Core.hasParity_truncSymDegP_sq_iff hp (CharP.cast_eq_zero K p) (by omega)
+    rcases Nat.eq_zero_or_pos w with hw0 | hwpos
+    · rw [hw0]
+      have := (Core.truncSymExpAlg K p hp.one_lt fun _ =>
+        choose_prime_eq_zero_of_natCast_eq_zero hp
+          (CharP.cast_eq_zero K p)).subsingleton_of_subsingleton_of_pos (V := Fin 0 → K) hp.one_le
+      exact HasParity.of_subsingleton _
+    · by_cases hwp : w ≤ p
+      · exact Core.hasParity_truncSymDegP_of_lt_add (N := 1) hp hp2 (CharP.cast_eq_zero K p)
+          le_rfl (by simpa using hwp) (by simp; omega)
+      · by_cases h2p : w < 2 * p
+        · rw [show w = 1 * p + (w - p) by omega]
+          exact hasParity_truncSymDegP_of_pSplit_bound hp2 le_rfl (by omega) (by omega)
+            (Or.inl rfl) (Or.inr (Or.inl rfl))
+        · rw [show w = 2 * p + (w - 2 * p) by omega]
+          exact hasParity_truncSymDegP_of_pSplit_bound hp2 (by omega) hp3 (by omega)
+            (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (by simpa [w, WeightGapBound] using hd_gap)))
+  have hext := (Core.hasParity_truncSymDegP_sq_iff hp (CharP.cast_eq_zero K p)
     (Nat.sub_le _ _)).mp htr
   rw [show p ^ 2 - w = d by omega] at hext
   exact hext.congr_mod (by rw [Nat.add_mod (p * _), Nat.mul_mod, hodd]; omega)
@@ -141,38 +155,83 @@ theorem hasParity_exteriorDegP_lowerStrip {d : ℕ} (hp2 : p ≠ 2) (hd_hi : d �
 /-- Corollary 9 upper strip for degree-`p` exterior parity (`d = p ^ 2 + w`), derived via
 all-scale exterior reflection `hasParity_exteriorDegP_add_of_sub` from the lower strip. -/
 theorem hasParity_exteriorDegP_upperStrip {w : ℕ} (hp2 : p ≠ 2)
-    (hw : (p ≤ w ∧ w ≤ 2 * p - 1) ∨
+    (hw : w ≤ 2 * p - 1 ∨
       (2 * p + 1 ≤ w ∧ w ≤ 2 * p + 2 ∧ 3 * (w - 2 * p) < p - 1)) :
     HasParity p (exteriorPower.map p (JordanBlock.unip K (p ^ 2 + w)) - 1)
       (p * (p ^ 2 + w - 1) + 1) := by
   have hp3 : 3 ≤ p := (DistSl2.odd_prime_bounds hp2).1
-  have hw_p : p ≤ w := by rcases hw with ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-  have hw_ub : w ≤ 2 * p + 2 := by rcases hw with ⟨_, h⟩ | ⟨_, h, _⟩ <;> omega
-  have hw_sq : w ≤ p ^ 2 := by rcases hw with ⟨_, h⟩ | ⟨_, _, _⟩ <;> nlinarith
+  have hw_ub : w ≤ 2 * p + 2 := by rcases hw with h | ⟨_, h, _⟩ <;> omega
+  have hw_sq : w ≤ p ^ 2 := by nlinarith
   exact Theory.ExteriorPower.hasParity_exteriorDegP_add_of_sub (i := 1) (r := w) hp2 hw_sq
-    (hw.imp (fun h => h.2) (fun h => ⟨h.1, h.2.2⟩))
-    (hasParity_exteriorDegP_lowerStrip hp2 (by change p ^ 2 - w ≤ p ^ 2 - p; omega)
-      (Or.inl (by change p ^ 2 - (p ^ 2 - w) ≤ 2 * p + 2; omega)))
+    (hw.imp id fun h => ⟨h.1, h.2.2⟩)
+    (hasParity_exteriorDegP_lowerStrip hp2 (Nat.sub_le _ _)
+      (by change p ^ 2 - (p ^ 2 - w) ≤ 3 * p - 1; omega)
+      (WeightGapBound.of_le hp3 (by change p ^ 2 - (p ^ 2 - w) ≤ 2 * p + 2; omega)))
+
+/-- **Infinite Multiplicative `p ^ k`-Tower Lift:** for every odd prime `p ≠ 2`, every `d : ℕ`
+satisfying `ExteriorParity K p d`, and every `k : ℕ`, `ExteriorParity K p (p ^ k * d)` holds. -/
+theorem exteriorParity_mul_prime_pow {d : ℕ} (hp2 : p ≠ 2)
+    (hd : ExteriorParity K p d) (k : ℕ) :
+    ExteriorParity K p (p ^ k * d) := by
+  intro m
+  have hp : p.Prime := Fact.out
+  have hp0 : (p : K) = 0 := CharP.cast_eq_zero K p
+  have hodd : (p ^ k) % 2 = 1 := by
+    rw [Nat.pow_mod, (DistSl2.odd_prime_bounds hp2).2, one_pow, Nat.one_mod]
+  have hsame : SameModIp p
+      (exteriorPower.map m (JordanBlock.unip K (p ^ k * d)) - 1)
+      (exteriorPower.map m (cyclicInd (p ^ k) (JordanBlock.unip K d)) - 1) :=
+    fun c _ => blockCount_exteriorPower_unip_mul hp hp0 d m c
+  refine (Theory.ExteriorPower.hasParity_exteriorPower_cyclicInd (K := K) (p := p) (k := k)
+      (m := m) (ε := m * (p ^ k * d - 1) + 1) hp2
+      ⟨d, by simpa [JordanBlock.unip] using JordanBlock.shift_pow_self K d⟩
+      fun hdiv => ?_).of_sameModIp hsame.symm
+  obtain ⟨a, ha⟩ := hdiv
+  have hdiv_eq : m / p ^ k = a := by rw [ha, Nat.mul_div_cancel_left a (Nat.pow_pos hp.pos)]
+  refine (hd (m / p ^ k)).congr_mod ?_
+  rw [hdiv_eq, ha]
+  rcases Nat.eq_zero_or_pos d with rfl | hd1
+  · simp
+  · have h1 : 1 ≤ p ^ k * d := Nat.mul_pos (Nat.pow_pos hp.pos) hd1
+    have hmod1 : (p ^ k * a) % 2 = a % 2 := by rw [Nat.mul_mod, hodd]; omega
+    have hmod2 : (p ^ k * d - 1) % 2 = (d - 1) % 2 := by
+      have : (p ^ k * d) % 2 = d % 2 := by rw [Nat.mul_mod, hodd]; omega
+      omega
+    rw [Nat.add_mod (a * _), Nat.add_mod (p ^ k * a * _), Nat.mul_mod a, Nat.mul_mod (p ^ k * a),
+      hmod1, hmod2]
+
+/-- The four even-compatible Corollary 9 dimension bands for an odd prime `p` (transparent `abbrev`;
+every disjunct admits concrete even `d ≥ 2` and odd prime `p`). -/
+abbrev Corollary9EvenBand (p d : ℕ) : Prop :=
+  d ≤ 2 * p ∨
+    (d ≤ p ^ 2 ∧ p ^ 2 - d ≤ 3 * p - 1 ∧ WeightGapBound p (p ^ 2 - d)) ∨
+    (p ^ 2 - 2 * p - 2 ≤ d ∧ d ≤ p ^ 2 + 2 * p) ∨
+    (5 ≤ p ∧ d = (p + 1) ^ 2)
 
 /-- **Corollary 9 (Unified All-Odd-Primes Exterior Parity):** establishes `ExteriorParity K p d`
-for every odd prime `p ≠ 2` and every `d` (even or odd) in the five Corollary 9 families. -/
+for every odd prime `p ≠ 2` and every `d` (even or odd) in the unified Corollary 9 families,
+including the full contiguous `[p ^ 2 - 2 * p - 2, p ^ 2 + 2 * p]` band (merging with `(p + 1) ^ 2`
+for `5 ≤ p` into `[p ^ 2 - 2 * p - 2, (p + 1) ^ 2]`) and sharp weight-gap lower strip. -/
 theorem exteriorParity_corollary9 {d : ℕ} (hp2 : p ≠ 2)
-    (hd : d ≤ 2 * p ∨
-      (p ^ 2 - 2 * p - 2 ≤ d ∧ d ≤ p ^ 2 - p) ∨
-      (p ^ 2 + p ≤ d ∧ d ≤ p ^ 2 + 2 * p - 1) ∨
-      (5 ≤ p ∧ d = (p + 1) ^ 2) ∨
-      (8 ≤ p ∧ d = p ^ 2 + 2 * p + 2)) :
+    (hd : Corollary9EvenBand p d ∨ (8 ≤ p ∧ d = p ^ 2 + 2 * p + 2)) :
     ExteriorParity K p d := by
   have hp3 : 3 ≤ p := (DistSl2.odd_prime_bounds hp2).1
   have h3p : 3 * p ≤ p ^ 2 := by nlinarith
-  rcases hd with h1 | ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩ | ⟨hp5, rfl⟩ | ⟨hp8, rfl⟩
+  rcases hd with (h1 | ⟨hhi, h3p', hgap⟩ | ⟨hlo, hhi⟩ | ⟨hp5, rfl⟩) | ⟨hp8, rfl⟩
   · exact exteriorParity_of_degP_of_lt_two_sq hp2 (by omega)
       (Theory.ExteriorPower.hasParity_exteriorDegP_of_le_two_mul hp2 h1)
   · exact exteriorParity_of_degP_of_lt_two_sq hp2 (by omega)
-      (hasParity_exteriorDegP_lowerStrip hp2 hhi (Or.inl (by omega)))
-  · refine exteriorParity_of_degP_of_lt_two_sq hp2 (by omega) ?_
-    rw [show d = p ^ 2 + (d - p ^ 2) by omega]
-    exact hasParity_exteriorDegP_upperStrip hp2 (Or.inl (by omega))
+      (hasParity_exteriorDegP_lowerStrip hp2 hhi h3p' hgap)
+  · by_cases htop : d = p ^ 2 + 2 * p
+    · subst htop
+      rw [show p ^ 2 + 2 * p = p ^ 1 * (p + 2) by ring]
+      exact exteriorParity_mul_prime_pow hp2 (exteriorParity_of_lt_two_mul hp2 (by omega)) 1
+    · refine exteriorParity_of_degP_of_lt_two_sq hp2 (by omega) ?_
+      by_cases hle : d ≤ p ^ 2
+      · exact hasParity_exteriorDegP_lowerStrip hp2 hle (by omega)
+          (WeightGapBound.of_le hp3 (by omega))
+      · rw [show d = p ^ 2 + (d - p ^ 2) by omega]
+        exact hasParity_exteriorDegP_upperStrip hp2 (Or.inl (by omega))
   · refine exteriorParity_of_degP_of_lt_two_sq hp2 (by nlinarith) ?_
     rw [show (p + 1) ^ 2 = p ^ 2 + (2 * p + 1) by ring]
     exact hasParity_exteriorDegP_upperStrip hp2 (Or.inr (by omega))
@@ -180,20 +239,14 @@ theorem exteriorParity_corollary9 {d : ℕ} (hp2 : p ≠ 2)
     rw [show p ^ 2 + 2 * p + 2 = p ^ 2 + (2 * p + 2) by omega]
     exact hasParity_exteriorDegP_upperStrip hp2 (Or.inr (by omega))
 
-/-- Characteristic-`5` landmark dimensions `{12, 14, 16, 32, 34, 36}` (including `d = 12` via the
-sharp weight-gap lower strip). -/
-theorem exteriorParity_char5_landmarks {K : Type u} [Field K] [CharP K 5]
-    {d : ℕ} (hd : d ∈ ({12, 14, 16, 32, 34, 36} : Finset ℕ)) :
+/-- Characteristic-`5` exterior parity for every dimension `d ≤ 36` with `d ≠ 11` (both even and
+odd), routed directly through `Main.exteriorParity_corollary9`. -/
+theorem exteriorParity_char5_le_36 {K : Type u} [Field K] [CharP K 5]
+    {d : ℕ} (hd36 : d ≤ 36) (hd11 : d ≠ 11) :
     ExteriorParity K 5 d := by
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
-  rcases Finset.mem_insert.mp hd with rfl | hd'
-  · exact exteriorParity_of_degP_of_lt_two_sq (by norm_num) (by norm_num)
-      (hasParity_exteriorDegP_lowerStrip (by norm_num) (by norm_num) (Or.inr (by norm_num)))
-  · have hmem : ∀ x ∈ ({14, 16, 32, 34, 36} : Finset ℕ),
-        x ≤ 2 * 5 ∨ (5 ^ 2 - 2 * 5 - 2 ≤ x ∧ x ≤ 5 ^ 2 - 5) ∨
-          (5 ^ 2 + 5 ≤ x ∧ x ≤ 5 ^ 2 + 2 * 5 - 1) ∨ (5 ≤ 5 ∧ x = (5 + 1) ^ 2) ∨
-          (8 ≤ 5 ∧ x = 5 ^ 2 + 2 * 5 + 2) := by decide
-    exact exteriorParity_corollary9 (by norm_num) (hmem d hd')
+  have hmem : ∀ j : Fin 37, j.1 ≠ 11 → Corollary9EvenBand 5 j.1 := by decide
+  exact exteriorParity_corollary9 (by norm_num) (Or.inl (hmem ⟨d, by omega⟩ hd11))
 
 end ParityFamilies
 

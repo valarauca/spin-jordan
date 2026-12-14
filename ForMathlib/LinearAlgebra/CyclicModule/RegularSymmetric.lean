@@ -282,7 +282,7 @@ noncomputable def monomialBasis (m : ℕ) :
     have hp : SymmetricAlgebra.equivMvPolynomial b y.1 ∈
         Ideal.span (Set.range fun i : κ => (MvPolynomial.X i : MvPolynomial κ R) ^ n) :=
       ideal_map_equivMvPolynomial_truncIdeal R hn hchoose b ▸ Ideal.mem_map_of_mem _ hymem
-    have hcoeff := (mem_ideal_span_X_pow_iff R _).mp hp d.1 d.2.2
+    have hcoeff := (MvPolynomial.mem_ideal_span_X_pow_iff _).mp hp d.1 d.2.2
     have heval : (SymmetricAlgebra.equivMvPolynomial b y.1).coeff d.1 = g d := by
       dsimp only [y, bs]
       rw [AddSubmonoidClass.coe_finsetSum, _root_.map_sum, MvPolynomial.coeff_sum]
@@ -312,7 +312,8 @@ noncomputable def monomialBasis (m : ℕ) :
         rw [Ideal.Quotient.eq_zero_iff_mem]
         have hmem : SymmetricAlgebra.equivMvPolynomial b (bs d).1 ∈
             Ideal.map (SymmetricAlgebra.equivMvPolynomial b).toRingHom (truncIdeal R n M) := by
-          rw [ideal_map_equivMvPolynomial_truncIdeal R hn hchoose b, mem_ideal_span_X_pow_iff]
+          rw [ideal_map_equivMvPolynomial_truncIdeal R hn hchoose b,
+            MvPolynomial.mem_ideal_span_X_pow_iff]
           intro e he
           rw [SymmetricAlgebra.equivMvPolynomial_monomialBasis, MvPolynomial.coeff_monomial]
           exact ite_eq_right_iff.mpr fun hde => absurd (hde ▸ he) hlt
