@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Core.ExteriorPrimeLayer
 import Core.ParityClosure
 import Core.TruncSymJordanLayers
-import Core.Ver3TensorLayers
+import Theory.CharThree.Ver3TensorLayers
 import Main.ParityFamilies
 import Theory.TruncatedSymmetricPower.SingleBlockSplitting
 
@@ -32,10 +32,10 @@ private local instance : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
 private theorem truncSymParity_char3_base {d : ℕ} (hd : d ≤ 3) (m : ℕ) :
     HasParity 3 (mapDeg K 3 (JordanBlock.unip K d) m - 1) (m * (d - 1) + 1) := by
   have hp0 : (3 : K) = 0 := CharP.cast_eq_zero K 3
-  have hchoose := Core.char3_choose_zero (K := K)
   have hpow : (mapDeg K 3 (JordanBlock.unip K d) m - 1) ^ 3 = 0 :=
-    (Core.truncSymExpAlg K 3 (by decide) hchoose).map_one_add_sub_one_pow_p_eq_zero
-      (JordanBlock.shift_pow_eq_zero_of_le K hd) m
+    (Core.truncSymExpAlg K 3 (by decide)
+      (fun _ => choose_prime_eq_zero_of_natCast_eq_zero Nat.prime_three
+        hp0)).map_one_add_sub_one_pow_p_eq_zero (JordanBlock.shift_pow_eq_zero_of_le K hd) m
   have hunip1 (h : d ≤ 1) : JordanBlock.unip K d = 1 := by
     rw [JordanBlock.unip, show JordanBlock.shift K d = 0 from
       LinearMap.ext fun _ => funext fun i => by simp [JordanBlock.shift]; omega, add_zero]
@@ -56,7 +56,8 @@ private theorem truncSymParity_char3_base {d : ℕ} (hd : d ≤ 3) (m : ℕ) :
       have := hif hbc
       omega
     · rw [Core.finrank_bottomLayer_truncSym_jordanPrime (K := K) (p := 3) (q := 3) (r := 1)
-        Nat.prime_three hp0 (by decide) hchoose (by omega)] at hbc
+        Nat.prime_three hp0 (by decide)
+        (fun _ => choose_prime_eq_zero_of_natCast_eq_zero Nat.prime_three hp0) (by omega)] at hbc
       have := hif hbc
       omega
 
@@ -65,10 +66,12 @@ private theorem char3_block_layer_parity {d u c a : ℕ}
     (ihE : ExteriorParity K 3 u)
     (ihT : ∀ m, HasParity 3 (mapDeg K 3 (JordanBlock.unip K u) m - 1) (m * (u - 1) + 1)) :
     (Core.exteriorExpAlg K).HasPSplitBlockLayerParity 3 a d u c ∧
-      (Core.truncSymExpAlg K 3 (by decide)
-        (Core.char3_choose_zero (K := K))).HasPSplitBlockLayerParity 3 a d u c := by
+      (Core.truncSymExpAlg K 3 (by decide) (fun _ =>
+        choose_prime_eq_zero_of_natCast_eq_zero Nat.prime_three
+          (CharP.cast_eq_zero K 3))).HasPSplitBlockLayerParity 3 a d u c := by
   have hp0 : (3 : K) = 0 := CharP.cast_eq_zero K 3
-  have hchoose := Core.char3_choose_zero (K := K)
+  let hchoose : ∀ k, 0 < k → k < 3 → ((3 : ℕ).choose k : K) = 0 :=
+    fun _ => choose_prime_eq_zero_of_natCast_eq_zero Nat.prime_three hp0
   rcases Nat.eq_zero_or_pos u with rfl | hu1
   · exact ⟨(Core.exteriorExpAlg K).hasPSplitBlockLayerParity_zero (by omega),
       (Core.truncSymExpAlg K 3 (by decide) hchoose).hasPSplitBlockLayerParity_zero (by omega)⟩
@@ -82,11 +85,11 @@ private theorem char3_block_layer_parity {d u c a : ℕ}
           (by rw [Core.exteriorExpAlg_map]; exact (ihE a).congr_mod hmod),
         (Core.truncSymExpAlg K 3 (by decide) hchoose).hasLayerParity_tensor_one
           (JordanBlock.unip K u) ((ihT a).congr_mod hmod)⟩
-    · refine ⟨?_, (Core.hasLayerParity_truncSym_tensor_two_char3 hnil (δ := u - 1)
+    · refine ⟨?_, (Theory.CharThree.hasLayerParity_truncSym_tensor_two_char3 hnil (δ := u - 1)
           fun m _ => ihE m).congr_mod (hmul_mod (n := a) (by omega))⟩
       unfold Core.GradedExpAlg.HasPSplitBlockLayerParity
       rw [Core.exteriorExpAlg_map, Core.exteriorExpAlg_map,
-        Core.hasLayerParity_exterior_tensor_two_char3_iff]
+        Theory.CharThree.hasLayerParity_exterior_tensor_two_char3_iff]
       refine (ihT a).congr_mod ?_
       have h1 := hmul_mod (n := a) (show (u - 1) % 2 = (d - 1 + 1) % 2 by omega)
       rw [mul_add, mul_one] at h1
@@ -95,13 +98,14 @@ private theorem char3_block_layer_parity {d u c a : ℕ}
         rw [hab, mul_assoc, Nat.add_mod (b * _), Nat.add_mod (3 * _),
           Nat.mul_mod 3, show 3 % 2 = 1 by decide, one_mul, Nat.mod_mod,
           Nat.mul_mod b (u - 1), Nat.mul_mod b (d - 1), show (u - 1) % 2 = (d - 1) % 2 by omega]
-      refine ⟨?_, Core.hasLayerParity_truncSym_tensor_primePow (p := 3) (q := 3) (r := 1)
-          Nat.prime_three hp0 (by decide) hchoose hnil fun hdvd =>
-            (ihT (a / 3)).congr_mod (hdiv_mod (Nat.mul_div_cancel' hdvd).symm)⟩
+      refine ⟨?_, ((Core.truncSymPrimePowCyclicAlg K 3 (by decide)
+            hchoose).hasLayerParity_tensor_primePow_iff (p := 3) (r := 1) Nat.prime_three hp0
+            hnil).mpr fun hdvd =>
+          (ihT (a / 3)).congr_mod (hdiv_mod (Nat.mul_div_cancel' hdvd).symm)⟩
       unfold Core.GradedExpAlg.HasPSplitBlockLayerParity
       rw [Core.exteriorExpAlg_map, Core.exteriorExpAlg_map]
-      exact Core.hasLayerParity_exteriorPower_tensor_primePow (p := 3) (r := 1)
-        Nat.prime_three hp0 hnil fun hdvd =>
+      exact ((Core.exteriorPrimePowCyclicAlg K).hasLayerParity_tensor_primePow_iff (p := 3) (r := 1)
+        Nat.prime_three hp0 hnil).mpr fun hdvd =>
           (ihE (a / 3)).congr_mod (hdiv_mod (Nat.mul_div_cancel' hdvd).symm)
 
 private theorem char3_mutual_parity (d : ℕ) :
@@ -154,7 +158,7 @@ theorem truncSymParity_char3 (d m : ℕ) :
 
 section MultiBlock
 
-variable {V : Type u} [AddCommGroup V] [Module K V] [Module.Finite K V]
+variable {V : Type*} [AddCommGroup V] [Module K V] [Module.Finite K V]
   {D : Module.End K V} {δ : ℕ} (hD : IsNilpotent D)
   (hpar : ∀ c, blockCount D c ≠ 0 → c % 2 = δ % 2)
 include hD hpar
@@ -162,17 +166,19 @@ include hD hpar
 /-- Unconditional characteristic-`3` exterior-power parity for any finite-dimensional unipotent
 `1 + D` with uniform Jordan-block parity `∀ c, blockCount D c ≠ 0 → c % 2 = δ % 2`. -/
 theorem exteriorPower_parity_char3 (m : ℕ) :
-    HasParity 3 (exteriorPower.map m (1 + D) - 1) (m * (δ + 1) + 1) := by
-  have h := (Core.exteriorExpAlg K).hasParity_of_jordanBlock hD hpar
-    (fun d _ k => by rw [Core.exteriorExpAlg_map]; exact exteriorParity_char3 (K := K) d k) m
-  rwa [Core.exteriorExpAlg_map] at h
+    HasParity 3 (exteriorPower.map m (1 + D) - 1) (m * (δ + 1) + 1) :=
+  exteriorPower_hasParity_of_exteriorParity hD hpar (fun d _ => exteriorParity_char3 d) m
 
 /-- Unconditional characteristic-`3` truncated-symmetric-power parity for any finite-dimensional
 unipotent `1 + D` with uniform Jordan-block parity `∀ c, blockCount D c ≠ 0 → c % 2 = δ % 2`. -/
 theorem truncSym_parity_char3 (m : ℕ) :
     HasParity 3 (mapDeg K 3 (1 + D) m - 1) (m * (δ + 1) + 1) :=
-  (Core.truncSymExpAlg K 3 (by decide) (Core.char3_choose_zero (K := K))).hasParity_of_jordanBlock
-    hD hpar (fun d _ k => truncSymParity_char3 (K := K) d k) m
+  let e : V ≃ₗ[K] (Fin (Module.finrank K V) → K) := (Module.finBasis K V).equivFun
+  let F := Core.truncSymExpAlg K 3 (by decide)
+    (fun _ => choose_prime_eq_zero_of_natCast_eq_zero Nat.prime_three (CharP.cast_eq_zero K 3))
+  F.hasParity_of_jordanBlock_of_equiv e (mapDegEquiv 3 e m)
+    (mapDegEquiv_intertwine_one_add 3 m e (intertwine_of_conj_eq rfl))
+    hD hpar (fun d _ k => truncSymParity_char3 (K := K) d k)
 
 end MultiBlock
 

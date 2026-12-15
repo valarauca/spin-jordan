@@ -46,21 +46,13 @@ private theorem hasParity_piTensorProduct_fin :
     obtain ⟨hA_nil, hA_par⟩ := hasParity_piTensorProduct_fin (n := n)
       (W := fun i => W i.succ) (E := fun i => E i.succ) (γ := fun i => γ i.succ)
       (fun i => hE i.succ) (fun i => hpar i.succ)
-    let A : Module.End K (⨂[K] i : Fin n, W i.succ) :=
-      PiTensorProduct.map (fun i : Fin n => 1 + E i.succ) - 1
-    let eO := (PiTensorProduct.reindex K W eOpt.symm).trans
-      (PiTensorProduct.optionEquiv K fun o => W (eOpt o))
-    have hconj : eO.toLinearMap ∘ₗ (PiTensorProduct.map (fun i : Fin (n + 1) => 1 + E i) - 1) =
-        groupTensor A (E 0) ∘ₗ eO.toLinearMap := by
-      rw [comp_sub, show groupTensor A (E 0) = TensorProduct.map (1 + A) (1 + E 0) - 1 from
-        eq_sub_of_add_eq' (one_add_groupTensor A (E 0)), sub_comp]
-      exact congrArg₂ (· - ·) (PiTensorProduct.ext <| MultilinearMap.ext fun x => by
-        simp [eO, PiTensorProduct.optionEquiv_tprod, show 1 + A = _ from add_sub_cancel 1 _]; rfl)
-        rfl
+    let eO := PiTensorProduct.peelEquiv K W eOpt
+    have hconj := PiTensorProduct.peelEquiv_intertwine_one_add_sub_one eOpt E
     obtain ⟨⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩⟩ := And.intro hA_nil (hE 0)
     have hle : max k₁ k₂ ≤ p ^ (max k₁ k₂ + 1) :=
       le_trans (Nat.le_succ _) (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le
-    have hgt_pow : groupTensor A (E 0) ^ (p ^ (max k₁ k₂ + 1)) = 0 := by
+    have hgt_pow : groupTensor (PiTensorProduct.map (fun i : Fin n => 1 + E i.succ) - 1) (E 0) ^
+        (p ^ (max k₁ k₂ + 1)) = 0 := by
       rw [groupTensor_pow_of_choose_eq_zero (Nat.one_le_pow _ p (Fact.out : p.Prime).pos)
         (choose_prime_pow_eq_zero_of_natCast_eq_zero Fact.out (CharP.cast_eq_zero K p) _),
         pow_eq_zero_of_le (le_trans (le_max_left _ _) hle) hk₁,

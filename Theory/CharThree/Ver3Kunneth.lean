@@ -2,20 +2,20 @@
 Copyright (c) 2026 Spin-Jordan Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import Core.ExpAlgInstances
 import Core.ParityClosure
-import Core.Ver3Engine
+import Theory.CharThree.Ver3Engine
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 
 /-! # Generic `Ver₃` Künneth Product-Induction Engine
 Ring-level `Ver₃` monoidal/direct-sum assembly (`[Ring R]` / `[CommRing R] [CharP R 3]`), bundled
-functorial `Core.Ver3KunnethSystem` with arbitrary-parity (`p % 2`) `BottomLayer`/`HasLayerParity`
-extraction, and `Core.Ver3KunnethSystem.bijective_of_finOne` (`c ≤ 3`). -/
+functorial `Theory.CharThree.Ver3KunnethSystem` with arbitrary-parity (`p % 2`)
+`BottomLayer`/`HasLayerParity` extraction, and
+`Theory.CharThree.Ver3KunnethSystem.bijective_of_finOne` (`c ≤ 3`). -/
 
-open LinearMap Module Module.End
+open Core LinearMap Module Module.End
 open scoped DirectSum TensorProduct
 
-namespace Core
+namespace Theory.CharThree
 
 universe u v w
 
@@ -47,18 +47,17 @@ theorem ver3Comp_natural {D_M : Module.End R M} {D_N : Module.End R N} {f : M �
 theorem ver3_extract_mod2 {D : Module.End R M} {φ : N →ₗ[R] Ver3 D}
     (hbij : Function.Bijective φ) : ∀ (q : ℕ) (hq : q < 2),
     ((q = 0 → ∀ x, (φ x).2 = 0) ∧ (q = 1 → ∀ x, (φ x).1 = 0)) →
-    Function.Bijective (ver3Comp D q hq ∘ₗ φ) ∧ Subsingleton (BottomLayer D (1 - q))
-  | 0, _, hkill =>
-    have hsub : Subsingleton (BottomLayer D 1) := subsingleton_of_forall_eq 0 fun y =>
-      let ⟨x, hx⟩ := hbij.2 (0, y); (congrArg Prod.snd hx).symm.trans (hkill.1 rfl x)
-    ⟨⟨fun _ _ h => hbij.1 (Prod.ext h (hsub.elim _ _)), fun a =>
-      let ⟨x, hx⟩ := hbij.2 (a, 0); ⟨x, congrArg Prod.fst hx⟩⟩, hsub⟩
-  | 1, _, hkill =>
-    have hsub : Subsingleton (BottomLayer D 0) := subsingleton_of_forall_eq 0 fun y =>
-      let ⟨x, hx⟩ := hbij.2 (y, 0); (congrArg Prod.fst hx).symm.trans (hkill.2 rfl x)
-    ⟨⟨fun _ _ h => hbij.1 (Prod.ext (hsub.elim _ _) h), fun b =>
-      let ⟨x, hx⟩ := hbij.2 (0, b); ⟨x, congrArg Prod.snd hx⟩⟩, hsub⟩
-  | _ + 2, h, _ => absurd h (by omega)
+    Function.Bijective (ver3Comp D q hq ∘ₗ φ) ∧ Subsingleton (BottomLayer D (1 - q)) := by
+  have haux {A B : Type _} [Zero A] [Zero B] (f : N → A × B) (hf : Function.Bijective f)
+      (h0 : ∀ x, (f x).2 = 0) : Function.Bijective (Prod.fst ∘ f) ∧ Subsingleton B :=
+    have hsub : Subsingleton B := subsingleton_of_forall_eq 0 fun y =>
+      (hf.2 (0, y)).elim fun x hx => (congrArg Prod.snd hx).symm.trans (h0 x)
+    ⟨⟨fun _ _ h => hf.1 (Prod.ext h (hsub.elim _ _)), fun a =>
+      (hf.2 (a, 0)).elim fun x hx => ⟨x, congrArg Prod.fst hx⟩⟩, hsub⟩
+  exact fun
+    | 0, _, hk => haux φ hbij (hk.1 rfl)
+    | 1, _, hk => haux (Prod.swap ∘ φ) ((Equiv.prodComm _ _).bijective.comp hbij) (hk.2 rfl)
+    | _ + 2, h, _ => absurd h (by omega)
 
 variable {ι : Type*} {F : ι → Type*} [∀ i, AddCommGroup (F i)] [∀ i, Module R (F i)]
   {G : ι → Type*} [∀ i, AddCommGroup (G i)] [∀ i, Module R (G i)]
@@ -175,7 +174,8 @@ theorem ver3Alg_mul_ofBottomLayer {M₁ M₂ M₁₂ A : Type*} [AddCommGroup M�
        BottomLayer.map hj₁₂ 1 (Ver3.map hg (ver3MulMap D₁ D₂ (x ⊗ₜ[R] y))).2⟩ := by
   have hfg : (j₁₂ ∘ₗ g) ∘ₗ groupTensor D₁ D₂ = (P.toLinearMap - 1) ∘ₗ (j₁₂ ∘ₗ g) := by
     rw [comp_assoc, hg, ← comp_assoc, hj₁₂, comp_assoc]
-  let hB := IsUnipBilin.tensorMk D₁ D₂; let hA := IsUnipBilin.algMul P
+  let hB := IsUnipBilin.tensorMk D₁ D₂
+  let hA := IsUnipBilin.algMul P
   let hu2 : IsUnit ((1 + 1 : ℕ) : R) := by simpa using isUnit_two_of_char3 R
   rw [ver3MulMap_tmul]
   exact Ver3Alg.ext
@@ -231,20 +231,20 @@ noncomputable abbrev ver3ShiftDeg (A : Type u) [AddCommGroup A] [Module R A] (a 
 /-- Inclusion of `Ver3 (ver3ShiftDeg S c A a)` into `Ver3Alg R (ver3AlgUnip S c A)`. -/
 noncomputable def ver3AlgOfVer3 (A : Type u) [AddCommGroup A] [Module R A] (a : ℕ) :
     Ver3 (ver3ShiftDeg S c A a) →ₗ[R] Ver3Alg R (ver3AlgUnip S c A) where
-  toFun z := ⟨(Ver3Alg.ofEvenDeg (P := ver3AlgUnip S c A) (S.piece _) _ a z.1).even,
-    (Ver3Alg.ofOddDeg (P := ver3AlgUnip S c A) (S.piece _) _ a z.2).odd⟩
+  toFun z := ⟨(Ver3Alg.ofDeg (P := ver3AlgUnip S c A) (S.piece _) _ a 0 z.1).even,
+    (Ver3Alg.ofDeg (P := ver3AlgUnip S c A) (S.piece _) _ a 1 z.2).odd⟩
   map_add' _ _ := Ver3Alg.ext (map_add _ _ _) (map_add _ _ _)
   map_smul' _ _ := Ver3Alg.ext (map_smul _ _ _) (map_smul _ _ _)
 
 /-- Degree-`a` `Ver₃` projection for `ver3AlgUnip S c A`. -/
 noncomputable def ver3AlgProj (A : Type u) [AddCommGroup A] [Module R A] (a : ℕ) :
     Ver3Alg R (ver3AlgUnip S c A) →ₗ[R] Ver3 (ver3ShiftDeg S c A a) :=
-  LinearMap.prod (Ver3Alg.toEvenDeg (P := ver3AlgUnip S c A) (S.piece _) (ver3Preserves S _) a)
-    (Ver3Alg.toOddDeg (P := ver3AlgUnip S c A) (S.piece _) (ver3Preserves S _) a)
+  LinearMap.prod (Ver3Alg.toDeg (P := ver3AlgUnip S c A) (S.piece _) (ver3Preserves S _) a 0)
+    (Ver3Alg.toDeg (P := ver3AlgUnip S c A) (S.piece _) (ver3Preserves S _) a 1)
 
 @[simp] theorem ver3AlgProj_ofVer3 (A : Type u) [AddCommGroup A] [Module R A] (a : ℕ) :
     ∀ x, ver3AlgProj S c A a (ver3AlgOfVer3 S c A a x) = x
-  | ⟨_, _⟩ => Prod.ext (Ver3Alg.toEvenDeg_ofEvenDeg _ _ _ _) (Ver3Alg.toOddDeg_ofOddDeg _ _ _ _)
+  | ⟨_, _⟩ => Prod.ext (Ver3Alg.toDeg_ofDeg _ _ _ 0 _) (Ver3Alg.toDeg_ofDeg _ _ _ 1 _)
 
 variable {A B : Type u} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
 
@@ -261,7 +261,8 @@ theorem ver3ShiftDeg_intertwine (f : A →ₗ[R] B) (a : ℕ) :
         (ver3Preserves S _) a ∘ₗ ver3ShiftDeg S c A a =
       ver3ShiftDeg S c B a ∘ₗ GradedAlgebra.mapDeg (S.piece _) (S.piece _)
         (S.algMap (f.rTensor (Fin c → R))).toLinearMap (ver3Preserves S _) a :=
-  intertwine_sub_one_iff.mpr (LinearMap.ext fun y => Subtype.ext (ver3AlgUnip_intertwine S c f y.1))
+  Ver3Alg.mapDeg_intertwine (S.piece _) (ver3Preserves S _) (S.piece _) (ver3Preserves S _) _
+    (ver3AlgUnip_intertwine S c f) (ver3Preserves S _) a
 
 variable (A₁ A₂ : Type u) [AddCommGroup A₁] [Module R A₁] [AddCommGroup A₂] [Module R A₂] (a : ℕ)
 
@@ -283,7 +284,7 @@ private theorem prodSplit_intertwine :
 
 private theorem prodSplit_symm_lof_tmul (k : Fin (a + 1))
     (x : S.piece (A₁ ⊗[R] (Fin c → R)) k.1) (y : S.piece (A₂ ⊗[R] (Fin c → R)) (a - k.1)) :
-    ((prodSplitEquiv S c A₁ A₂ a).symm (DirectSum.lof R _ _ k (x ⊗ₜ[R] y)) : S.alg _) =
+    Subtype.val ((prodSplitEquiv S c A₁ A₂ a).symm (DirectSum.lof R _ _ k (x ⊗ₜ[R] y))) =
       S.algMap ((inl R A₁ A₂).rTensor _) x.1 * S.algMap ((inr R A₁ A₂).rTensor _) y.1 := by
   let eL := TensorProduct.prodLeft R R A₁ A₂ (Fin c → R)
   change S.algMap eL.symm.toLinearMap (((S.prodSplit _ _).homogeneousEquiv a).symm
@@ -300,7 +301,7 @@ variable [CharP R 3]
 theorem ver3ShiftDeg_pow_three {c : ℕ} (hc : c ≤ 3) (A : Type u) [AddCommGroup A] [Module R A]
     (a : ℕ) : ver3ShiftDeg S c A a ^ 3 = 0 :=
   S.toGradedExpAlg.map_one_add_sub_one_pow_eq_zero (by omega)
-    (fun k hk0 hk3 => by interval_cases k <;> simpa using CharP.cast_eq_zero R 3)
+    (fun _ => choose_prime_eq_zero_of_natCast_eq_zero Nat.prime_three (CharP.cast_eq_zero R 3))
     (by rw [lTensor_pow, JordanBlock.shift_pow_eq_zero_of_le R hc, LinearMap.lTensor_zero]) a
 
 /-- Functorial algebra hom `Ver3Alg R (ver3AlgUnip S c A) →ₐ[R] Ver3Alg R (ver3AlgUnip S c B)`. -/
@@ -311,8 +312,8 @@ noncomputable def ver3AlgMap (f : A →ₗ[R] B) :
 theorem ver3AlgProj_map (f : A →ₗ[R] B) (a : ℕ) (x : Ver3Alg R (ver3AlgUnip S c A)) :
     ver3AlgProj S c B a (ver3AlgMap S c f x) =
       Ver3.map (ver3ShiftDeg_intertwine S c f a) (ver3AlgProj S c A a x) :=
-  Prod.ext (Ver3Alg.toEvenDeg_map _ _ _ _ _ (ver3AlgUnip_intertwine S c f) (ver3Preserves S _) a x)
-    (Ver3Alg.toOddDeg_map _ _ _ _ _ (ver3AlgUnip_intertwine S c f) (ver3Preserves S _) a x)
+  Prod.ext (Ver3Alg.toDeg_map _ _ _ _ _ (ver3AlgUnip_intertwine S c f) (ver3Preserves S _) a 0 x)
+    (Ver3Alg.toDeg_map _ _ _ _ _ (ver3AlgUnip_intertwine S c f) (ver3Preserves S _) a 1 x)
 
 private theorem ofVer3_ver3Mul (k : Fin (a + 1))
     (x : Ver3 (ver3ShiftDeg S c A₁ k.1)) (y : Ver3 (ver3ShiftDeg S c A₂ (a - k.1))) :
@@ -332,12 +333,10 @@ private theorem ofVer3_ver3Mul (k : Fin (a + 1))
       (LinearMap.ext (ver3AlgUnip_intertwine S c f))
     Ver3Alg.ext (LinearMap.congr_fun (BottomLayer.map_comp _ hf (hsub f j) 0).symm z.1)
       (LinearMap.congr_fun (BottomLayer.map_comp _ hf (hsub f j) 1).symm z.2)
-  have hofV (hj : (S.piece _ a).subtype ∘ₗ ver3ShiftDeg S c (A₁ × A₂) a = _) (w) :
-      ⟨BottomLayer.map hj 0 w.1, BottomLayer.map hj 1 w.2⟩ = ver3AlgOfVer3 S c (A₁ × A₂) a w := rfl
-  exact (congrArg₂ (· * ·) (hmap _ _ x) (hmap _ _ y)).trans <| (ver3Alg_mul_ofBottomLayer
+  exact (congrArg₂ (· * ·) (hmap _ _ x) (hmap _ _ y)).trans <| ver3Alg_mul_ofBottomLayer
     (hsub _ k.1) (hsub _ (a - k.1)) (j₁₂ := (S.piece _ a).subtype) (intertwine_sub_one_iff.mpr <|
       LinearMap.ext fun _ => rfl) (directSum_symm_lof_intertwine (prodSplit_intertwine S c A₁ A₂ a)
-        k) (prodSplit_symm_lof_tmul S c A₁ A₂ a k) x y).trans (hofV _ _)
+        k) (prodSplit_symm_lof_tmul S c A₁ A₂ a k) x y
 
 private noncomputable def ver3ProdAssemble :
     (⨁ k : Fin (a + 1), Ver3 (ver3ShiftDeg S c A₁ k.1) ⊗[R]
@@ -384,9 +383,8 @@ abbrev PureAt (A : Type u) [AddCommGroup A] [Module R A] (a p : ℕ) : Prop :=
 
 /-- Functorial linear equivalence on `sys.H _ a` induced by `e : A ≃ₗ[R] B`. -/
 def equiv (a : ℕ) (e : A ≃ₗ[R] B) : sys.H A a ≃ₗ[R] sys.H B a :=
-  LinearEquiv.ofLinearMap (sys.map a e.toLinearMap) (sys.map a e.symm.toLinearMap)
-    (by rw [← sys.map_comp, e.comp_symm, sys.map_id])
-    (by rw [← sys.map_comp, e.symm_comp, sys.map_id])
+  LinearEquiv.ofFunctorComp e (sys.map a e.toLinearMap) (sys.map a e.symm.toLinearMap)
+    (sys.map_comp a _ _) (sys.map_comp a _ _) (sys.map_id a) (sys.map_id a)
 
 /-- Combined pure-parity extraction: `BottomLayer (p % 2)` bijectivity and other-layer vanishing. -/
 theorem extract_mod2 (a p : ℕ) (hbij : sys.BijAt A a) (hpure : sys.PureAt A a p) :
@@ -394,8 +392,8 @@ theorem extract_mod2 (a p : ℕ) (hbij : sys.BijAt A a) (hpure : sys.PureAt A a 
         (ver3AlgProj S c A a ∘ₗ sys.hom A a)) ∧
       Subsingleton (BottomLayer (ver3ShiftDeg S c A a) (1 - p % 2)) :=
   ver3_extract_mod2 hbij (p % 2) (Nat.mod_lt p two_pos)
-    ⟨fun h0 x => by simp [ver3AlgProj, Ver3Alg.toOddDeg, hpure.1 h0 x],
-     fun h1 x => by simp [ver3AlgProj, Ver3Alg.toEvenDeg, hpure.2 h1 x]⟩
+    ⟨fun h0 x => by simp [ver3AlgProj, Ver3Alg.toDeg, Ver3Alg.proj, hpure.1 h0 x],
+     fun h1 x => by simp [ver3AlgProj, Ver3Alg.toDeg, Ver3Alg.proj, hpure.2 h1 x]⟩
 
 /-- Ring-level `BottomLayer (p % 2)` equivalence extracted from a pure-parity bijection. -/
 noncomputable def bottomLayerEquiv (a p : ℕ) (hbij : sys.BijAt A a) (hpure : sys.PureAt A a p) :
@@ -424,8 +422,8 @@ theorem hasLayerParity_iff (g : Module.End R A) (a p ε : ℕ) (hbij : sys.BijAt
     (hpure : sys.PureAt A a p) :
     HasLayerParity 3 (ver3ShiftDeg S c A a) (S.toGradedExpAlg.map a (g.rTensor (Fin c → R))) ε ↔
       HasParity 3 (sys.map a g - 1) (ε + p % 2) := by
-  have : Nontrivial R := ⟨⟨0, 1, fun h => by
-    have := (CharP.cast_eq_zero_iff R 3 1).mp (by simpa using h.symm); omega⟩⟩
+  have : Nontrivial R := ⟨⟨0, 1, fun h =>
+    absurd ((CharP.cast_eq_zero_iff R 3 1).mp (by simpa using h.symm)) (by decide)⟩⟩
   exact Module.End.hasLayerParity_iff_of_single_layer (j₀ := p % 2) (by omega)
     (ver3ShiftDeg_intertwine S c g a) (fun j hj1 hj3 hne => (show j - 1 = 1 - p % 2 by omega) ▸
       sys.subsingleton_otherLayer a p hbij hpure) (sys.bottomLayerEquiv a p hbij hpure).symm
@@ -452,7 +450,7 @@ private theorem bijective_prod (hc : c ≤ 3) (a : ℕ)
   have hof {M : Type u} [AddCommGroup M] [Module K M] (j : ℕ) {u}
       (hu : u ∈ Ver3Alg.ver3DegPiece (S.piece _) (ver3Preserves S _) j) :
       ver3AlgOfVer3 S c M j (ver3AlgProj S c M j u) = u := (Ver3Alg.ext (add_zero _).symm
-    (zero_add _).symm).trans (Ver3Alg.eq_ofEvenDeg_add_ofOddDeg _ _ hu).symm
+    (zero_add _).symm).trans (Ver3Alg.eq_ofDeg_zero_add_one _ _ hu).symm
   have heq : (ver3AlgProj S c (A₁ × A₂) a ∘ₗ sys.hom (A₁ × A₂) a) ∘ₗ
         (sys.prodEquiv A₁ A₂ a).symm.toLinearMap =
       ver3ProdAssemble S c A₁ A₂ a ∘ₗ DirectSum.lmap g :=
@@ -497,4 +495,4 @@ end Ver3KunnethSystem
 
 end ProductInduction
 
-end Core
+end Theory.CharThree

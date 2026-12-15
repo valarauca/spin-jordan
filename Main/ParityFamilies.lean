@@ -120,6 +120,29 @@ theorem WeightGapBound.of_le {p w : ℕ} (hp3 : 3 ≤ p) (hw : w ≤ 2 * p + 2) 
   · obtain rfl : n = 0 := by omega
     omega
 
+/-- Sharp degree-`p` truncated symmetric parity `HasParity p (mapDeg K p (J_w) p - 1) w`
+under `w ≤ 3 * p - 1` and `WeightGapBound p w` for every odd prime `p ≠ 2`. -/
+theorem hasParity_truncSymDegP_of_weightGap {w : ℕ} (hp2 : p ≠ 2)
+    (hw_3p : w ≤ 3 * p - 1) (hw_gap : WeightGapBound p w) :
+    HasParity p (mapDeg K p (JordanBlock.unip K w) p - 1) w := by
+  have hp : p.Prime := Fact.out
+  have hp3 : 3 ≤ p := (DistSl2.odd_prime_bounds hp2).1
+  rcases Nat.eq_zero_or_pos w with rfl | hwpos
+  · have := (Core.truncSymExpAlg K p hp.one_lt fun _ =>
+      choose_prime_eq_zero_of_natCast_eq_zero hp
+        (CharP.cast_eq_zero K p)).subsingleton_of_subsingleton_of_pos (V := Fin 0 → K) hp.one_le
+    exact HasParity.of_subsingleton _
+  · by_cases hwp : w ≤ p
+    · exact Core.hasParity_truncSymDegP_of_lt_add (N := 1) hp hp2 (CharP.cast_eq_zero K p)
+        le_rfl (by simpa using hwp) (by simp; omega)
+    · by_cases h2p : w < 2 * p
+      · rw [show w = 1 * p + (w - p) by omega]
+        exact hasParity_truncSymDegP_of_pSplit_bound hp2 le_rfl (by omega) (by omega)
+          (Or.inl rfl) (Or.inr (Or.inl rfl))
+      · rw [show w = 2 * p + (w - 2 * p) by omega]
+        exact hasParity_truncSymDegP_of_pSplit_bound hp2 (by omega) hp3 (by omega)
+          (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (by simpa [WeightGapBound] using hw_gap)))
+
 /-- Corollary 9 lower strip for degree-`p` exterior parity (`d ≤ p ^ 2` with the single sharp
 weight-gap criterion capturing `d = p ^ 2`, `[p ^ 2 - p, p ^ 2 - 1]`,
 `[p ^ 2 - 2 * p - 2, p ^ 2 - p]`, and `d = 12` at `p = 5`). -/
@@ -127,29 +150,14 @@ theorem hasParity_exteriorDegP_lowerStrip {d : ℕ} (hp2 : p ≠ 2) (hd_hi : d �
     (hd_3p : p ^ 2 - d ≤ 3 * p - 1) (hd_gap : WeightGapBound p (p ^ 2 - d)) :
     HasParity p (exteriorPower.map p (JordanBlock.unip K d) - 1) (p * (d - 1) + 1) := by
   have hp : p.Prime := Fact.out
-  obtain ⟨hp3, hodd⟩ := DistSl2.odd_prime_bounds hp2
-  have hp_sq : 3 * p ≤ p ^ 2 := by nlinarith
-  let w := p ^ 2 - d
-  have htr : HasParity p (mapDeg K p (JordanBlock.unip K w) p - 1) w := by
-    rcases Nat.eq_zero_or_pos w with hw0 | hwpos
-    · rw [hw0]
-      have := (Core.truncSymExpAlg K p hp.one_lt fun _ =>
-        choose_prime_eq_zero_of_natCast_eq_zero hp
-          (CharP.cast_eq_zero K p)).subsingleton_of_subsingleton_of_pos (V := Fin 0 → K) hp.one_le
-      exact HasParity.of_subsingleton _
-    · by_cases hwp : w ≤ p
-      · exact Core.hasParity_truncSymDegP_of_lt_add (N := 1) hp hp2 (CharP.cast_eq_zero K p)
-          le_rfl (by simpa using hwp) (by simp; omega)
-      · by_cases h2p : w < 2 * p
-        · rw [show w = 1 * p + (w - p) by omega]
-          exact hasParity_truncSymDegP_of_pSplit_bound hp2 le_rfl (by omega) (by omega)
-            (Or.inl rfl) (Or.inr (Or.inl rfl))
-        · rw [show w = 2 * p + (w - 2 * p) by omega]
-          exact hasParity_truncSymDegP_of_pSplit_bound hp2 (by omega) hp3 (by omega)
-            (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (by simpa [w, WeightGapBound] using hd_gap)))
+  have hp3 : 3 ≤ p := (DistSl2.odd_prime_bounds hp2).1
+  have hodd : p % 2 = 1 := (DistSl2.odd_prime_bounds hp2).2
+  have hd1 : 1 ≤ d := by
+    have : 3 * p ≤ p ^ 2 := by nlinarith
+    omega
   have hext := (Core.hasParity_truncSymDegP_sq_iff hp (CharP.cast_eq_zero K p)
-    (Nat.sub_le _ _)).mp htr
-  rw [show p ^ 2 - w = d by omega] at hext
+    (Nat.sub_le _ _)).mp (hasParity_truncSymDegP_of_weightGap hp2 hd_3p hd_gap)
+  rw [show p ^ 2 - (p ^ 2 - d) = d by omega] at hext
   exact hext.congr_mod (by rw [Nat.add_mod (p * _), Nat.mul_mod, hodd]; omega)
 
 /-- Corollary 9 upper strip for degree-`p` exterior parity (`d = p ^ 2 + w`), derived via
@@ -247,6 +255,25 @@ theorem exteriorParity_char5_le_36 {K : Type u} [Field K] [CharP K 5]
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
   have hmem : ∀ j : Fin 37, j.1 ≠ 11 → Corollary9EvenBand 5 j.1 := by decide
   exact exteriorParity_corollary9 (by norm_num) (Or.inl (hmem ⟨d, by omega⟩ hd11))
+
+/-- Multi-block exterior-power Jordan-block parity over an arbitrary `[Field K]`, independent
+module universe `{W : Type*}`, arbitrary prime `p`, arbitrary uniform Jordan-block parity `δ`, and
+arbitrary exterior degree `a : ℕ`. At `p = 2`, this is non-vacuous specifically when `δ` is even
+and `a` is odd (asserting `2`-freeness), and vacuous for odd `δ` or even `a`. -/
+theorem exteriorPower_hasParity_of_exteriorParity
+    {W : Type*} [AddCommGroup W] [Module K W] [Module.Finite K W]
+    {D : Module.End K W} {δ : ℕ} (hD : IsNilpotent D)
+    (hpar : ∀ c, blockCount D c ≠ 0 → c % 2 = δ % 2)
+    (hd : ∀ c, blockCount D c ≠ 0 → ExteriorParity K p c) (a : ℕ) :
+    HasParity p (exteriorPower.map a (1 + D) - 1) (a * (δ + 1) + 1) := by
+  let e : W ≃ₗ[K] (Fin (Module.finrank K W) → K) := (Module.finBasis K W).equivFun
+  refine (Core.exteriorExpAlg K).hasParity_of_jordanBlock_of_equiv e (exteriorPower.mapEquiv a e)
+    (intertwine_sub_one_iff.mpr ?_) hD hpar
+    (fun c hc m => by rw [Core.exteriorExpAlg_map]; exact hd c hc m)
+  rw [Core.exteriorExpAlg_map, exteriorPower.mapEquiv_toLinearMap, ← exteriorPower.map_comp,
+    ← exteriorPower.map_comp]
+  congr 1
+  exact LinearMap.ext fun x => by simp [LinearEquiv.conj_apply]
 
 end ParityFamilies
 

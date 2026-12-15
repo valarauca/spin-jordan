@@ -2,7 +2,7 @@
 Copyright (c) 2026 Spin-Jordan Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import ForMathlib.LinearAlgebra.End.NilpotentHomology
+import ForMathlib.LinearAlgebra.End.HomologyNaturality
 import ForMathlib.LinearAlgebra.KoszulComplex.Homotopy
 
 /-!
@@ -21,7 +21,7 @@ open scoped TensorProduct
 
 namespace KoszulComplex
 
-universe u v
+universe u v v₂
 
 /-- A right-split short exact sequence `0 → K —i→ V —π→ W → 0` with section `s : W →ₗ[R] V`. -/
 structure SplitShortExact (R K V W : Type*) [Ring R]
@@ -261,30 +261,6 @@ noncomputable abbrev koszulEnd (R : Type*) [CommRing R] {K V : Type*}
     Module.End R ((⋀[R]^r K) ⊗[R] ↥(TauCeti.SymmetricAlgebra.homogeneousSubmodule R V a)) :=
   TensorProduct.map (exteriorPower.map r gK) (SymmetricAlgebra.mapDeg R gV a)
 
-/-- Transport the right endpoint of a `FreeResolution` along an intertwining equivalence. -/
-noncomputable def freeResolutionMapRight {R : Type u} [Ring R] {n m : ℕ} {A B B' : Type v}
-    [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B] [AddCommGroup B'] [Module R B']
-    {N_A : Module.End R A} {N_B : Module.End R B} {N_B' : Module.End R B'}
-    (res : Module.End.FreeResolution n m N_A N_B) (e : B ≃ₗ[R] B')
-    (he : e.toLinearMap ∘ₗ N_B = N_B' ∘ₗ e.toLinearMap) :
-    Module.End.FreeResolution n m N_A N_B' := by
-  cases res with
-  | zero e₀ he₀ =>
-    exact .zero (e₀.trans e) (by
-      change (e.toLinearMap ∘ₗ e₀.toLinearMap) ∘ₗ N_A = N_B' ∘ₗ (e.toLinearMap ∘ₗ e₀.toLinearMap)
-      rw [LinearMap.comp_assoc, he₀, ← LinearMap.comp_assoc, he, LinearMap.comp_assoc])
-  | succ tail step hF =>
-    exact .succ tail
-      { i := step.i, q := e.toLinearMap ∘ₗ step.q, injective_i := step.injective_i,
-        surjective_q := e.surjective.comp step.surjective_q,
-        exact := fun x => by
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, map_eq_zero_iff e e.injective]
-          exact step.exact x
-        intertwine_i := step.intertwine_i,
-        intertwine_q := by
-          rw [LinearMap.comp_assoc, step.intertwine_q, ← LinearMap.comp_assoc, he,
-            LinearMap.comp_assoc] } hF
-
 theorem exteriorPower_map_zero_eq_id {R K : Type*} [CommRing R] [AddCommGroup K] [Module R K]
     (g : Module.End R K) : exteriorPower.map 0 g = LinearMap.id :=
   LinearMap.ext fun x => Subtype.ext ((exteriorPower.coe_map g x).trans
@@ -399,7 +375,7 @@ noncomputable def koszulKerFreeResolution (S : Module.End.ShortExact gK gV gW)
       obtain ⟨x, hx⟩ := (koszulDiff_exact_aug E m _).mp haug
       have hx' : koszulDiff R S.i 0 m x = (koszulBotEquiv R K V (m + 1)).symm y := hx
       exact ⟨⟨koszulDiff R S.i 0 m x, ⟨x, rfl⟩⟩, Subtype.ext (by simp [eMap, hx'])⟩⟩
-  exact freeResolutionMapRight res (LinearEquiv.ofBijective eMap hbij) (LinearMap.ext fun x =>
+  exact res.mapRight (LinearEquiv.ofBijective eMap hbij) (LinearMap.ext fun x =>
     Subtype.ext <| by
       simpa [eMap] using LinearMap.congr_fun (koszulBotEquiv_intertwine (gK := gK) (gV := gV)
         (m + 1)) x.1)
@@ -428,38 +404,97 @@ noncomputable def koszulFreeResolution (S : Module.End.ShortExact gK gV gW)
 
 end FreeResolutions
 
+/-- Two-object functoriality of `koszulKerFreeResolution` for any morphism
+`φ : Module.End.ShortExact.Hom S₁ S₂` of split short exact sequences over `[CommRing R]`. -/
+theorem koszulKerFreeResolution_hom {R : Type u} [CommRing R]
+    {K₁ V₁ W₁ : Type v} [AddCommGroup K₁] [Module R K₁] [Module.Projective R K₁]
+    [AddCommGroup V₁] [Module R V₁] [AddCommGroup W₁] [Module R W₁]
+    {gK₁ : Module.End R K₁} {gV₁ : Module.End R V₁} {gW₁ : Module.End R W₁}
+    {K₂ V₂ W₂ : Type v₂} [AddCommGroup K₂] [Module R K₂] [Module.Projective R K₂]
+    [AddCommGroup V₂] [Module R V₂] [AddCommGroup W₂] [Module R W₂]
+    {gK₂ : Module.End R K₂} {gV₂ : Module.End R V₂} {gW₂ : Module.End R W₂}
+    {S₁ : Module.End.ShortExact gK₁ gV₁ gW₁} {S₂ : Module.End.ShortExact gK₂ gV₂ gW₂}
+    (φ : Module.End.ShortExact.Hom S₁ S₂)
+    {s₁ : W₁ →ₗ[R] V₁} (hsec₁ : S₁.q ∘ₗ s₁ = LinearMap.id)
+    {s₂ : W₂ →ₗ[R] V₂} (hsec₂ : S₂.q ∘ₗ s₂ = LinearMap.id) {n m : ℕ}
+    (hfree₁ : ∀ r, 1 ≤ r → r ≤ m →
+      Module.End.IsFreeNilpotent (koszulEnd R gK₁ gV₁ r (m + 1 - r) - 1) n)
+    (hfree₂ : ∀ r, 1 ≤ r → r ≤ m →
+      Module.End.IsFreeNilpotent (koszulEnd R gK₂ gV₂ r (m + 1 - r) - 1) n) :
+    Module.End.FreeResolution.Hom (exteriorPower.map (m + 1) φ.f_A)
+      (koszulKerFreeResolution S₁ s₁ hsec₁ n m hfree₁)
+      (koszulKerFreeResolution S₂ s₂ hsec₂ n m hfree₂)
+      ((SymmetricAlgebra.mapDeg R φ.f_E (m + 1)).restrict fun x hx =>
+        LinearMap.mem_ker.mpr <| by
+          have h := LinearMap.congr_fun ((SymmetricAlgebra.mapDeg_comp R _ _ _).symm.trans
+            ((congrArg (fun u => SymmetricAlgebra.mapDeg R u _) φ.comm_q).trans
+              (SymmetricAlgebra.mapDeg_comp R _ _ _))) x
+          simpa [LinearMap.mem_ker.mp hx] using h) := by
+  let ψ (r a : ℕ) :=
+    TensorProduct.map (exteriorPower.map r φ.f_A) (SymmetricAlgebra.mapDeg R φ.f_E a)
+  have hψ_int : ∀ r a, ψ r a ∘ₗ (koszulEnd R gK₁ gV₁ r a - 1) =
+      (koszulEnd R gK₂ gV₂ r a - 1) ∘ₗ ψ r a := fun r a =>
+    Module.End.intertwine_sub_one_iff.mpr <| by
+      simp only [ψ, koszulEnd, ← TensorProduct.map_comp, ← exteriorPower.map_comp,
+        ← SymmetricAlgebra.mapDeg_comp, φ.intertwine_A, φ.intertwine_E]
+  have hψ_diff : ∀ r t, koszulDiff R S₂.i r t ∘ₗ ψ (r + 1) t =
+      ψ r (t + 1) ∘ₗ koszulDiff R S₁.i r t := fun r t =>
+    (koszulDiff_naturality R φ.comm_i.symm r t).symm
+  have hrange : ∀ t r (hrt : r + t = m),
+      Module.End.FreeResolution.Hom (exteriorPower.map (m + 1) φ.f_A)
+        (koszulRangeFreeResolution S₁ s₁ hsec₁ n m t r hrt fun r' h1 h2 => hfree₁ r' (by omega) h2)
+        (koszulRangeFreeResolution S₂ s₂ hsec₂ n m t r hrt fun r' h1 h2 => hfree₂ r' (by omega) h2)
+        ((ψ r (t + 1)).restrict fun _ ⟨x, hx⟩ =>
+          hx ▸ ⟨ψ (r + 1) t x, LinearMap.congr_fun (hψ_diff r t) x⟩) := by
+    intro t
+    induction t with
+    | zero =>
+      intro r hrt
+      obtain rfl : r = m := by omega
+      refine .zero (LinearMap.ext fun ω => Subtype.ext ?_)
+      change koszulDiff R S₂.i r 0 ((koszulTopEquiv R K₂ V₂ (r + 1)).symm
+          (exteriorPower.map (r + 1) φ.f_A ω)) =
+        ψ r 1 (koszulDiff R S₁.i r 0 ((koszulTopEquiv R K₁ V₁ (r + 1)).symm ω))
+      rw [← LinearMap.comp_apply, ← hψ_diff]
+      refine congrArg (koszulDiff R S₂.i r 0) ?_
+      simp only [ψ, koszulTopEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+        TensorProduct.rid_symm_apply, LinearEquiv.symm_lTensor, LinearEquiv.lTensor_tmul,
+        TensorProduct.map_tmul]
+      refine congrArg (_ ⊗ₜ[R] ·) (Subtype.ext ?_)
+      change (1 : SymmetricAlgebra R V₂) = SymmetricAlgebra.map R φ.f_E 1
+      exact (map_one _).symm
+    | succ t ih =>
+      intro r hrt
+      dsimp only [koszulRangeFreeResolution]
+      let fA := (ψ (r + 1) (t + 1)).restrict (p := LinearMap.range (koszulDiff R S₁.i (r + 1) t))
+        (q := LinearMap.range (koszulDiff R S₂.i (r + 1) t)) fun _ ⟨x, hx⟩ =>
+          hx ▸ ⟨ψ (r + 2) t x, LinearMap.congr_fun (hψ_diff (r + 1) t) x⟩
+      let fB := (ψ r (t + 2)).restrict (p := LinearMap.range (koszulDiff R S₁.i r (t + 1)))
+        (q := LinearMap.range (koszulDiff R S₂.i r (t + 1))) fun _ ⟨x, hx⟩ =>
+          hx ▸ ⟨ψ (r + 1) (t + 1) x, LinearMap.congr_fun (hψ_diff r (t + 1)) x⟩
+      change Module.End.FreeResolution.Hom _ (.succ _ _ _) (.succ _ _ _) fB
+      refine .succ
+        { f_A := fA, f_E := ψ (r + 1) (t + 1), f_B := fB
+          intertwine_A := ?_, intertwine_E := hψ_int _ _, intertwine_B := ?_
+          comm_i := LinearMap.ext fun _ => rfl
+          comm_q := LinearMap.ext fun x => Subtype.ext (LinearMap.congr_fun (hψ_diff r (t + 1)) x) }
+        (ih (r + 1) (by omega)) <;>
+      exact LinearMap.ext fun x => Subtype.ext (LinearMap.congr_fun (hψ_int _ _) x.1)
+  unfold koszulKerFreeResolution
+  refine Module.End.FreeResolution.Hom.mapRight (hrange m 0 (Nat.zero_add m))
+    (LinearMap.ext fun x => Subtype.ext ?_) (LinearMap.ext fun x => Subtype.ext <|
+      LinearMap.congr_fun (Module.End.intertwine_sub_one_iff.mpr <|
+        (SymmetricAlgebra.mapDeg_comp R φ.f_E gV₁ (m + 1)).symm.trans <|
+          (congrArg (fun u => SymmetricAlgebra.mapDeg R u (m + 1)) φ.intertwine_E).trans
+            (SymmetricAlgebra.mapDeg_comp R gV₂ φ.f_E (m + 1))) x.1)
+  have hbot : (koszulBotEquiv R K₂ V₂ (m + 1)).toLinearMap ∘ₗ ψ 0 (m + 1) =
+      SymmetricAlgebra.mapDeg R φ.f_E (m + 1) ∘ₗ (koszulBotEquiv R K₁ V₁ (m + 1)).toLinearMap :=
+    TensorProduct.ext' fun ω s => by
+      have h0 := LinearMap.congr_fun (exteriorPower.zeroEquiv_naturality φ.f_A) ω
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h0
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ψ, TensorProduct.map_tmul,
+        koszulBotEquiv, LinearEquiv.trans_apply, LinearEquiv.rTensor_tmul,
+        TensorProduct.lid_tmul, h0, map_smul]
+  exact LinearMap.congr_fun hbot x.1
+
 end KoszulComplex
-
-namespace Module.End
-
-/-- Given surjective `π : E →ₗ[R] B` intertwining `N_E` with `N_B` and `Φ_B ∘ₗ π = Φ_E`, build
-the canonical short exact sequence `0 → (ker π, N_E) → (ker Φ_E, N_E) → (ker Φ_B, N_B) → 0`. -/
-def ShortExact.kerOfComp {R E B P : Type*} [Ring R]
-    [AddCommGroup E] [Module R E] [AddCommGroup B] [Module R B] [AddCommGroup P] [Module R P]
-    {N_E : Module.End R E} {N_B : Module.End R B}
-    {π : E →ₗ[R] B} (hπ_surj : Function.Surjective π) (hπ_int : π ∘ₗ N_E = N_B ∘ₗ π)
-    {Φ_E : E →ₗ[R] P} {Φ_B : B →ₗ[R] P} (hfac : Φ_B ∘ₗ π = Φ_E)
-    {hE : ∀ x ∈ LinearMap.ker Φ_E, N_E x ∈ LinearMap.ker Φ_E}
-    {hB : ∀ x ∈ LinearMap.ker Φ_B, N_B x ∈ LinearMap.ker Φ_B}
-    {hK : ∀ x ∈ LinearMap.ker π, N_E x ∈ LinearMap.ker π} :
-    ShortExact (N_E.restrict hK) (N_E.restrict hE) (N_B.restrict hB) where
-  i := (LinearMap.ker π).subtype.codRestrict _ fun x => LinearMap.mem_ker.mpr <| by
-    rw [← hfac, LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.mem_ker.mp x.2, map_zero]
-  q := (π ∘ₗ (LinearMap.ker Φ_E).subtype).codRestrict _ fun x => LinearMap.mem_ker.mpr <| by
-    rw [LinearMap.comp_apply, Submodule.coe_subtype, ← LinearMap.comp_apply, hfac]
-    exact LinearMap.mem_ker.mp x.2
-  injective_i := fun _ _ h => Subtype.ext (by simpa using congrArg Subtype.val h)
-  surjective_q := fun ⟨y, hy⟩ => by
-    obtain ⟨x, rfl⟩ := hπ_surj y
-    exact ⟨⟨x, LinearMap.mem_ker.mpr <| by
-      rw [← hfac, LinearMap.comp_apply]; exact LinearMap.mem_ker.mp hy⟩, rfl⟩
-  exact := fun ⟨x, _⟩ =>
-    ⟨fun h0 => ⟨⟨x, LinearMap.mem_ker.mpr (congrArg Subtype.val h0)⟩, rfl⟩,
-      fun ⟨⟨y, hy⟩, hxy⟩ => Subtype.ext <| by
-        have hval : y = x := congrArg Subtype.val hxy
-        subst hval
-        exact LinearMap.mem_ker.mp hy⟩
-  intertwine_i := LinearMap.ext fun _ => rfl
-  intertwine_q := LinearMap.ext fun x => Subtype.ext (LinearMap.congr_fun hπ_int x.1)
-
-end Module.End

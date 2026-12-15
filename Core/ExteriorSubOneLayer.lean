@@ -459,7 +459,7 @@ theorem hasLayerParity_exteriorF_tensor_two_of_finrank_sub_one_iff
     exteriorPower.topBasisEquiv (Module.finBasis K V) (by simpa using hdim)
   have hreg := exteriorF_isTopWeightRegular (R := K) (V := V) hp3 (CharP.cast_eq_zero K p) hfac ω
   have hdet : LinearMap.det g.toLinearMap = 1 :=
-    hg ▸ det_one_add_of_isNilpotent hD
+    sub_eq_zero.mp (isNilpotent_det_sub_one_of_sub_one (by simpa [hg] using hD)).eq_zero
   have hnat :=
     (exteriorF_bottomLayerSubTwoEquivHSl_natural hp3 (CharP.cast_eq_zero K p) hfac ω g).trans
       (congrArg (· ∘ₗ (exteriorF_bottomLayerSubTwoEquivHSl hp3 (CharP.cast_eq_zero K p)

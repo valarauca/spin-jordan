@@ -206,6 +206,8 @@ theorem blockCount_lieTensor_shift_lt_prime {a b k : ℕ}
     fun x hx => lieTensor_shift_pow_eq_zero_of_choose (Fact.out : p.Prime).one_le
       (fun _ => choose_prime_eq_zero_of_natCast_eq_zero Fact.out (CharP.cast_eq_zero K p))
       hx.le hbp.le
+  have hu : ∀ {x}, 1 ≤ x → x < p → IsUnit (x : K) := fun hx1 hxp =>
+    Ring.isUnit_natCast_of_not_dvd (Nat.not_dvd_of_pos_of_lt hx1 hxp)
   induction a using Nat.strong_induction_on generalizing k with
   | h a ih =>
     by_cases hkp : k < p
@@ -215,7 +217,7 @@ theorem blockCount_lieTensor_shift_lt_prime {a b k : ℕ}
         rw [blockCount_lieTensor_shift_one, blockCount_shift]
         simp only [cgCoeff]
         split_ifs <;> omega
-      · rw [blockCount_lieTensor_shift_two hb1 hbp k, blockCount_shift, blockCount_shift]
+      · rw [blockCount_lieTensor_shift_two hb1 (hu hb1 hbp) k, blockCount_shift, blockCount_shift]
         simp only [cgCoeff]
         split_ifs <;> omega
       · obtain ⟨r, rfl⟩ : ∃ r, a = r + 2 := ⟨a - 2, by omega⟩
@@ -225,8 +227,8 @@ theorem blockCount_lieTensor_shift_lt_prime {a b k : ℕ}
           ⟨b, JordanBlock.shift_pow_self K b⟩ (Finset.univ : Finset Bool)
           (fun _ => 1) (fun f => cond f (r + 2) r)
           (fun s _ => by
-            simp [blockCount_lieTensor_shift_two (K := K) (p := p) (show 1 ≤ r + 1 by omega)
-              (by omega) s, Bool.cond_true, Bool.cond_false]) hk
+            simp [blockCount_lieTensor_shift_two (K := K) (show 1 ≤ r + 1 by omega)
+              (hu (by omega) (by omega)) s, Bool.cond_true, Bool.cond_false]) hk
         simp only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false, one_mul] at h2r
         have hstep := blockCount_lieTensor_eq_sum_of_sameModIp (p := p)
           ⟨p, hpow (r + 1) (by omega)⟩ ⟨2, JordanBlock.shift_pow_self K 2⟩
@@ -251,20 +253,18 @@ theorem blockCount_lieTensor_shift_lt_prime {a b k : ℕ}
               (if m + 1 < p then blockCount (JordanBlock.shift K (m + 1)) k else 0)) :=
           fun m hm => by
           rcases Nat.eq_zero_or_pos m with rfl | hm1
-          · have h0 : cgCoeff p (r + 1) b 0 = 0 := by
-              simp only [cgCoeff]
-              exact ite_eq_right (by omega)
-            simp [h0]
+          · simp only [cgCoeff]
+            rw [ite_eq_right (by omega), zero_mul, zero_mul]
           · rw [blockCount_lieTensor_comm,
-              blockCount_lieTensor_shift_two hm1 (Finset.mem_range.mp hm) k, ite_eq_left hm1]
+              blockCount_lieTensor_shift_two hm1 (hu hm1 (Finset.mem_range.mp hm)) k,
+              ite_eq_left hm1]
             have hm1' : (if m + 1 < p then blockCount (JordanBlock.shift K (m + 1)) k else 0) =
                 blockCount (JordanBlock.shift K (m + 1)) k := by
               split_ifs with hmp
               · rfl
               · rw [blockCount_shift,
                   ite_eq_right fun h => by have := Finset.mem_range.mp hm; omega]
-            rw [hm1']
-            exact congrArg _ (add_comm _ _)
+            exact congrArg _ (by rw [hm1', add_comm])
         rw [Finset.sum_congr rfl hrw,
           Finset.sum_range_mul_shift p (cgCoeff p (r + 1) b)
             (fun m => blockCount (JordanBlock.shift K m) k),

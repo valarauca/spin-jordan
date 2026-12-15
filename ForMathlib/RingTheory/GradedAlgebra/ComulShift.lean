@@ -100,9 +100,7 @@ theorem mapDeg_surjective_of_eq_pow_one {R A B : Type*} [CommSemiring R]
   rintro ⟨y, hy⟩
   have hmem : ∀ k z, z ∈ ℬ 1 ^ k → ∃ x ∈ 𝒜 k, F x = z := fun k z hz =>
     Submodule.pow_induction_on_left' (ℬ 1) (C := fun d w _ => ∃ x ∈ 𝒜 d, F x = w)
-      (fun r => ⟨algebraMap R A r, by
-        rw [Algebra.algebraMap_eq_smul_one]
-        exact Submodule.smul_mem _ r (SetLike.one_mem_graded 𝒜), AlgHom.commutes F r⟩)
+      (fun r => ⟨algebraMap R A r, algebraMap_mem_graded_zero 𝒜 r, AlgHom.commutes F r⟩)
       (fun _ _ _ _ _ ⟨x₁, hx₁, h₁⟩ ⟨x₂, hx₂, h₂⟩ =>
         ⟨x₁ + x₂, add_mem hx₁ hx₂, by rw [map_add, h₁, h₂]⟩)
       (fun w hw d u _ ⟨x, hx, hux⟩ => by
@@ -242,7 +240,6 @@ theorem GradedProdSplitting.homogeneousEquiv_naturality
       DirectSum.lmap (fun j : Fin (m + 1) => TensorProduct.map (mapDeg 𝒜 𝒜' F.toLinearMap hF j.1)
           (mapDeg ℬ ℬ' G.toLinearMap hG (m - j.1))) ∘ₗ (S.homogeneousEquiv m).toLinearMap :=
   gradedTensorEquiv_naturality 𝒜 ℬ 𝒞 S.equiv S.symm_tmul_mem 𝒜' ℬ' 𝒞' S'.equiv S'.symm_tmul_mem
-    F.toLinearMap G.toLinearMap H.toLinearMap hF hG hH
     (S.toProdSplitting.naturality S'.toProdSplitting h1 h2) m
 
 end MultiplicativeSplitting

@@ -4,11 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import ForMathlib.RingTheory.GradedAlgebra.SignedComul
 import Mathlib.LinearAlgebra.PiTensorProduct.DirectSum
+import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Arbitrary-Arity Graded Tensor Splitting and Base-Collapse Equivalences
 
 Over an arbitrary `[CommSemiring R]`, `[Fintype ι]`, and `[AddCommMonoid κ] [DecidableEq κ]`:
+* `GradedAlgebra.finite_of_eq_pow_one`: finite generation of all degrees of a degree-`1`-generated
+  graded algebra from finite generation in degrees `0` and `1`.
 * `GradedAlgebra.finite_sum_eq`: finiteness of compositions `{ d : ι → ℕ // ∑ i, d i = m }`.
 * `GradedAlgebra.gradedPiTensorEquiv`, `coe_gradedPiTensorEquiv_symm_lof_tprod`, and
   `gradedPiTensorEquiv_naturality`: degree-`m` direct-sum decomposition of a finite tensor product
@@ -23,6 +26,17 @@ Over an arbitrary `[CommSemiring R]`, `[Fintype ι]`, and `[AddCommMonoid κ] [D
 open scoped DirectSum TensorProduct
 
 namespace GradedAlgebra
+
+/-- If `𝒜` is generated in degree `1` (`∀ k, 𝒜 k = 𝒜 1 ^ k`) and `𝒜 0`, `𝒜 1` are finite
+`R`-modules, then every homogeneous piece `𝒜 n` is a finite `R`-module. -/
+theorem finite_of_eq_pow_one {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (𝒜 : ℕ → Submodule R A) [SetLike.GradedMul 𝒜] (hgen : ∀ k, 𝒜 k = 𝒜 1 ^ k)
+    [Module.Finite R (𝒜 0)] [Module.Finite R (𝒜 1)] (n : ℕ) : Module.Finite R (𝒜 n) := by
+  induction n with
+  | zero => infer_instance
+  | succ k ih =>
+    exact Module.Finite.of_surjective (mulDeg 𝒜 k 1)
+      (mulDeg_surjective_of_eq_pow_one 𝒜 hgen k 1)
 
 /-- Finiteness of `ℕ`-valued compositions on a finite index set with fixed sum `m`. -/
 theorem finite_sum_eq (ι : Type*) [Fintype ι] (m : ℕ) :

@@ -7,24 +7,15 @@ import ForMathlib.LinearAlgebra.End.NegligibleIdeal
 /-!
 # Ring-Level Graded Exponential Algebras, Convolution Perturbation, and Tensor Retracts
 
-Over an arbitrary `[CommRing R]`, this file defines the minimal bundled graded exponential algebra
-functor `Core.GradedExpAlg R` (6 data fields + 7 laws) together with its universal ring-level API:
-
+Over an arbitrary `[CommRing R]`, this file defines the base graded module functor
+`Core.GradedModFunctor.{u, v} R` (`mapEquiv`, `map_pow`), the bundled graded exponential algebra
+functor `Core.GradedExpAlg R` extending it, and their universal ring-level API:
 * Right-associated iterated tensor powers `Core.iterTensor`, `Core.iterTensorMap`, and
   `Core.iterGroupTensor`, with unipotent shift identity `iterTensorMap_one_add_sub_one` and
   binomial-vanishing nilpotency `iterGroupTensor_pow_eq_zero`.
-* Canonical comultiplication/multiplication components `GradedExpAlg.comulComponent` and
-  `GradedExpAlg.mulComponent` (+ naturality, convolution-sandwich `VanishesBelow` preservation
-  `GradedExpAlg.vanishesBelow_mulComponent_comp_comulComponent`, and all-bidegree operator
-  Vandermonde identity `GradedExpAlg.choose_smul_map`), driving exact additive convolution
-  expansions `GradedExpAlg.map_add` and `GradedExpAlg.map_add_sub` without commutativity or
-  bialgebra axioms.
-* Universal degree-`1` transport `GradedExpAlg.vanishesBelow_map_one_iff`, unipotent power law
-  `GradedExpAlg.map_one_add_sub_one_pow`, and nilpotency bound
-  `GradedExpAlg.map_one_add_sub_one_pow_eq_zero` under vanishing middle binomial coefficients.
-* Natural factorial-unit tensor retract `GradedExpAlg.iterTensorRetract` into `iterTensor R V a`
-  whenever `IsUnit (a.factorial : R)` via `GradedExpAlg.iterMul_comp_iterComul`.
-* Ring-level single-block radical splitting predicate `Core.HasSingleBlockSplitting`.
+* Comultiplication/multiplication components (`comulComponent`, `mulComponent`), convolution
+  expansions (`map_add`, `map_add_sub`), unipotent power/nilpotency laws, factorial tensor
+  retract `iterTensorRetract`, and `Core.HasSingleBlockSplitting`.
 -/
 
 open LinearMap Module.End
@@ -32,7 +23,7 @@ open scoped DirectSum TensorProduct
 
 namespace Core
 
-universe u
+universe u v
 
 section IterTensor
 
@@ -121,9 +112,9 @@ theorem iterTensorMap_comp {U : Type u} [AddCommGroup U] [Module R U]
 /-- Functorial equivalence on `iterTensor R _ a`. -/
 noncomputable def iterTensorEquiv (e : V ≃ₗ[R] W) (a : ℕ) :
     iterTensor R V a ≃ₗ[R] iterTensor R W a :=
-  LinearEquiv.ofLinearMap (iterTensorMap e.toLinearMap a) (iterTensorMap e.symm.toLinearMap a)
-    (by rw [← iterTensorMap_comp, e.comp_symm, iterTensorMap_id])
-    (by rw [← iterTensorMap_comp, e.symm_comp, iterTensorMap_id])
+  LinearEquiv.ofFunctorComp (F₁ := (iterTensorMap · a)) (F₂ := (iterTensorMap · a)) e
+    (iterTensorMap e.toLinearMap a) (iterTensorMap e.symm.toLinearMap a)
+    (iterTensorMap_comp _ _ a) (iterTensorMap_comp _ _ a) (iterTensorMap_id a) (iterTensorMap_id a)
 
 theorem iterTensorEquiv_natural {V' W' : Type u} [AddCommGroup V'] [Module R V']
     [AddCommGroup W'] [Module R W'] (e₁ : V ≃ₗ[R] W) (e₂ : V' ≃ₗ[R] W')
@@ -168,20 +159,43 @@ theorem iterTensorTensorDistrib_natural {V' W' : Type u} [AddCommGroup V'] [Modu
 
 end IterTensor
 
-/-- Minimal bundled graded exponential algebra functor over an arbitrary `[CommRing R]`. -/
-structure GradedExpAlg (R : Type u) [CommRing R] where
-  obj : (V : Type u) → [AddCommGroup V] → [Module R V] → ℕ → Type u
-  [addCommGroup : ∀ (V : Type u) [AddCommGroup V] [Module R V] (n : ℕ), AddCommGroup (obj V n)]
-  [module : ∀ (V : Type u) [AddCommGroup V] [Module R V] (n : ℕ), Module R (obj V n)]
-  [finite : ∀ (V : Type u) [AddCommGroup V] [Module R V] [Module.Finite R V] (n : ℕ),
+/-- Base `ℕ`-graded `R`-module functor shared by `GradedExpAlg` and `PrimePowCyclicAlg`. -/
+structure GradedModFunctor (R : Type u) [CommRing R] where
+  obj : ∀ (V : Type v) [AddCommGroup V] [Module R V], ℕ → Type (max u v)
+  [addCommGroup : ∀ (V : Type v) [AddCommGroup V] [Module R V] (n : ℕ), AddCommGroup (obj V n)]
+  [module : ∀ (V : Type v) [AddCommGroup V] [Module R V] (n : ℕ), Module R (obj V n)]
+  [finite : ∀ (V : Type v) [AddCommGroup V] [Module R V] [Module.Finite R V] (n : ℕ),
     Module.Finite R (obj V n)]
-  map : ∀ {V W : Type u} [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W] (n : ℕ),
+  map : ∀ {V W : Type v} [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W] (n : ℕ),
     (V →ₗ[R] W) → (obj V n →ₗ[R] obj W n)
-  map_id : ∀ {V : Type u} [AddCommGroup V] [Module R V] (n : ℕ),
+  map_id : ∀ {V : Type v} [AddCommGroup V] [Module R V] (n : ℕ),
     map n (LinearMap.id : V →ₗ[R] V) = LinearMap.id
-  map_comp : ∀ {U V W : Type u} [AddCommGroup U] [Module R U] [AddCommGroup V] [Module R V]
+  map_comp : ∀ {U V W : Type v} [AddCommGroup U] [Module R U] [AddCommGroup V] [Module R V]
     [AddCommGroup W] [Module R W] (n : ℕ) (g : V →ₗ[R] W) (f : U →ₗ[R] V),
     map n (g ∘ₗ f) = map n g ∘ₗ map n f
+
+attribute [instance] GradedModFunctor.addCommGroup GradedModFunctor.module GradedModFunctor.finite
+
+section GradedModFunctorAPI
+
+variable {R : Type u} [CommRing R] (F : GradedModFunctor.{u, v} R)
+  {V W : Type v} [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+
+/-- Functorial linear equivalence `F.obj V n ≃ₗ[R] F.obj W n` induced by `e : V ≃ₗ[R] W`. -/
+def GradedModFunctor.mapEquiv (n : ℕ) (e : V ≃ₗ[R] W) : F.obj V n ≃ₗ[R] F.obj W n :=
+  LinearEquiv.ofFunctorComp e (F.map n e.toLinearMap) (F.map n e.symm.toLinearMap)
+    (F.map_comp n _ _) (F.map_comp n _ _) (F.map_id n) (F.map_id n)
+
+/-- Functoriality of `F.map n` with respect to endomorphism powers. -/
+theorem GradedModFunctor.map_pow (n : ℕ) (f : Module.End R V) : ∀ k, F.map n (f ^ k) = F.map n f ^ k
+  | 0 => F.map_id n
+  | k + 1 => by rw [pow_succ, pow_succ, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
+      F.map_comp, map_pow n f k]
+
+end GradedModFunctorAPI
+
+/-- Minimal bundled graded exponential algebra functor over an arbitrary `[CommRing R]`. -/
+structure GradedExpAlg (R : Type u) [CommRing R] extends GradedModFunctor.{u, u} R where
   map_zero_of_pos : ∀ {V W : Type u} [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
     {n : ℕ}, 1 ≤ n → map n (0 : V →ₗ[R] W) = 0
   zeroEquiv : ∀ (V : Type u) [AddCommGroup V] [Module R V], obj V 0 ≃ₗ[R] R
@@ -205,23 +219,10 @@ structure GradedExpAlg (R : Type u) [CommRing R] where
       (prodEquiv V V n).toLinearMap ∘ₗ
       map n (LinearMap.prod LinearMap.id LinearMap.id)) = (n.choose k.1) • LinearMap.id
 
-attribute [instance] GradedExpAlg.addCommGroup GradedExpAlg.module GradedExpAlg.finite
-
 section RingAPI
 
 variable {R : Type u} [CommRing R] (F : GradedExpAlg R)
   {V W : Type u} [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
-
-/-- Functorial linear equivalence `F.obj V n ≃ₗ[R] F.obj W n` induced by `e : V ≃ₗ[R] W`. -/
-def GradedExpAlg.mapEquiv (n : ℕ) (e : V ≃ₗ[R] W) : F.obj V n ≃ₗ[R] F.obj W n :=
-  LinearEquiv.ofLinearMap (F.map n e.toLinearMap) (F.map n e.symm.toLinearMap)
-    (by rw [← F.map_comp, e.comp_symm, F.map_id]) (by rw [← F.map_comp, e.symm_comp, F.map_id])
-
-/-- Functoriality of `F.map n` with respect to endomorphism powers. -/
-theorem GradedExpAlg.map_pow (n : ℕ) (f : Module.End R V) : ∀ k, F.map n (f ^ k) = F.map n f ^ k
-  | 0 => F.map_id n
-  | k + 1 => by rw [pow_succ, pow_succ, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
-      F.map_comp, map_pow n f k]
 
 /-- Unipotent power identity `(F.map n (1 + D) - 1) ^ q = F.map n (1 + D ^ q) - 1` under vanishing
 middle binomial coefficients. -/

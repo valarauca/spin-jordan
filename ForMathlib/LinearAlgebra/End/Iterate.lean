@@ -20,6 +20,7 @@ for module endomorphisms over arbitrary `[Semiring R] [AddCommMonoid M]`.
 * `Function.iterate_eq_of_succ_eq`: fixed-point stabilization for any recursively defined
   sequence `u (n + 1) = f (u n)`.
 * `Module.End.symm_comp_eq_comp_symm`: intertwining inversion for two semilinear equivalences.
+* `LinearEquiv.ofFunctorComp`: functorial `LinearEquiv` constructor over arbitrary `[Semiring R]`.
 * `Module.End.intertwine_of_conj_eq`, `Module.End.pow_eq_zero_of_equiv`, `Module.End.piMap_pow`,
   `Module.End.intertwine_sub_one_iff`: basic equivariance, power-nilpotency, and shift-intertwining
   identities.
@@ -303,3 +304,18 @@ theorem involutionSplitEquiv_natural {N : Type*} [AddCommGroup N] [Module R N]
 end RingSubmoduleIdentities
 
 end Module.End
+
+/-- Functorial `LinearEquiv` constructor over arbitrary `[Semiring R]` and `[AddCommMonoid]`:
+any maps `f : M₁ →ₗ[R] M₂`, `g : M₂ →ₗ[R] M₁` satisfying `F₂ (e ∘ₗ e.symm) = f ∘ₗ g`,
+`F₁ (e.symm ∘ₗ e) = g ∘ₗ f`, and `F₁ id = id`, `F₂ id = id` yield `M₁ ≃ₗ[R] M₂`. -/
+def LinearEquiv.ofFunctorComp {R V₁ V₂ M₁ M₂ : Type*} [Semiring R]
+    [AddCommMonoid V₁] [Module R V₁] [AddCommMonoid V₂] [Module R V₂]
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    {F₁ : Module.End R V₁ → Module.End R M₁} {F₂ : Module.End R V₂ → Module.End R M₂}
+    (e : V₁ ≃ₗ[R] V₂) (f : M₁ →ₗ[R] M₂) (g : M₂ →ₗ[R] M₁)
+    (hcomp₂ : F₂ (e.toLinearMap ∘ₗ e.symm.toLinearMap) = f ∘ₗ g)
+    (hcomp₁ : F₁ (e.symm.toLinearMap ∘ₗ e.toLinearMap) = g ∘ₗ f)
+    (hid₂ : F₂ LinearMap.id = LinearMap.id) (hid₁ : F₁ LinearMap.id = LinearMap.id) :
+    M₁ ≃ₗ[R] M₂ :=
+  LinearEquiv.ofLinearMap f g (by rw [← hcomp₂, e.comp_symm, hid₂])
+    (by rw [← hcomp₁, e.symm_comp, hid₁])

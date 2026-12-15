@@ -86,7 +86,8 @@ private theorem hasParity_tenOp_unip_lt_prime (hp2 : p ≠ 2) :
       omega
     · have hbc : blockCount (lieTensor (JordanBlock.shift K 2)
           (JordanBlock.shift K (e - 1))) e ≠ 0 := by
-        rw [blockCount_lieTensor_shift_two (by omega) (by omega),
+        rw [blockCount_lieTensor_shift_two (by omega)
+            (Ring.isUnit_natCast_of_not_dvd (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))),
           show e - 1 + 1 = e by omega, blockCount_shift]
         simp [show e ≠ 0 by omega]
       exact (hasParity_tenOp_unip_of_lieTensor_ne_zero (ih 2 (by omega) (by omega) (by omega))

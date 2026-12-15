@@ -2,6 +2,7 @@
 Copyright (c) 2026 Spin-Jordan Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import ForMathlib.LinearAlgebra.End.HomologyNaturality
 import ForMathlib.LinearAlgebra.End.JordanBlock
 
 /-!
@@ -16,9 +17,13 @@ requiring only `1 ≤ q`, `(N ^ q) gen = 0`, `dual ∘ₗ (N ^ q) = 0`, and
   `Q ≃ₗ[R] (Fin (q - s) → R) × ker retract` for every `0 ≤ s ≤ q`.
 * `quotBottomLayerEquiv`:
   `BottomLayer N_Q j ≃ₗ[R] BottomLayer (shift R (q - s)) j × BottomLayer N j` for all `j ≠ q - 1`.
+* Two-object ring-level Heller naturality `Module.End.ShortExact.hellerEquivOfKerLeRange_natural`,
+  resolution morphisms `Module.End.FreeResolution.Hom` with `bottomLayerEquiv_natural`, and bundled
+  `Module.End.KerSplitData` (`subsingleton_bottomLayer`, `bottomLayerEquiv`, two-object
+  `bottomLayerEquiv_natural`).
 -/
 
-open LinearMap Module.End
+open LinearMap Module Module.End
 
 namespace JordanBlock
 
@@ -96,15 +101,13 @@ theorem splitEquiv_intertwine :
   rfl
 
 theorem splitEquiv_incl (v : Fin q → R) : D.splitEquiv (D.incl v) = (v, 0) := by
-  rw [splitEquiv, LinearEquiv.trans_apply, LinearEquiv.ofSplitExact_apply_s]
-  rfl
+  rw [splitEquiv, LinearEquiv.trans_apply, LinearEquiv.ofSplitExact_apply_s]; rfl
 
 theorem splitEquiv_ker (u : ↥(LinearMap.ker D.retract)) : D.splitEquiv u.1 = (0, u) := by
   rw [splitEquiv, LinearEquiv.trans_apply]
   change LinearEquiv.prodComm R _ _
     (LinearEquiv.ofSplitExact _ _ _ _ _ _ ((LinearMap.ker D.retract).subtype u)) = (0, u)
-  rw [LinearEquiv.ofSplitExact_apply_i]
-  rfl
+  rw [LinearEquiv.ofSplitExact_apply_i]; rfl
 
 theorem splitEquiv_apply (w : M) :
     (D.splitEquiv w).1 = D.retract w ∧ (D.splitEquiv w).2.1 = w - D.incl (D.retract w) := by
@@ -113,10 +116,8 @@ theorem splitEquiv_apply (w : M) :
     exact (LinearMap.congr_fun D.retract_comp_incl (D.retract w)).symm⟩
   have h : D.splitEquiv w = (D.retract w, u) := by
     conv_lhs => rw [show w = D.incl (D.retract w) + u.1 by simp [u]]
-    rw [map_add, D.splitEquiv_incl, D.splitEquiv_ker u]
-    simp
-  rw [h]
-  exact ⟨rfl, rfl⟩
+    simp [D.splitEquiv_incl, D.splitEquiv_ker u]
+  rw [h]; exact ⟨rfl, rfl⟩
 
 section QuotientSplit
 
@@ -228,6 +229,30 @@ def shiftBottomLayerCongr (R : Type*) [Ring R] {a b : ℕ} (hab : a = b) (j : �
     Module.End.BottomLayer (shift R a) j ≃ₗ[R] Module.End.BottomLayer (shift R b) j :=
   hab ▸ LinearEquiv.refl R _
 
+/-- Ring-level identification of the `m`-th bottom layer of an arbitrary product of Jordan shift
+blocks with `{i : ι // d i = m + 1} → R`, uniform at `d i = 0` and without finiteness or
+decidability assumptions on `ι`. -/
+noncomputable def piShiftBottomLayerEquiv (R : Type*) [Ring R] {ι : Type*} (d : ι → ℕ) (m : ℕ) :
+    Module.End.BottomLayer (LinearMap.piMap fun i : ι => shift R (d i)) m ≃ₗ[R]
+      ({i : ι // d i = m + 1} → R) := by
+  classical
+  let e : (∀ i : ι, Module.End.BottomLayer (shift R (d i)) m) ≃ₗ[R]
+      ({i : ι // d i = m + 1} → R) :=
+    { toFun := fun f i => bottomLayerEquiv R (Nat.succ_pos m) (shiftBottomLayerCongr R i.2 m (f i.1))
+      invFun := fun g i =>
+        if hi : d i = m + 1 then
+          (shiftBottomLayerCongr R hi m).symm ((bottomLayerEquiv R (Nat.succ_pos m)).symm (g ⟨i, hi⟩))
+        else 0
+      map_add' := fun _ _ => funext fun _ => by simp
+      map_smul' := fun _ _ => funext fun _ => by simp
+      left_inv := fun f => funext fun i => by
+        dsimp only
+        split_ifs with hi
+        · simp
+        · exact @Subsingleton.elim _ (subsingleton_bottomLayer R (by omega)) _ _
+      right_inv := fun g => funext fun ⟨i, hi⟩ => by simp [hi] }
+  exact (BottomLayer.piEquiv (fun i : ι => shift R (d i)) m).trans e
+
 end JordanBlock
 
 namespace Module.End
@@ -239,12 +264,13 @@ theorem commute_and_isUnit_sum_smul_pow {R M : Type*} [CommRing R] [AddCommGroup
     (hu : IsUnit (a ⟨0, hd⟩)) :
     Commute (∑ s : Fin d, a s • N ^ s.1) N ∧ IsUnit (∑ s : Fin d, a s • N ^ s.1) := by
   let U : Module.End R M := ∑ s : Fin d, a s • N ^ s.1
-  have hcomm : Commute U N := by
-    change U * N = N * U
-    simp only [U, Finset.sum_mul, Finset.mul_sum]
+  have hcomm_sum : ∀ (S : Finset (Fin d)) (e : Fin d → ℕ),
+      Commute (∑ s ∈ S, a s • N ^ e s) N := fun S e => by
+    change (∑ s ∈ S, a s • N ^ e s) * N = N * ∑ s ∈ S, a s • N ^ e s
+    simp only [Finset.sum_mul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun s _ => by
-      rw [smul_mul_assoc, mul_smul_comm, (Commute.pow_self N s.1).eq]
-  refine ⟨hcomm, ?_⟩
+      rw [smul_mul_assoc, mul_smul_comm, (Commute.pow_self N (e s)).eq]
+  refine ⟨hcomm_sum Finset.univ Fin.val, ?_⟩
   let s0 : Fin d := ⟨0, hd⟩
   let T' : Module.End R M := ∑ s ∈ Finset.univ.erase s0, a s • N ^ (s.1 - 1)
   have hsplit : U = algebraMap R _ (a s0) + N * T' := by
@@ -254,15 +280,58 @@ theorem commute_and_isUnit_sum_smul_pow {R M : Type*} [CommRing R] [AddCommGroup
     refine congrArg (_ + ·) (Finset.sum_congr rfl fun s hs => ?_)
     have hs0 : 1 ≤ s.1 := Nat.pos_of_ne_zero fun h => (Finset.mem_erase.mp hs).1 (Fin.ext h)
     rw [mul_smul_comm, ← pow_succ', Nat.sub_add_cancel hs0]
-  have hNT' : Commute N T' := by
-    change N * T' = T' * N
-    simp only [T', Finset.mul_sum, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun s _ => by
-      rw [mul_smul_comm, smul_mul_assoc, (Commute.self_pow N (s.1 - 1)).eq]
-  have hnil : IsNilpotent (N * T') := ⟨q, by rw [hNT'.mul_pow, hN, zero_mul]⟩
+  have hnil : IsNilpotent (N * T') :=
+    ⟨q, by rw [(hcomm_sum _ _).symm.mul_pow, hN, zero_mul]⟩
   change IsUnit U
   rw [hsplit]
   exact hnil.isUnit_add_left_of_commute
     ((algebraMap R (Module.End R M)).isUnit_map hu) (Algebra.commutes (a s0) _).symm
+
+/-- Left-tensoring a split short exact sequence `0 → A → E → B → 0` (witnessed by a linear section
+`s : B →ₗ[R] E` with `S.q ∘ₗ s = id`) with any module `V` over `[CommRing R]` yields a short exact
+sequence `0 → V ⊗ A → V ⊗ E → V ⊗ B → 0`. -/
+noncomputable def ShortExact.lTensorOfSplit {R A E B V : Type*} [CommRing R]
+    [AddCommGroup A] [Module R A] [AddCommGroup E] [Module R E]
+    [AddCommGroup B] [Module R B] [AddCommGroup V] [Module R V]
+    {N_A : Module.End R A} {N_E : Module.End R E} {N_B : Module.End R B}
+    (S : ShortExact N_A N_E N_B) (s : B →ₗ[R] E) (hs : S.q ∘ₗ s = LinearMap.id) :
+    ShortExact (N_A.lTensor V) (N_E.lTensor V) (N_B.lTensor V) := by
+  have hmem : ∀ x : E, x - s (S.q x) ∈ range S.i := fun x =>
+    (S.exact _).mp <| by
+      rw [map_sub, ← comp_apply, hs, id_apply, sub_self]
+  let r : E →ₗ[R] A :=
+    { toFun := fun x => (hmem x).choose
+      map_add' := fun x y => S.injective_i <| by
+        rw [(hmem (x + y)).choose_spec, map_add S.i, (hmem x).choose_spec, (hmem y).choose_spec,
+          map_add, map_add]
+        abel
+      map_smul' := fun c x => S.injective_i <| by
+        rw [(hmem (c • x)).choose_spec, RingHom.id_apply, map_smul S.i, (hmem x).choose_spec,
+          map_smul, map_smul, smul_sub] }
+  have hr_spec : ∀ x, S.i (r x) = x - s (S.q x) := fun x => (hmem x).choose_spec
+  have hr : r ∘ₗ S.i = LinearMap.id := LinearMap.ext fun a => S.injective_i <| by
+    rw [comp_apply, id_apply, hr_spec, (S.exact _).mpr ⟨a, rfl⟩, map_zero, sub_zero]
+  have hsplit : S.i ∘ₗ r + s ∘ₗ S.q = LinearMap.id := LinearMap.ext fun x => by
+    simp [hr_spec x]
+  have hqi : S.q ∘ₗ S.i = 0 := LinearMap.ext fun a => (S.exact _).mpr ⟨a, rfl⟩
+  exact
+    { i := S.i.lTensor V, q := S.q.lTensor V
+      injective_i := Function.LeftInverse.injective (g := r.lTensor V) fun x => by
+        rw [← comp_apply, ← LinearMap.lTensor_comp, hr, LinearMap.lTensor_id, id_apply]
+      surjective_q := fun y => ⟨s.lTensor V y, by
+        rw [← comp_apply, ← LinearMap.lTensor_comp, hs, LinearMap.lTensor_id, id_apply]⟩
+      exact := fun x => ⟨fun hqx => ⟨r.lTensor V x, by
+        have h := congrArg (LinearMap.lTensor V) hsplit
+        rw [LinearMap.lTensor_add, LinearMap.lTensor_comp, LinearMap.lTensor_comp,
+          LinearMap.lTensor_id] at h
+        simpa [hqx] using LinearMap.congr_fun h x⟩, fun ⟨y, hy⟩ => by
+        rw [← hy, ← comp_apply, ← LinearMap.lTensor_comp, hqi, LinearMap.lTensor_zero,
+          LinearMap.zero_apply]⟩
+      intertwine_i := by
+        rw [← LinearMap.lTensor_comp, ← LinearMap.lTensor_comp]
+        exact congrArg (LinearMap.lTensor V) S.intertwine_i
+      intertwine_q := by
+        rw [← LinearMap.lTensor_comp, ← LinearMap.lTensor_comp]
+        exact congrArg (LinearMap.lTensor V) S.intertwine_q }
 
 end Module.End

@@ -317,13 +317,9 @@ theorem _root_.IsNilpotent.piTensorProduct_one_add_sub_one {ι : Type u} [Finite
         Module.End.one_apply]
       exact congrArg (PiTensorProduct.tprod R) (funext fun i => PEmpty.elim i)
   · intro α _ ih F _ _ D hD
-    let A := PiTensorProduct.map (fun i : α => 1 + D (some i)) - 1
-    refine (isNilpotent_iff_of_equiv (PiTensorProduct.optionEquiv R F) ?_).mpr
+    exact (isNilpotent_iff_of_equiv (PiTensorProduct.peelEquiv R F (Equiv.refl (Option α)))
+      (PiTensorProduct.peelEquiv_intertwine_one_add_sub_one (Equiv.refl (Option α)) D)).mpr
       (IsNilpotent.groupTensor (ih _ _ fun i => hD (some i)) (hD none))
-    rw [show groupTensor A (D none) = TensorProduct.map (1 + A) (1 + D none) - 1 from
-        eq_sub_of_add_eq' (one_add_groupTensor A (D none)),
-      show 1 + A = PiTensorProduct.map (fun i : α => 1 + D (some i)) from add_sub_cancel 1 _]
-    exact intertwine_sub_one_iff.mpr (PiTensorProduct.optionEquiv_map R F fun o => 1 + D o)
 
 theorem _root_.IsNilpotent.tenOp_sub_one {n : ℕ} (hn : 1 ≤ n)
     (hchoose : ∀ k, 0 < k → k < n → (n.choose k : R) = 0)

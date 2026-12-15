@@ -401,9 +401,7 @@ theorem lowDegEquiv_naturality (f : M →ₗ[R] N) {m : ℕ} (hm : m < n) :
   GradedAlgebra.quotientPieceEquivOfDisjoint_naturality
     (TauCeti.SymmetricAlgebra.homogeneousSubmodule R M) (truncIdeal R n M)
     (TauCeti.SymmetricAlgebra.homogeneousSubmodule R N) (truncIdeal R n N)
-    (SymmetricAlgebra.map R f).toLinearMap
-    (fun _ _ hy => TauCeti.SymmetricAlgebra.map_mem_homogeneousSubmodule f hy)
-    (map R n f).toLinearMap (fun d _ hx => map_mem_homogeneousSubmodule R n f d hx)
+    (SymmetricAlgebra.map R f).toLinearMap (map R n f).toLinearMap
     (LinearMap.ext fun y => AlgHom.congr_fun (map_comp_mk R n f) y) m
     (GradedAlgebra.inf_ideal_span_eq_bot_of_lt _
       (fun _ hs => ⟨n, le_rfl, truncIdeal_gen_subset R n M hs⟩) hm)

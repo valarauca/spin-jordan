@@ -3,6 +3,7 @@ Copyright (c) 2026 Spin-Jordan Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Core.Negligible
+import ForMathlib.LinearAlgebra.End.BottomLayerPow
 import ForMathlib.LinearAlgebra.End.DualLayer
 import ForMathlib.LinearAlgebra.End.JordanBlockTensorDecomp
 import ForMathlib.RingTheory.BinomialLucas
@@ -13,12 +14,16 @@ import ForMathlib.RingTheory.BinomialLucas
 1. Over an arbitrary `[Field K]` (zero `[CharP]` or `[Fact p.Prime]` assumptions):
    `Module.End.blockCount_lieTensor_eq_groupTensor`, `blockCount_lieTensor_comm`,
    `blockCount_lieTensor_assoc`, `blockCount_lieTensor_shift_zero`,
-   `blockCount_lieTensor_shift_one`, and `blockCount_lieTensor_eq_sum`.
+   `blockCount_lieTensor_shift_one`, `blockCount_lieTensor_shift_two`, and
+   `blockCount_lieTensor_eq_sum`.
 2. Over `[Field K] [Fact p.Prime] [CharP K p]`:
    `blockCount_lieTensor_eq_zero_of_sameModIp_zero`, `blockCount_lieTensor_shift_eq_zero_of_dvd`,
    `blockCount_lieTensor_eq_sum_of_sameModIp`, `SameModIp.lieTensor_congr`,
-   `SameModIp.groupTensor_congr`, `sum_range_blockCount_lieTensor_of_pow`, and
-   `blockCount_lieTensor_shift_two`, all derived from `Core.Negligible.hasParity_groupTensor`.
+   `SameModIp.groupTensor_congr`, and `sum_range_blockCount_lieTensor_of_pow`,
+   all derived from `Core.Negligible.hasParity_groupTensor`.
+3. Over `[Ring R]`: `SameModIp.symm_sub_one`, `prodMap_pow`,
+   `blockCount_eq_zero_of_isFreeNilpotent`, `mul_blockCount_eq_finrank_of_isFreeNilpotent`,
+   and `blockCount_pow`.
 -/
 
 open LinearMap Module.End
@@ -66,6 +71,13 @@ theorem blockCount_lieTensor_shift_one (B : Module.End K V₂) (c : ℕ) :
     TensorProduct.ext' fun _ _ => by simp [e1, lieTensor]
   exact blockCount_eq_of_equiv e1 he1 c
 
+theorem blockCount_lieTensor_shift_two {b : ℕ} (hb1 : 1 ≤ b) (hu : IsUnit (b : K)) (k : ℕ) :
+    blockCount (lieTensor (JordanBlock.shift K 2) (JordanBlock.shift K b)) k =
+      blockCount (JordanBlock.shift K (b + 1)) k + blockCount (JordanBlock.shift K (b - 1)) k := by
+  rw [blockCount_eq_of_equiv (lieTensorShiftTwoEquiv hb1 hu)
+    (lieTensorShiftTwoEquiv_intertwine hb1 hu) k]
+  exact blockCount_prodMap _ _ k
+
 theorem blockCount_lieTensor_eq_sum [Module.Finite K V₁] [Module.Finite K V₂]
     {A : Module.End K V₁} {n : ℕ} (hA : A ^ n = 0) (B : Module.End K V₂) (c : ℕ) :
     blockCount (lieTensor A B) c =
@@ -82,15 +94,10 @@ theorem blockCount_lieTensor_eq_sum [Module.Finite K V₁] [Module.Finite K V₂
   refine Finset.sum_congr rfl fun s hs => ?_
   have hbc : blockCount A s = (Finset.univ.filter fun i : Fin m => d i = s).card := by
     rw [blockCount_eq_of_equiv eA heA s, blockCount_piMap, Finset.card_filter]
-    have hs0 : s ≠ 0 := by
-      have := (Finset.mem_Icc.mp hs).1
-      omega
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [blockCount_shift]
-    by_cases hdi : d i = s
-    · subst hdi
-      simp [hs0]
-    · simp [Ne.symm hdi, hdi]
+    have hs0 : s ≠ 0 := Nat.ne_of_gt (Finset.mem_Icc.mp hs).1
+    exact Finset.sum_congr rfl fun i _ => by
+      rw [blockCount_shift]
+      split_ifs <;> omega
   rw [hbc, Finset.sum_congr rfl fun i hi => by
     rw [(Finset.mem_filter.mp hi).2], Finset.sum_const, smul_eq_mul]
 
@@ -276,14 +283,6 @@ theorem sum_range_blockCount_lieTensor_of_pow {R : Module.End K V₁} {q t targe
       rw [ite_eq_right (show m ≠ t by have := Finset.mem_range.mp hm; omega), mul_zero],
       hw0 (not_lt.mp htp), zero_mul]
 
-theorem blockCount_lieTensor_shift_two {b : ℕ} (hb1 : 1 ≤ b) (hbp : b < p) (k : ℕ) :
-    blockCount (lieTensor (JordanBlock.shift K 2) (JordanBlock.shift K b)) k =
-      blockCount (JordanBlock.shift K (b + 1)) k + blockCount (JordanBlock.shift K (b - 1)) k := by
-  have hu : IsUnit (b : K) := Ring.isUnit_natCast_of_not_dvd (Nat.not_dvd_of_pos_of_lt hb1 hbp)
-  rw [blockCount_eq_of_equiv (lieTensorShiftTwoEquiv hb1 hu)
-    (lieTensorShiftTwoEquiv_intertwine hb1 hu) k]
-  exact blockCount_prodMap _ _ k
-
 section PrimePowerMod
 
 variable {N : ℕ} (hN : 1 ≤ N)
@@ -413,7 +412,8 @@ end CharPCongr
 
 section SymmSubOne
 
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+universe u v
+variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
 
 /-- For any automorphism `g : M ≃ₗ[R] M` over `[Ring R]`, `g.symm - 1` and `g - 1` have identical
 Jordan block counts (via `BottomLayer.symmSubOneEquiv`). -/
@@ -453,10 +453,43 @@ theorem isFreeNilpotent_of_blockCount_eq_zero {K V : Type*} [Field K] [AddCommGr
     (hpow : N ^ p = 0) (hbc : ∀ k < p - 1, blockCount N (k + 1) = 0) :
     IsFreeNilpotent N p :=
   (isFreeNilpotent_iff_subsingleton_bottomLayer N p).mpr ⟨hpow, fun k hk =>
-    Module.finrank_zero_iff.mp <| by
-      have h := hbc k hk
-      simp only [blockCount, Nat.succ_ne_zero, ↓reduceIte] at h
-      exact h⟩
+    Module.finrank_zero_iff.mp (by simpa [blockCount] using hbc k hk)⟩
+
+/-- For any `q`-free nilpotent endomorphism (`1 ≤ q`) over `[Ring R] [HasRankNullity R]`,
+`q * blockCount N q = Module.finrank R M` (no `[Nontrivial R]`, no finiteness hypothesis). -/
+theorem mul_blockCount_eq_finrank_of_isFreeNilpotent [HasRankNullity.{v, u} R]
+    {N : Module.End R M} {q : ℕ} (hq : 1 ≤ q) (hfree : IsFreeNilpotent N q) :
+    q * blockCount N q = Module.finrank R M := by
+  have h := congrArg Cardinal.toNat
+    ((Module.AdditiveInvariant.rank R).mul_bottomLayer_eq_of_isFreeNilpotent hq hfree)
+  simpa [Module.finrank, Module.AdditiveInvariant.rank_eval, Cardinal.toNat_nsmul, blockCount,
+    show q ≠ 0 by omega] using h
+
+/-- Exact `blockCount (N ^ m) s` formula for any `1 ≤ m`, `1 ≤ s`, and any endomorphism `N`
+(no nilpotency hypothesis) over `[Ring R] [HasRankNullity R]` with `Module.rank R M < ℵ₀`. -/
+theorem blockCount_pow [HasRankNullity.{v, u} R] (N : Module.End R M) {m s : ℕ} (hm : 1 ≤ m)
+    (hs : 1 ≤ s) (hfin : Module.rank R M < Cardinal.aleph0) :
+    blockCount (N ^ m) s =
+      m * blockCount N (m * s) +
+      (∑ r ∈ Finset.Ico 1 m, r * blockCount N (m * (s - 1) + r)) +
+      (∑ r ∈ Finset.Ico 1 m, (m - r) * blockCount N (m * s + r)) := by
+  rw [blockCount, ite_eq_right (show s ≠ 0 by omega), blockCount,
+    ite_eq_right (Nat.mul_ne_zero (by omega) (by omega)),
+    finrank_bottomLayer_pow N hm (s - 1) hfin,
+    show (s - 1 + 1) * m - 1 = m * s - 1 by rw [Nat.sub_add_cancel hs, mul_comm], add_assoc]
+  congr 1
+  simp_rw [mul_add, Finset.sum_add_distrib, Finset.sum_Ico_eq_sum_range]
+  rw [add_comm, ← Finset.sum_range_reflect (fun j => (m - (1 + j)) * blockCount N (m * s + (1 + j)))
+    (m - 1)]
+  refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun j _ => by
+      rw [blockCount, ite_eq_right (show m * (s - 1) + (1 + j) ≠ 0 by omega), add_comm 1 j,
+        show m * (s - 1) + (j + 1) - 1 = (s - 1) * m + j by rw [mul_comm]; omega])
+    (Finset.sum_congr rfl fun j hj => by
+      have := Finset.mem_range.mp hj
+      simp only [blockCount, show m * s + (1 + (m - 1 - 1 - j)) ≠ 0 by omega, ↓reduceIte,
+        show m - (1 + (m - 1 - 1 - j)) = j + 1 by omega]
+      rw [show m * s + (1 + (m - 1 - 1 - j)) - 1 = (s - 1 + 2) * m - j - 2 by
+        rw [show s - 1 + 2 = s + 1 by omega, Nat.succ_mul, mul_comm]; omega])
 
 end SymmSubOne
 

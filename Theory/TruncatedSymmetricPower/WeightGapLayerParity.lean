@@ -19,10 +19,9 @@ Establishes all three parts of Theorem 5 for `S̄^p(V ⊗ U)` over any field `K`
    `_intertwine`) for arbitrary `V` and all primes `p` (including `p = 2`), plus the odd-prime
    (`p ≠ 2`) layer-parity theorem `hasLayerParity_truncSymDegP_of_mul_lt`.
 3. General-target `SL₂`-Weight-Gap Theorem (`hasFrobWeightGap_bottomLayer_truncSymDegP`,
-   `hasLayerParity_truncSymDegP_of_weightGap`), unified closed-form criterion
+   `hasLayerParity_truncSymDegP_of_weightGap`) and unified closed-form criterion
    `hasLayerParity_truncSymDegP_of_mul_sub_le` (`c = 1 ∨ (w * (p - c) - p) * (w - 1) ≤ p - 1`,
-   exact parity `p * (w + c) + 1`), and four explicit families (`w = 2, 3`, `c = p - 1, p - 2`)
-   for odd primes `p ≠ 2`.
+   exact parity `p * (w + c) + 1`) for odd primes `p ≠ 2`.
 -/
 
 open LinearMap Module Module.End
@@ -386,56 +385,6 @@ theorem hasLayerParity_truncSymDegP_of_mul_sub_le {w c : ℕ}
           (CharP.cast_eq_zero K p) hcp hmp (by omega))
         (fun d hsum hle => DistSl2.compWeight_gap_of_mul_sub_le hp3 (by omega) (by omega)
           (by simpa using hbd) hsum hle)
-
-/-- **Theorem 5(3) Family 1 (`w = 2`, all `1 ≤ c ≤ p`, odd `p`).** -/
-theorem hasLayerParity_truncSymDegP_w2 (hp2 : p ≠ 2) {c : ℕ} (hc1 : 1 ≤ c) (hcp : c ≤ p) :
-    HasLayerParity p
-      (mapDeg K p (1 + (JordanBlock.shift K c).lTensor (Fin 2 → K)) p - 1)
-      (mapDeg K p ((JordanBlock.unip K 2).rTensor (Fin c → K)) p)
-      (p * (2 + c) + 1) :=
-  hasLayerParity_truncSymDegP_of_mul_sub_le hp2 (by omega) (Fact.out : p.Prime).two_le hc1 hcp
-    (Or.inr (by omega))
-
-/-- **Theorem 5(3) Family 2 (`w = 3`, `(p + 1) / 2 ≤ c ≤ p`, odd `p`).** -/
-theorem hasLayerParity_truncSymDegP_w3 (hp2 : p ≠ 2) {c : ℕ}
-    (hc : (p + 1) / 2 ≤ c) (hcp : c ≤ p) :
-    HasLayerParity p
-      (mapDeg K p (1 + (JordanBlock.shift K c).lTensor (Fin 3 → K)) p - 1)
-      (mapDeg K p ((JordanBlock.unip K 3).rTensor (Fin c → K)) p)
-      (p * (3 + c) + 1) := by
-  obtain ⟨hp3, hodd⟩ := DistSl2.odd_prime_bounds hp2
-  exact hasLayerParity_truncSymDegP_of_mul_sub_le hp2 (by omega) hp3 (by omega) hcp
-    (Or.inr (by omega))
-
-/-- **Theorem 5(3) Family 3 (`c = p - 1`, all `1 ≤ w ≤ p`, odd `p`).** -/
-theorem hasLayerParity_truncSymDegP_cSubOne (hp2 : p ≠ 2) {w : ℕ}
-    (hw1 : 1 ≤ w) (hwp : w ≤ p) :
-    HasLayerParity p
-      (mapDeg K p (1 + (JordanBlock.shift K (p - 1)).lTensor (Fin w → K)) p - 1)
-      (mapDeg K p ((JordanBlock.unip K w).rTensor (Fin (p - 1) → K)) p)
-      (p * (w + (p - 1)) + 1) := by
-  have hp3 := (DistSl2.odd_prime_bounds hp2).1
-  refine hasLayerParity_truncSymDegP_of_mul_sub_le hp2 hw1 hwp (by omega) (by omega) (Or.inr ?_)
-  rw [show p - (p - 1) = 1 by omega, mul_one, Nat.sub_eq_zero_of_le hwp, zero_mul]
-  omega
-
-/-- **Theorem 5(3) Family 4 (`c = p - 2`, all `1 ≤ w ≤ (p + 1) / 2`, odd `p`).** -/
-theorem hasLayerParity_truncSymDegP_cSubTwo (hp2 : p ≠ 2) {w : ℕ}
-    (hw1 : 1 ≤ w) (hw : w ≤ (p + 1) / 2) :
-    HasLayerParity p
-      (mapDeg K p (1 + (JordanBlock.shift K (p - 2)).lTensor (Fin w → K)) p - 1)
-      (mapDeg K p ((JordanBlock.unip K w).rTensor (Fin (p - 2) → K)) p)
-      (p * (w + (p - 2)) + 1) := by
-  obtain ⟨hp3, hodd⟩ := DistSl2.odd_prime_bounds hp2
-  refine hasLayerParity_truncSymDegP_of_mul_sub_le hp2 hw1 (by omega) (by omega) (by omega)
-    (Or.inr ?_)
-  rw [show p - (p - 2) = 2 by omega]
-  by_cases h2w : w * 2 ≤ p
-  · rw [Nat.sub_eq_zero_of_le h2w, zero_mul]
-    omega
-  · have : w * 2 - p = 1 := by omega
-    rw [this, one_mul]
-    omega
 
 end JordanFamilies
 

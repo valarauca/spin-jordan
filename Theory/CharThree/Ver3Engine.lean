@@ -2,20 +2,19 @@
 Copyright (c) 2026 Spin-Jordan Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import Core.Ver3Alg
+import Theory.CharThree.Ver3Alg
 import ForMathlib.LinearAlgebra.End.JordanBlockLieTensor
-import ForMathlib.LinearAlgebra.End.JordanBlockTensor
-import ForMathlib.LinearAlgebra.End.JordanNormalForm
 
 /-!
 # `Ver₃` Monoidal Functor and Künneth Equivalences
 Ring-level `Ver3`/`Ver3.map`/`Ver3.tensorMapEven`/`Odd` (`IsUnit (2 : R)` for odd), char-`3`
-Künneth equivalences `Ver3.tensorEquiv*` (+ naturality), and re-exported `Core.Ver3Alg`. -/
+Künneth equivalences `Ver3.tensorEquiv*` (+ naturality), and re-exported
+`Theory.CharThree.Ver3Alg`. -/
 
 open LinearMap Module Module.End
 open scoped TensorProduct
 
-namespace Core
+namespace Theory.CharThree
 
 private theorem bijective_of_conj {α β γ δ : Type*} {eT : β ≃ δ} {eS : α ≃ γ}
     {f : α → β} {g : γ → δ} (hcomm : ∀ x, eT (f x) = g (eS x))
@@ -318,9 +317,7 @@ private theorem ver3_bijective_shift_three {N : Type*} [AddCommGroup N] [Module 
   have := JordanBlock.subsingleton_bottomLayer K (d := 3) (k := 0) (Or.inr (by omega))
   have := JordanBlock.subsingleton_bottomLayer K (d := 3) (k := 1) (Or.inr (by omega))
   have hfree := isFreeNilpotent_groupTensor_shift_left (R := K) hD (by omega : 1 ≤ 3)
-    fun k hk0 hk3 => by
-      have h3 : (3 : K) = 0 := CharP.cast_eq_zero K 3
-      interval_cases k <;> simpa using h3
+    (fun _ => choose_prime_eq_zero_of_natCast_eq_zero Nat.prime_three (CharP.cast_eq_zero K 3))
   have := ((isFreeNilpotent_iff_subsingleton_bottomLayer _ 3).mp hfree).2 0 (by omega)
   have := ((isFreeNilpotent_iff_subsingleton_bottomLayer _ 3).mp hfree).2 1 (by omega)
   exact ⟨⟨fun _ _ _ => Subsingleton.elim _ _, fun _ => ⟨0, Subsingleton.elim _ _⟩⟩,
@@ -496,4 +493,4 @@ end EquivAPI
 
 end Char3Monoidal
 
-end Core
+end Theory.CharThree

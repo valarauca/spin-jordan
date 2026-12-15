@@ -127,14 +127,11 @@ noncomputable def unipBilinLeft (k : ℕ) (hu : IsUnit ((k + 1 : ℕ) : R)) :
             map_smul' := fun _ _ => by
               rw [RingHom.id_apply, ← Submodule.Quotient.mk_smul]
               exact congrArg Submodule.Quotient.mk (Subtype.ext (map_smul (B m.1) _ _)) }
-          (fun n hn => by
-            rw [LinearMap.mem_ker]
-            change Submodule.Quotient.mk _ = 0
-            rw [Submodule.Quotient.mk_eq_zero]
-            refine ⟨(unipBilinLeft_mem B hB k m.2 n.2).1, ?_⟩
-            obtain ⟨n', hn'⟩ := (Submodule.mem_inf.mp hn).2
-            exact ⟨B m.1 n', (hB.pow_right (LinearMap.mem_ker.mp m.2.1) n' (k + 1)).trans
-              (congrArg (B m.1) hn')⟩)
+          (fun n hn => (Submodule.Quotient.mk_eq_zero _).mpr
+            ⟨(unipBilinLeft_mem B hB k m.2 n.2).1,
+              let ⟨n', hn'⟩ := (Submodule.mem_inf.mp hn).2
+              ⟨B m.1 n', (hB.pow_right (LinearMap.mem_ker.mp m.2.1) n' (k + 1)).trans
+                (congrArg (B m.1) hn')⟩⟩)
       map_add' := fun _ _ => LinearMap.ext fun y => Submodule.Quotient.induction_on _ y fun _ => by
         simp only [LinearMap.add_apply, Submodule.liftQ_apply, LinearMap.coe_mk, AddHom.coe_mk,
           ← Submodule.Quotient.mk_add]
@@ -144,11 +141,8 @@ noncomputable def unipBilinLeft (k : ℕ) (hu : IsUnit ((k + 1 : ℕ) : R)) :
           AddHom.coe_mk, ← Submodule.Quotient.mk_smul]
         exact congrArg Submodule.Quotient.mk (Subtype.ext (by simp)) }
     (fun m hm => LinearMap.ext fun y => Submodule.Quotient.induction_on _ y fun n => by
-      change Submodule.Quotient.mk _ = 0
-      rw [Submodule.Quotient.mk_eq_zero]
-      refine ⟨(unipBilinLeft_mem B hB k m.2 n.2).1, ?_⟩
-      obtain ⟨m', hm'⟩ := (Submodule.mem_inf.mp hm).2
-      rw [pow_one] at hm'
+      refine (Submodule.Quotient.mk_eq_zero _).mpr ⟨(unipBilinLeft_mem B hB k m.2 n.2).1, ?_⟩
+      obtain ⟨m', hm'⟩ := mem_range_of_pow_one ⟨m.1, hm⟩
       obtain ⟨n', hn'⟩ := n.2.2
       have hm2 : D_M (D_M m') = 0 := hm'.symm ▸ LinearMap.mem_ker.mp m.2.1
       have hn1 : (D_N ^ (k + 1)) n' = 0 := by
@@ -176,6 +170,12 @@ theorem unipBilinRight_mk (k : ℕ) (hu : IsUnit ((k + 1 : ℕ) : R))
     (m : ↥(ker D_M ⊓ range (D_M ^ k))) (n : ↥(ker D_N ⊓ range (D_N ^ 0))) :
     unipBilinRight B hB k hu (Submodule.Quotient.mk m) (Submodule.Quotient.mk n) =
       Submodule.Quotient.mk ⟨B m.1 n.1, unipBilinLeft_mem B.flip hB.flip k n.2 m.2⟩ := rfl
+
+/-- At layer `0`, `unipBilinRight` and `unipBilinLeft` coincide as bilinear maps. -/
+@[simp]
+theorem unipBilinRight_zero_eq_left (hu : IsUnit ((0 + 1 : ℕ) : R)) :
+    unipBilinRight B hB 0 hu = unipBilinLeft B hB 0 hu :=
+  LinearMap.ext fun x => LinearMap.ext fun y => Quotient.inductionOn₂ x y fun _ _ => rfl
 
 theorem unipBilin11_mem {m m' : M} {n n' : N} (hm : D_M m = 0) (hn : D_N n = 0)
     (hm' : D_M m' = m) (hn' : D_N n' = n) : B m n' - B m' n ∈ ker D_Q ⊓ range (D_Q ^ 0) :=
@@ -224,9 +224,7 @@ private noncomputable def unipBilin11Right (m : ↥(ker D_M ⊓ range (D_M ^ 1))
         rw [unipBilin11Raw_eq B hB hm' h12, unipBilin11Raw_eq B hB hm' hn₁',
           unipBilin11Raw_eq B hB hm' hn₂', ← Submodule.Quotient.mk_add]
         exact congrArg Submodule.Quotient.mk (Subtype.ext <| by
-          change B m.1 (n₁' + n₂') - B m' (n₁.1 + n₂.1) =
-            (B m.1 n₁' - B m' n₁.1) + (B m.1 n₂' - B m' n₂.1)
-          rw [map_add, map_add]
+          simp only [Submodule.coe_add, map_add]
           abel)
       map_smul' := fun c n => by
         obtain ⟨m', hm'⟩ := mem_range_of_pow_one m
@@ -473,9 +471,9 @@ theorem unipBilin_assoc_111 (h3 : (3 : R) = 0)
     rw [hL, h₁₂]
     simp only [map_add, LinearMap.add_apply]
     abel
-  have h3q : ∀ q : Q, q + q + q = 0 := fun q => by
-    simpa [succ_nsmul] using show (3 : ℕ) • q = 0 by
-      rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_ofNat, h3, zero_smul]
+  have h3q (q : Q) : q + q + q = 0 := by
+    simpa [succ_nsmul] using
+      (by rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_ofNat, h3, zero_smul] : (3 : ℕ) • q = 0)
   have h2eq : ∀ q : Q, q + q = -q := fun q => eq_neg_of_add_eq_zero_left (h3q q)
   change (D_Q ^ 2) (B_L (B₁₂ m' n') l') =
     B_L (B₁₂ m.1 n' - B₁₂ m' n.1) l.1 - B_R m.1 (B₂₃ n.1 l' - B₂₃ n' l.1)

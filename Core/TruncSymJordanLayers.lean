@@ -13,11 +13,8 @@ import Core.TruncSymLayer
 # Truncated Symmetric Prime-Power Frobenius Layer and `BottomLayer` Dimensions
 
 Instantiates the shared `Core.PrimePowCyclicAlg` engine (`Core.ExteriorPrimeLayer`) for
-`TruncatedSymmetricAlgebra R q` (`q ≠ 0` with vanishing middle binomials) and derives:
-* `Core.truncSymPrimePowLayerEquiv` (+ naturality),
-  `Core.subsingleton_bottomLayer_truncSym_tensor_primePow`,
-  `Core.isFreeNilpotent_truncSym_unip_prime`, and `Core.hasLayerParity_truncSym_tensor_primePow`
-  for all primes `p` and prime powers `p ^ r`.
+`TruncatedSymmetricAlgebra R q` (`truncSymPrimePowCyclicAlg`, for any `q ≠ 0` with vanishing middle
+binomials) and derives:
 * `Core.finrank_bottomLayer_truncSym_jordanTwo`: exact `BottomLayer` dimension of `S̄^a(J_2)` for
   every `a : ℕ` and every `k < p - 1`.
 * `Core.finrank_bottomLayer_truncSym_jordanPrime`: exact `BottomLayer` dimension of
@@ -35,20 +32,6 @@ section TruncSymPrimePow
 
 variable {R : Type u} [CommRing R] {q : ℕ} (hq : q ≠ 0)
   (hchoose : ∀ j, 0 < j → j < q → (q.choose j : R) = 0)
-
-private theorem truncSym_free_finite {V : Type v} [AddCommGroup V] [Module R V]
-    [Module.Free R V] [Module.Finite R V] (hq : q ≠ 0)
-    (hchoose : ∀ j, 0 < j → j < q → (q.choose j : R) = 0) (b : ℕ) :
-    Module.Free R ↥(TruncatedSymmetricAlgebra.homogeneousSubmodule R q V b) ∧
-      Module.Finite R ↥(TruncatedSymmetricAlgebra.homogeneousSubmodule R q V b) := by
-  by_cases hR : Nontrivial R
-  · have : StrongRankCondition R := commRing_strongRankCondition R
-    have := TruncatedSymmetricAlgebra.fintypeTruncExponents (Fin (Module.finrank R V)) q b
-    let bs := TruncatedSymmetricAlgebra.monomialBasis R (Module.finBasis R V) hq hchoose b
-    exact ⟨.of_basis bs, .of_basis bs⟩
-  · have : Subsingleton R := not_nontrivial_iff_subsingleton.mp hR
-    have := Module.subsingleton R ↥(TruncatedSymmetricAlgebra.homogeneousSubmodule R q V b)
-    exact ⟨inferInstance, inferInstance⟩
 
 private noncomputable def truncSymFiber (M : Type v) [AddCommGroup M] [Module R M]
     (q n a : ℕ) (α : { α : Fin n → ℕ // ∑ i, α i = a }) :=
@@ -113,14 +96,26 @@ noncomputable def truncSymPrimePowCyclicAlg (R : Type u) [CommRing R] (q : ℕ) 
   obj V _ _ a := ↥(TruncatedSymmetricAlgebra.homogeneousSubmodule R q V a)
   addCommGroup _ _ _ _ := inferInstance
   module _ _ _ _ := inferInstance
+  free V _ _ _ a :=
+    .of_basis (TruncatedSymmetricAlgebra.monomialBasis R (Module.Free.chooseBasis R V) hq hchoose a)
+  finite V _ _ _ a :=
+    have : Module.Finite R ↥(TruncatedSymmetricAlgebra.homogeneousSubmodule R q V 0) :=
+      Module.Finite.equiv (TruncatedSymmetricAlgebra.zeroEquiv R q V (Nat.pos_of_ne_zero hq)).symm
+    have : Module.Finite R ↥(TruncatedSymmetricAlgebra.homogeneousSubmodule R q V 1) := by
+      rw [TruncatedSymmetricAlgebra.homogeneousSubmodule_one_eq_range_ι]
+      exact Module.Finite.range (TruncatedSymmetricAlgebra.ι R q V)
+    GradedAlgebra.finite_of_eq_pow_one (TruncatedSymmetricAlgebra.homogeneousSubmodule R q V)
+      (TruncatedSymmetricAlgebra.homogeneousSubmodule_eq_pow_one R q V) a
   map a f := TruncatedSymmetricAlgebra.mapDeg R q f a
-  map_id a := by rw [Module.End.one_eq_id, TruncatedSymmetricAlgebra.mapDeg_id]; rfl
-  map_comp a f g := TruncatedSymmetricAlgebra.mapDeg_comp R q f g a
+  map_id a := TruncatedSymmetricAlgebra.mapDeg_id R q a
+  map_comp a g f := TruncatedSymmetricAlgebra.mapDeg_comp R q g f a
   piEquiv V _ _ n a := truncSymPiEquiv hq hchoose V n a
-  piEquiv_natural {V} _ _ n a f := by
-    have := TruncatedSymmetricAlgebra.isCoideal_truncIdeal_of_choose_eq_zero R q (Fin n → V)
+  piEquiv_natural {V₁ V₂} _ _ _ _ n a f := by
+    have := TruncatedSymmetricAlgebra.isCoideal_truncIdeal_of_choose_eq_zero R q (Fin n → V₁)
       hq hchoose
-    exact TruncatedSymmetricAlgebra.piHomogeneousEquiv_naturality R q (fun _ : Fin n => V)
+    have := TruncatedSymmetricAlgebra.isCoideal_truncIdeal_of_choose_eq_zero R q (Fin n → V₂)
+      hq hchoose
+    exact TruncatedSymmetricAlgebra.piHomogeneousEquiv_naturality R q (fun _ : Fin n => V₁)
       (fun _ => f) a
   fiber n a _ α := truncSymFiber (R := R) _ q n a α
   fiber_bijective n _ _ α :=
@@ -137,130 +132,7 @@ noncomputable def truncSymPrimePowCyclicAlg (R : Type u) [CommRing R] (q : ℕ) 
     rw [PiTensorProduct.reindex_tprod, tenOp_tprod]
     exact congrArg (PiTensorProduct.tprod R) (funext fun i => by simp [cyclicInd_apply])
 
-variable {p : ℕ} (hp : p.Prime) (hp0 : (p : R) = 0)
-include hp hp0
-
-private theorem tensorCyclicIndTruncSym_intertwine (r a : ℕ) (V : Type v) [AddCommGroup V]
-    [Module R V] :
-    (TruncatedSymmetricAlgebra.mapDegEquiv q (tensorCyclicIndEquiv (R := R) hp hp0 r V)
-          a).toLinearMap ∘ₗ
-        (TruncatedSymmetricAlgebra.mapDeg R q
-          (1 + (JordanBlock.shift R (p ^ r)).lTensor V) a - 1) =
-      (TruncatedSymmetricAlgebra.mapDeg R q (cyclicInd (p ^ r) (1 : Module.End R V)) a - 1) ∘ₗ
-        (TruncatedSymmetricAlgebra.mapDegEquiv q (tensorCyclicIndEquiv (R := R) hp hp0 r V)
-          a).toLinearMap :=
-  intertwine_sub_one_iff.mpr <| TruncatedSymmetricAlgebra.mapDegEquiv_intertwine q a _
-    (tensorCyclicIndEquiv_intertwine hp hp0 r V)
-
-include hq hchoose
-
-/-- Sharp `r = 1` ring-level `p`-freeness of `S̄_q^m(J_p)` for prime `p`, `(p:R) = 0`, `¬p ∣ m`. -/
-theorem isFreeNilpotent_truncSym_unip_prime {m : ℕ} (hm : ¬ p ∣ m) :
-    IsFreeNilpotent (TruncatedSymmetricAlgebra.mapDeg R q (JordanBlock.unip R p) m - 1) p :=
-  (truncSymPrimePowCyclicAlg R q hq hchoose).isFreeNilpotent_unip_prime hp hp0 hm
-
-section SingleSpace
-
-variable {V : Type v} [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V]
-
-/-- Vanishing of `BottomLayer (S̄_q^a(V ⊗ J_{p^r}) - 1) j` for `¬ p ∣ (j + 1)` and
-`¬ p ^ r ∣ a ∨ 1 ≤ j`, for finitely generated free `V`. -/
-theorem subsingleton_bottomLayer_truncSym_tensor_primePow {r a j : ℕ}
-    (hj : ¬ p ∣ (j + 1)) (h : ¬ p ^ r ∣ a ∨ 1 ≤ j) :
-    Subsingleton (BottomLayer (TruncatedSymmetricAlgebra.mapDeg R q
-      (1 + (JordanBlock.shift R (p ^ r)).lTensor V) a - 1) j) :=
-  (BottomLayer.equiv _ (tensorCyclicIndTruncSym_intertwine (q := q) hp hp0 r a V) j
-    |>.toEquiv.subsingleton_congr).mpr <|
-    (truncSymPrimePowCyclicAlg R q hq hchoose).cyclicInd_subsingleton_bottomLayer (V := V) hp hp0
-      (truncSym_free_finite hq hchoose) hj h
-
-/-- Prime-power Frobenius-layer equivalence for `S̄_q^(p^r * b)(V ⊗ J_{p^r})`. -/
-noncomputable def truncSymPrimePowLayerEquiv (r b : ℕ) :
-    BottomLayer (TruncatedSymmetricAlgebra.mapDeg R q
-        (1 + (JordanBlock.shift R (p ^ r)).lTensor V) (p ^ r * b) - 1) 0 ≃ₗ[R]
-      TruncatedSymmetricAlgebra.frobTwist R
-        ↥(TruncatedSymmetricAlgebra.homogeneousSubmodule R q V b) (p ^ r) :=
-  (BottomLayer.equiv _ (tensorCyclicIndTruncSym_intertwine (q := q) hp hp0 r (p ^ r * b) V)
-      0).trans
-    (@PrimePowCyclicAlg.cyclicIndLayerEquiv _ _ (truncSymPrimePowCyclicAlg R q hq hchoose)
-      V _ _ _ hp hp0 r b (truncSym_free_finite hq hchoose b).1
-      (truncSym_free_finite hq hchoose b).2)
-
-end SingleSpace
-
-section Naturality
-
-variable {V₁ : Type v} {V₂ : Type w} [AddCommGroup V₁] [Module R V₁]
-  [AddCommGroup V₂] [Module R V₂]
-
-omit hq hchoose in
-private theorem tensorCyclicIndTruncSym_natural (r a : ℕ) (f : V₁ →ₗ[R] V₂) :
-    (TruncatedSymmetricAlgebra.mapDegEquiv q (tensorCyclicIndEquiv (R := R) hp hp0 r V₂)
-          a).toLinearMap ∘ₗ
-        TruncatedSymmetricAlgebra.mapDeg R q (f.rTensor (Fin (p ^ r) → R)) a =
-      TruncatedSymmetricAlgebra.mapDeg R q (LinearMap.piMap fun _ : Fin (p ^ r) => f) a ∘ₗ
-        (TruncatedSymmetricAlgebra.mapDegEquiv q (tensorCyclicIndEquiv (R := R) hp hp0 r V₁)
-          a).toLinearMap := by
-  simp only [TruncatedSymmetricAlgebra.mapDegEquiv_toLinearMap,
-    ← TruncatedSymmetricAlgebra.mapDeg_comp, tensorCyclicIndEquiv_natural]
-
-/-- Naturality of `truncSymPrimePowLayerEquiv` for an arbitrary `f : V₁ →ₗ[R] V₂`. -/
-theorem truncSymPrimePowLayerEquiv_natural [Module.Free R V₁] [Module.Finite R V₁]
-    [Module.Free R V₂] [Module.Finite R V₂] (r b : ℕ) (f : V₁ →ₗ[R] V₂) :
-    (truncSymPrimePowLayerEquiv (R := R) (V := V₂) hq hchoose hp hp0 r b).toLinearMap ∘ₗ
-        BottomLayer.map
-          (comm_truncSymDegP_lTensor_rTensor q (p ^ r * b) f (JordanBlock.shift R (p ^ r))) 0 =
-      TruncatedSymmetricAlgebra.frobTwistMap R (p ^ r)
-          (TruncatedSymmetricAlgebra.mapDeg R q f b) ∘ₗ
-        (truncSymPrimePowLayerEquiv (R := R) (V := V₁) hq hchoose hp hp0 r b).toLinearMap := by
-  have := TruncatedSymmetricAlgebra.isCoideal_truncIdeal_of_choose_eq_zero R q
-    (Fin (p ^ r) → V₁) hq hchoose
-  have := TruncatedSymmetricAlgebra.isCoideal_truncIdeal_of_choose_eq_zero R q
-    (Fin (p ^ r) → V₂) hq hchoose
-  have hcommPi : TruncatedSymmetricAlgebra.mapDeg R q
-          (LinearMap.piMap fun _ : Fin (p ^ r) => f) (p ^ r * b) ∘ₗ
-        (TruncatedSymmetricAlgebra.mapDeg R q (cyclicInd (p ^ r) (1 : Module.End R V₁))
-          (p ^ r * b) - 1) =
-      (TruncatedSymmetricAlgebra.mapDeg R q (cyclicInd (p ^ r) (1 : Module.End R V₂))
-          (p ^ r * b) - 1) ∘ₗ
-        TruncatedSymmetricAlgebra.mapDeg R q
-          (LinearMap.piMap fun _ : Fin (p ^ r) => f) (p ^ r * b) :=
-    intertwine_sub_one_iff.mpr <| by
-      rw [← TruncatedSymmetricAlgebra.mapDeg_comp, piMap_comp_cyclicInd,
-        TruncatedSymmetricAlgebra.mapDeg_comp]
-  exact comp_square (bottomLayer_equiv_natural _ _ _ _ _ hcommPi
-      (tensorCyclicIndTruncSym_natural (q := q) hp hp0 r (p ^ r * b) f) 0)
-    (@PrimePowCyclicAlg.cyclicIndLayerEquiv_natural _ _
-      (truncSymPrimePowCyclicAlg R q hq hchoose) (truncSymPrimePowCyclicAlg R q hq hchoose)
-      V₁ V₂ _ _ _ _ _ hp hp0 r b
-      (truncSym_free_finite hq hchoose b).1 (truncSym_free_finite hq hchoose b).2
-      (truncSym_free_finite hq hchoose b).1 (truncSym_free_finite hq hchoose b).2
-      (fun c => TruncatedSymmetricAlgebra.mapDeg R q f c) _ hcommPi
-      (TruncatedSymmetricAlgebra.piHomogeneousEquiv_naturality R q
-        (fun _ : Fin (p ^ r) => V₁) (fun _ => f) (p ^ r * b)))
-
-end Naturality
-
 end TruncSymPrimePow
-
-/-- All-primes, all-prime-powers truncated-symmetric `HasLayerParity` transfer.
-
-Note: At `p = 2`, `HasLayerParity 2` inspects only layer `0` (`c = 1`), and `HasParity 2 _ ε` is
-non-vacuous specifically when `ε` is even (asserting `2`-freeness on layer `0`). -/
-theorem hasLayerParity_truncSym_tensor_primePow {K : Type u} {V : Type v} [Field K]
-    [AddCommGroup V] [Module K V] [Module.Finite K V] {p q r a ε : ℕ} (hp : p.Prime)
-    (hp0 : (p : K) = 0) (hq : q ≠ 0) (hchoose : ∀ j, 0 < j → j < q → (q.choose j : K) = 0)
-    {g : Module.End K V} (hg : IsNilpotent (g - 1))
-    (hpar : p ^ r ∣ a → HasParity p (TruncatedSymmetricAlgebra.mapDeg K q g (a / p ^ r) - 1) ε) :
-    HasLayerParity p
-      (TruncatedSymmetricAlgebra.mapDeg K q (1 + (JordanBlock.shift K (p ^ r)).lTensor V) a - 1)
-      (TruncatedSymmetricAlgebra.mapDeg K q (g.rTensor _) a) ε :=
-  (truncSymPrimePowCyclicAlg K q hq hchoose).hasLayerParity_tensor_primePow hp hp0
-    (fun b => (truncSym_free_finite hq hchoose (V := V) b).2)
-    (comm_truncSymDegP_lTensor_rTensor q a g (JordanBlock.shift K (p ^ r))) hg
-    (TruncatedSymmetricAlgebra.mapDegEquiv q (tensorCyclicIndEquiv (R := K) hp hp0 r V) a)
-    (tensorCyclicIndTruncSym_intertwine (q := q) hp hp0 r a V)
-    (tensorCyclicIndTruncSym_natural (q := q) hp hp0 r a g) hpar
 
 section TruncSymJordanLayers
 
@@ -356,8 +228,12 @@ theorem finrank_bottomLayer_truncSym_jordanPrime {q r a k : ℕ} (hq : q ≠ 0)
     ← (BottomLayer.equiv (TruncatedSymmetricAlgebra.mapDegEquiv q eLid a) heD k).finrank_eq]
   by_cases hcond : p ^ r ∣ a ∧ k = 0
   · rcases hcond with ⟨⟨b, rfl⟩, rfl⟩
-    rw [(truncSymPrimePowLayerEquiv (R := K) (V := K) hq hchoose hp hp0 r b).finrank_eq,
-      TruncatedSymmetricAlgebra.finrank_frobTwist K (pow_ne_zero r hp.ne_zero)
+    have hEq : Module.finrank K (BottomLayer (TruncatedSymmetricAlgebra.mapDeg K q
+          (1 + (JordanBlock.shift K (p ^ r)).lTensor K) (p ^ r * b) - 1) 0) =
+        Module.finrank K (TruncatedSymmetricAlgebra.frobTwist K
+          ↥(TruncatedSymmetricAlgebra.homogeneousSubmodule K q K b) (p ^ r)) :=
+      ((truncSymPrimePowCyclicAlg K q hq hchoose).primePowLayerEquiv (V := K) hp hp0 r b).finrank_eq
+    rw [hEq, TruncatedSymmetricAlgebra.finrank_frobTwist K (pow_ne_zero r hp.ne_zero)
         (choose_prime_pow_eq_zero_of_natCast_eq_zero hp hp0 r)]
     have := TruncatedSymmetricAlgebra.fintypeTruncExponents Unit q b
     rw [Module.finrank_eq_card_basis
@@ -387,8 +263,10 @@ theorem finrank_bottomLayer_truncSym_jordanPrime {q r a k : ℕ} (hq : q ≠ 0)
       by_cases ha : p ^ r ∣ a
       · exact Or.inr (by have : k ≠ 0 := fun hk0 => hcond ⟨ha, hk0⟩; omega)
       · exact Or.inl ha
-    have := subsingleton_bottomLayer_truncSym_tensor_primePow (R := K) (V := K) hq hchoose hp hp0
-      hk hdisj
+    have : Subsingleton (BottomLayer (TruncatedSymmetricAlgebra.mapDeg K q
+        (1 + (JordanBlock.shift K (p ^ r)).lTensor K) a - 1) k) :=
+      (truncSymPrimePowCyclicAlg K q hq hchoose).subsingleton_bottomLayer_tensor_primePow
+        (V := K) hp hp0 hk hdisj
     rw [Module.finrank_zero_of_subsingleton]
     have : ¬ (p ^ r ∣ a ∧ a ≤ p ^ r * (q - 1) ∧ k = 0) := fun ⟨h1, _, h3⟩ => hcond ⟨h1, h3⟩
     simp [this]

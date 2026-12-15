@@ -90,10 +90,7 @@ theorem optionEquiv_comp_deriv [Fintype ι] [DecidableEq ι]
         simp)))
       (Finset.sum_congr rfl fun i _ => congrArg₂ (· ⊗ₜ[R] ·)
         (congrArg (PiTensorProduct.tprod R) (funext fun j => by
-          by_cases hj : j = i
-          · subst hj
-            simp
-          · simp [hj])) (by simp))
+          rcases eq_or_ne j i with rfl | hj <;> simp [*])) (by simp))
 
 theorem optionEquiv_map_sumGrade {κ : Type*} [Fintype ι] [AddCommMonoid κ]
     (G : ∀ i : Option ι, κ → Submodule R (M i)) (d : κ) :
@@ -158,19 +155,11 @@ noncomputable def tensorDistribSymm :
   have hR [DecidableEq ι] (x : ∀ i, M₁ i) (y : ∀ i, M₂ i) (i : ι) (z : M₂ i) :
       (fun j => x j ⊗ₜ[R] Function.update y i z j) =
         Function.update (fun j => x j ⊗ₜ[R] y j) i (x i ⊗ₜ[R] z) :=
-    funext fun j => by
-      by_cases hj : j = i
-      · subst hj
-        simp
-      · simp [hj]
+    funext fun j => by rcases eq_or_ne j i with rfl | hj <;> simp [*]
   have hL [DecidableEq ι] (x : ∀ i, M₁ i) (y : ∀ i, M₂ i) (i : ι) (z : M₁ i) :
       (fun j => Function.update x i z j ⊗ₜ[R] y j) =
         Function.update (fun j => x j ⊗ₜ[R] y j) i (z ⊗ₜ[R] y i) :=
-    funext fun j => by
-      by_cases hj : j = i
-      · subst hj
-        simp
-      · simp [hj]
+    funext fun j => by rcases eq_or_ne j i with rfl | hj <;> simp [*]
   exact TensorProduct.lift <| PiTensorProduct.lift
     { toFun := fun x => PiTensorProduct.lift
         { toFun := fun y => PiTensorProduct.tprod R fun i => x i ⊗ₜ[R] y i
@@ -332,6 +321,34 @@ theorem map_bijective [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
 
 end MapHelpers
 
+/-- Heterogeneous peel equivalence along an arbitrary equivalence `e : Option α ≃ ι`:
+`(⨂[R] i : ι, M i) ≃ₗ[R] (⨂[R] a : α, M (e (some a))) ⊗[R] M (e none)`. -/
+noncomputable def peelEquiv (R : Type*) [CommSemiring R] {α ι : Type*} (M : ι → Type*)
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (e : Option α ≃ ι) :
+    (⨂[R] i : ι, M i) ≃ₗ[R] (⨂[R] a : α, M (e (some a))) ⊗[R] M (e none) :=
+  (PiTensorProduct.reindex R M e.symm).trans (optionEquiv R fun o => M (e o))
+
+/-- Intertwining of `PiTensorProduct.map (fun i => 1 + D i) - 1` with `groupTensor` along
+`peelEquiv R M e` for any `[CommRing R]` and arbitrary `e : Option α ≃ ι`. -/
+theorem peelEquiv_intertwine_one_add_sub_one {R α ι : Type*} [CommRing R] {M : ι → Type*}
+    [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)] (e : Option α ≃ ι)
+    (D : ∀ i, Module.End R (M i)) :
+    (peelEquiv R M e).toLinearMap ∘ₗ (PiTensorProduct.map (fun i => 1 + D i) - 1) =
+      Module.End.groupTensor (PiTensorProduct.map (fun a : α => 1 + D (e (some a))) - 1)
+        (D (e none)) ∘ₗ (peelEquiv R M e).toLinearMap := by
+  let A := PiTensorProduct.map (fun a : α => 1 + D (e (some a))) - 1
+  rw [LinearMap.comp_sub,
+    show Module.End.groupTensor A (D (e none)) =
+        TensorProduct.map (1 + A) (1 + D (e none)) - 1 from
+      eq_sub_of_add_eq' (Module.End.one_add_groupTensor A _),
+    show 1 + A = PiTensorProduct.map (fun a : α => 1 + D (e (some a))) from add_sub_cancel 1 _,
+    LinearMap.sub_comp]
+  refine congrArg₂ (· - ·) (PiTensorProduct.ext <| MultilinearMap.ext fun x => ?_) rfl
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    peelEquiv, LinearEquiv.trans_apply, PiTensorProduct.map_tprod, PiTensorProduct.reindex_tprod,
+    optionEquiv_tprod, TensorProduct.map_tmul]
+  rfl
+
 /-- Equivalence `Option { i : ι // i ≠ i₀ } ≃ ι` peeling a single index `i₀` off `ι`. -/
 def optionSubtypeEquiv {ι : Type*} [DecidableEq ι] (i₀ : ι) : Option { i : ι // i ≠ i₀ } ≃ ι where
   toFun := Option.elim' i₀ Subtype.val
@@ -353,40 +370,21 @@ theorem _root_.Module.End.IsFreeNilpotent.piTensorProduct_one_add_sub_one
     Module.End.IsFreeNilpotent (PiTensorProduct.map (fun i => 1 + D i) - 1) n := by
   classical
   let eOpt := optionSubtypeEquiv i₀
-  let e := (PiTensorProduct.reindex K V eOpt.symm).trans
-    (PiTensorProduct.optionEquiv K fun o => V (eOpt o))
-  let A : Module.End K (⨂[K] j : { i : ι // i ≠ i₀ }, V (eOpt (some j))) :=
-    PiTensorProduct.map (fun j : { i : ι // i ≠ i₀ } => 1 + D (eOpt (some j))) - 1
-  have hconj : e.toLinearMap ∘ₗ (PiTensorProduct.map (fun i => 1 + D i) - 1) =
-      Module.End.groupTensor A (D (eOpt none)) ∘ₗ e.toLinearMap := by
-    rw [LinearMap.comp_sub,
-      show Module.End.groupTensor A (D (eOpt none)) =
-        TensorProduct.map (1 + A) (1 + D (eOpt none)) - 1 from
-        eq_sub_of_add_eq' (Module.End.one_add_groupTensor A (D (eOpt none))),
-      show 1 + A = PiTensorProduct.map (fun j : { i : ι // i ≠ i₀ } => 1 + D (eOpt (some j))) from
-        add_sub_cancel 1 _, LinearMap.sub_comp]
-    refine congrArg₂ (· - ·) (PiTensorProduct.ext <| MultilinearMap.ext fun x => ?_) rfl
-    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, e, LinearEquiv.trans_apply, PiTensorProduct.map_tprod,
-      PiTensorProduct.reindex_tprod, PiTensorProduct.optionEquiv_tprod, TensorProduct.map_tmul]
-    rfl
-  have hAn : A ^ n = 0 := by
+  have hAn : (PiTensorProduct.map (fun j : { i : ι // i ≠ i₀ } => 1 + D (eOpt (some j))) - 1) ^ n =
+      0 := by
     rw [sub_one_pow_eq_pow_sub_one_of_choose_eq_zero _ hn
         (fun k h1 h2 => by
           rw [← map_natCast (algebraMap K (Module.End K _)), hchoose k h1 h2, map_zero]),
       ← PiTensorProduct.map_pow]
     refine sub_eq_zero.mpr (PiTensorProduct.ext <| MultilinearMap.ext fun x => ?_)
-    simp only [LinearMap.compMultilinearMap_apply, PiTensorProduct.map_tprod,
-      Module.End.one_apply]
+    simp only [LinearMap.compMultilinearMap_apply, PiTensorProduct.map_tprod, Module.End.one_apply]
     refine congrArg (PiTensorProduct.tprod K) (funext fun j => ?_)
-    have h1 : (1 + D (eOpt (some j))) ^ n = 1 := by
-      rw [← sub_eq_zero, Module.End.one_add_pow_sub_one_of_choose_eq_zero hn hchoose _,
-        hD (eOpt (some j))]
+    have h1 : (1 + D (eOpt (some j))) ^ n = 1 := sub_eq_zero.mp <| by
+      rw [Module.End.one_add_pow_sub_one_of_choose_eq_zero hn hchoose _, hD (eOpt (some j))]
     simp [h1]
   have : Module.Finite K (V (eOpt none)) := ‹Module.Finite K (V i₀)›
-  have hfree' : Module.End.IsFreeNilpotent (D (eOpt none)) n := hfree
-  exact (Module.End.isFreeNilpotent_iff_of_equiv e hconj).mpr
-    (hfree'.groupTensor_right hn hchoose hAn)
+  exact (Module.End.isFreeNilpotent_iff_of_equiv (peelEquiv K V eOpt)
+    (peelEquiv_intertwine_one_add_sub_one eOpt D)).mpr (hfree.groupTensor_right hn hchoose hAn)
 
 section SigmaAssoc
 

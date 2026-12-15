@@ -21,7 +21,7 @@ This file provides general Mathlib-level API for sesquilinear and bilinear maps:
   `LinearMap.IsAdjointPair.eq_left`, `LinearMap.IsAdjointPair.commute_right`), and orthogonality
   (`Submodule.orthogonalBilin_map_of_isAdjointPair`, `Submodule.orthogonalBilin_range_eq_ker`).
 * Finite-dimensional rectangular perfect-pairing duality without reflexivity
-  (`Submodule.finrank_add_finrank_orthogonalBilin`,
+  (`LinearMap.Nondegenerate.equivDual`, `Submodule.finrank_add_finrank_orthogonalBilin`,
   `Submodule.orthogonalBilin_flip_orthogonalBilin`, `Submodule.orthogonalBilin_ker_eq_range`).
 -/
 
@@ -322,15 +322,20 @@ theorem LinearMap.Nondegenerate.finrank_eq (hB : B.Nondegenerate) :
       (ker_eq_bot.mp (separatingRight_iff_flip_ker_eq_bot.mp hB.2))
   exact le_antisymm hle₁ hle₂
 
+/-- Canonical linear equivalence `V ≃ₗ[K] Module.Dual K W` induced by a nondegenerate
+rectangular bilinear pairing `B : V →ₗ[K] W →ₗ[K] K` over `[Field K] [Module.Finite K V]`. -/
+noncomputable def LinearMap.Nondegenerate.equivDual (hB : B.Nondegenerate) :
+    V ≃ₗ[K] Module.Dual K W :=
+  have : Module.Finite K W := hB.2.finite_right
+  have hinj : Function.Injective B := ker_eq_bot.mp (separatingLeft_iff_ker_eq_bot.mp hB.1)
+  LinearEquiv.ofBijective B ⟨hinj,
+    (injective_iff_surjective_of_finrank_eq_finrank
+      (by rw [hB.finrank_eq, Subspace.dual_finrank_eq])).mp hinj⟩
+
 theorem Submodule.finrank_add_finrank_orthogonalBilin (hB : B.Nondegenerate) (U : Submodule K V) :
     Module.finrank K U + Module.finrank K (U.orthogonalBilin B) = Module.finrank K V := by
   have : Module.Finite K W := hB.2.finite_right
-  have hinj : Function.Injective B.flip :=
-    ker_eq_bot.mp (separatingRight_iff_flip_ker_eq_bot.mp hB.2)
-  have hsurj : Function.Surjective B.flip :=
-    (injective_iff_surjective_of_finrank_eq_finrank
-      (by rw [← hB.finrank_eq, Subspace.dual_finrank_eq])).mp hinj
-  let e : W ≃ₗ[K] Module.Dual K V := LinearEquiv.ofBijective B.flip ⟨hinj, hsurj⟩
+  let e : W ≃ₗ[K] Module.Dual K V := (flip_nondegenerate.mpr hB).equivDual
   have hfin : Module.finrank K (U.orthogonalBilin B) = Module.finrank K U.dualAnnihilator := by
     rw [← comap_dualAnnihilator_eq_orthogonalBilin]
     change Module.finrank K (U.dualAnnihilator.comap e.toLinearMap) = _

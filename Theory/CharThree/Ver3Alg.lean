@@ -19,13 +19,14 @@ and `BottomLayer (P - 1) 1` (odd part) carries a canonical associative `R`-algeb
 
 open LinearMap Module Module.End
 
-namespace Core
+namespace Theory.CharThree
 
-/-- In any commutative ring of characteristic `3`, `2` is a unit (`2 * 2 = 1`). -/
-theorem isUnit_two_of_char3 (R : Type*) [CommRing R] [CharP R 3] : IsUnit (2 : R) :=
-  isUnit_iff_exists_inv.mpr ⟨2, by
-    have h3 : (3 : R) = 0 := CharP.cast_eq_zero R 3
-    linear_combination h3⟩
+/-- In any semiring of characteristic `3`, `2` is a unit (`2 * 2 = 1`). -/
+theorem isUnit_two_of_char3 (R : Type*) [Semiring R] [CharP R 3] : IsUnit (2 : R) := by
+  have h4 : (2 : R) * 2 = 1 := by
+    rw [show (2 : R) * 2 = ((3 + 1 : ℕ) : R) by norm_num, Nat.cast_add, Nat.cast_one,
+      CharP.cast_eq_zero R 3, zero_add]
+  exact ⟨⟨2, 2, h4, h4⟩, rfl⟩
 
 /-- The `Ver₃` super-algebra carrier `(BottomLayer (P - 1) 0, BottomLayer (P - 1) 1)` attached to
 an algebra endomorphism `P : A →ₐ[R] A`. -/
@@ -76,18 +77,30 @@ instance : Module R (Ver3Alg R P) where
   add_smul _ _ _ := by ext <;> exact add_smul _ _ _
   zero_smul _ := by ext <;> exact zero_smul R _
 
+/-- Parity-`i` component projection `Ver3Alg R P →ₗ[R] BottomLayer (P.toLinearMap - 1) i.1`. -/
+def proj : (i : Fin 2) → Ver3Alg R P →ₗ[R] BottomLayer (P.toLinearMap - 1) i.1
+  | ⟨0, _⟩ => { toFun := even, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
+  | ⟨1, _⟩ => { toFun := odd, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
+
+/-- Parity-`i` component inclusion `BottomLayer (P.toLinearMap - 1) i.1 →ₗ[R] Ver3Alg R P`. -/
+def incl : (i : Fin 2) → BottomLayer (P.toLinearMap - 1) i.1 →ₗ[R] Ver3Alg R P
+  | ⟨0, _⟩ => { toFun := (⟨·, 0⟩), map_add' := fun _ _ => by ext <;> simp,
+                map_smul' := fun _ _ => by ext <;> simp }
+  | ⟨1, _⟩ => { toFun := (⟨0, ·⟩), map_add' := fun _ _ => by ext <;> simp,
+                map_smul' := fun _ _ => by ext <;> simp }
+
+@[simp] theorem proj_incl_same (i : Fin 2) (x : BottomLayer (P.toLinearMap - 1) i.1) :
+    proj i (incl i x) = x := by fin_cases i <;> rfl
+
+theorem proj_incl_ne {i j : Fin 2} (hij : i ≠ j) (x : BottomLayer (P.toLinearMap - 1) i.1) :
+    proj j (incl i x) = 0 := by
+  fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | rfl
+
 end ModuleStruct
 
 section RingStruct
 
 variable {R : Type*} [CommRing R] [CharP R 3] {A : Type*} [Ring A] [Algebra R A] {P : A →ₐ[R] A}
-
-omit [CharP R 3] in
-private theorem algMul_right_zero_eq_left (hu : IsUnit ((0 + 1 : ℕ) : R))
-    (x y : BottomLayer (P.toLinearMap - 1) 0) :
-    unipBilinRight (LinearMap.mul R A) (IsUnipBilin.algMul P) 0 hu x y =
-      unipBilinLeft (LinearMap.mul R A) (IsUnipBilin.algMul P) 0 hu x y :=
-  Quotient.inductionOn₂ x y fun _ _ => rfl
 
 /-- The multiplicative identity in `Ver3Alg R P`, represented by `1 ∈ A` in the even layer. -/
 noncomputable def oneElem : Ver3Alg R P :=
@@ -134,9 +147,10 @@ private theorem mul_assoc_aux (x y z : Ver3Alg R P) : (x * y) * z = x * (y * z) 
     unipBilin_assoc_111 hmul hmul hmul hmul hassoc (CharP.cast_eq_zero R 3) x.odd y.odd z.odd
   ext
   · simp only [mul_even, mul_odd, map_add, LinearMap.add_apply]
-    rw [h0.1 x.even y.even z.even, h2.1 x.even y.odd z.odd, h2.2.2 x.odd y.even z.odd,
-      ← algMul_right_zero_eq_left (by simp) (unipBilin11 _ hmul x.odd y.odd) z.even,
-      h2.2.1 x.odd y.odd z.even, add_add_add_comm]
+    have h21 := h2.2.1 x.odd y.odd z.even
+    rw [unipBilinRight_zero_eq_left] at h21
+    rw [h0.1 x.even y.even z.even, h2.1 x.even y.odd z.odd, h2.2.2 x.odd y.even z.odd, h21,
+      add_add_add_comm]
     congr 1
     exact add_comm _ _
   · simp only [mul_even, mul_odd, map_add, LinearMap.add_apply]
@@ -149,32 +163,18 @@ private theorem mul_assoc_aux (x y z : Ver3Alg R P) : (x * y) * z = x * (y * z) 
 
 noncomputable instance : Ring (Ver3Alg R P) where
   one_mul x := by
-    ext
-    · change unipBilinLeft (LinearMap.mul R A) (IsUnipBilin.algMul P) 0 (by simp)
-        oneElem.even x.even + unipBilin11 _ _ 0 x.odd = x.even
-      rw [map_zero, LinearMap.zero_apply, add_zero]
-      exact Quotient.inductionOn x.even fun m =>
+    ext <;> simp only [mul_even, mul_odd, show (1 : Ver3Alg R P).odd = 0 from rfl, map_zero,
+      LinearMap.zero_apply, add_zero]
+    · exact Quotient.inductionOn x.even fun m =>
         congrArg Submodule.Quotient.mk (Subtype.ext (one_mul m.1))
-    · change unipBilinLeft (LinearMap.mul R A) (IsUnipBilin.algMul P) 1
-          (by simpa using isUnit_two_of_char3 R) oneElem.even x.odd +
-        unipBilinRight (LinearMap.mul R A) (IsUnipBilin.algMul P) 1
-          (by simpa using isUnit_two_of_char3 R) 0 x.even = x.odd
-      rw [map_zero, LinearMap.zero_apply, add_zero]
-      exact Quotient.inductionOn x.odd fun m =>
+    · exact Quotient.inductionOn x.odd fun m =>
         congrArg Submodule.Quotient.mk (Subtype.ext (one_mul m.1))
   mul_one x := by
-    ext
-    · change unipBilinLeft (LinearMap.mul R A) (IsUnipBilin.algMul P) 0 (by simp)
-        x.even oneElem.even + unipBilin11 _ _ x.odd 0 = x.even
-      rw [map_zero, add_zero]
-      exact Quotient.inductionOn x.even fun m =>
+    ext <;> simp only [mul_even, mul_odd, show (1 : Ver3Alg R P).odd = 0 from rfl, map_zero,
+      add_zero, zero_add]
+    · exact Quotient.inductionOn x.even fun m =>
         congrArg Submodule.Quotient.mk (Subtype.ext (mul_one m.1))
-    · change unipBilinLeft (LinearMap.mul R A) (IsUnipBilin.algMul P) 1
-          (by simpa using isUnit_two_of_char3 R) x.even 0 +
-        unipBilinRight (LinearMap.mul R A) (IsUnipBilin.algMul P) 1
-          (by simpa using isUnit_two_of_char3 R) x.odd oneElem.even = x.odd
-      rw [map_zero, zero_add]
-      exact Quotient.inductionOn x.odd fun m =>
+    · exact Quotient.inductionOn x.odd fun m =>
         congrArg Submodule.Quotient.mk (Subtype.ext (mul_one m.1))
   left_distrib x y z := by
     ext <;> simp only [mul_even, mul_odd, add_even, add_odd, map_add] <;> exact add_add_add_comm ..
@@ -277,7 +277,7 @@ theorem even_mul_comm_of_comm {B : Type*} [CommRing B] [Algebra R B] {Q : B →�
     induction y.even using Submodule.Quotient.induction_on with | _ n =>
     have hc := unipBilinLeft_signed_comm (LinearMap.mul R B) hmul hmul 0 (by simp) (1 : R) m n
       (by simp [mul_comm])
-    simpa only [one_smul, algMul_right_zero_eq_left] using hc
+    simpa only [one_smul, unipBilinRight_zero_eq_left] using hc
   · simp only [mul_odd, map_zero, LinearMap.zero_apply, add_zero, zero_add]
     induction xe using Submodule.Quotient.induction_on with | _ m =>
     induction y.odd using Submodule.Quotient.induction_on with | _ n =>
@@ -286,33 +286,34 @@ theorem even_mul_comm_of_comm {B : Type*} [CommRing B] [Algebra R B] {Q : B →�
 
 end RingStruct
 
+/-- Intertwining of `GradedAlgebra.mapDeg` with `mapDeg P - 1` and `mapDeg Q - 1`. -/
+theorem mapDeg_intertwine {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {P : Module.End R M} {Q : Module.End R N} {ι : Type*}
+    (ℳ : ι → Submodule R M) (hP : GradedAlgebra.PreservesGrading ℳ ℳ P)
+    (𝒩 : ι → Submodule R N) (hQ : GradedAlgebra.PreservesGrading 𝒩 𝒩 Q)
+    (f : M →ₗ[R] N) (hf : ∀ x, f (P x) = Q (f x))
+    (hfg : GradedAlgebra.PreservesGrading ℳ 𝒩 f) (a : ι) :
+    GradedAlgebra.mapDeg ℳ 𝒩 f hfg a ∘ₗ (GradedAlgebra.mapDeg ℳ ℳ P hP a - 1) =
+      (GradedAlgebra.mapDeg 𝒩 𝒩 Q hQ a - 1) ∘ₗ GradedAlgebra.mapDeg ℳ 𝒩 f hfg a :=
+  intertwine_sub_one_iff.mpr (LinearMap.ext fun y => Subtype.ext (hf y.1))
+
 section Graded
 
 variable {R : Type*} [CommRing R] {A : Type*} [Ring A] [Algebra R A] {P : A →ₐ[R] A}
   {ι : Type*} (𝒜 : ι → Submodule R A) (hP : GradedAlgebra.PreservesGrading 𝒜 𝒜 P.toLinearMap)
 
-private theorem subtype_intertwine (a : ι) :
-    (𝒜 a).subtype ∘ₗ (GradedAlgebra.mapDeg 𝒜 𝒜 P.toLinearMap hP a - 1) =
-      (P.toLinearMap - 1) ∘ₗ (𝒜 a).subtype :=
-  intertwine_sub_one_iff.mpr (LinearMap.ext fun _ => rfl)
+/-- Inclusion of the degree-`a`, parity-`i` `BottomLayer` into `Ver3Alg R P`. -/
+noncomputable def ofDeg (a : ι) (i : Fin 2) :
+    BottomLayer (GradedAlgebra.mapDeg 𝒜 𝒜 P.toLinearMap hP a - 1) i.1 →ₗ[R] Ver3Alg R P :=
+  incl i ∘ₗ BottomLayer.map
+    (intertwine_sub_one_iff.mpr (LinearMap.ext fun _ => rfl) :
+      (𝒜 a).subtype ∘ₗ (GradedAlgebra.mapDeg 𝒜 𝒜 P.toLinearMap hP a - 1) =
+        (P.toLinearMap - 1) ∘ₗ (𝒜 a).subtype)
+    i.1
 
-/-- Inclusion of the degree-`a` even `BottomLayer` into `Ver3Alg R P`. -/
-noncomputable def ofEvenDeg (a : ι) :
-    BottomLayer (GradedAlgebra.mapDeg 𝒜 𝒜 P.toLinearMap hP a - 1) 0 →ₗ[R] Ver3Alg R P :=
-  { toFun := fun x => ⟨BottomLayer.map (subtype_intertwine 𝒜 hP a) 0 x, 0⟩
-    map_add' := fun _ _ => by ext <;> simp
-    map_smul' := fun _ _ => by ext <;> simp }
-
-/-- Inclusion of the degree-`a` odd `BottomLayer` into `Ver3Alg R P`. -/
-noncomputable def ofOddDeg (a : ι) :
-    BottomLayer (GradedAlgebra.mapDeg 𝒜 𝒜 P.toLinearMap hP a - 1) 1 →ₗ[R] Ver3Alg R P :=
-  { toFun := fun x => ⟨0, BottomLayer.map (subtype_intertwine 𝒜 hP a) 1 x⟩
-    map_add' := fun _ _ => by ext <;> simp
-    map_smul' := fun _ _ => by ext <;> simp }
-
-/-- Degree-`a` homogeneous submodule of `Ver3Alg R P`, spanned by `ofEvenDeg a` and `ofOddDeg a`. -/
+/-- Degree-`a` homogeneous submodule of `Ver3Alg R P`, spanned by `ofDeg a 0` and `ofDeg a 1`. -/
 noncomputable def ver3DegPiece (a : ι) : Submodule R (Ver3Alg R P) :=
-  LinearMap.range (ofEvenDeg 𝒜 hP a) ⊔ LinearMap.range (ofOddDeg 𝒜 hP a)
+  LinearMap.range (ofDeg 𝒜 hP a 0) ⊔ LinearMap.range (ofDeg 𝒜 hP a 1)
 
 theorem one_mem_ver3DegPiece [AddMonoid ι] [SetLike.GradedOne 𝒜] :
     (1 : Ver3Alg R P) ∈ ver3DegPiece 𝒜 hP 0 :=
@@ -335,101 +336,52 @@ section Projections
 
 variable [DecidableEq ι] [DirectSum.Decomposition 𝒜]
 
-private theorem projSub_intertwine (a : ι) :
-    GradedAlgebra.projSub 𝒜 a ∘ₗ (P.toLinearMap - 1) =
-      (GradedAlgebra.mapDeg 𝒜 𝒜 P.toLinearMap hP a - 1) ∘ₗ GradedAlgebra.projSub 𝒜 a :=
-  intertwine_sub_one_iff.mpr (GradedAlgebra.mapDeg_comp_projSub 𝒜 𝒜 P.toLinearMap hP a).symm
+/-- Projection from `Ver3Alg R P` to the degree-`a`, parity-`i` `BottomLayer`. -/
+noncomputable def toDeg (a : ι) (i : Fin 2) :
+    Ver3Alg R P →ₗ[R] BottomLayer (GradedAlgebra.mapDeg 𝒜 𝒜 P.toLinearMap hP a - 1) i.1 :=
+  BottomLayer.map
+    (intertwine_sub_one_iff.mpr (GradedAlgebra.mapDeg_comp_projSub 𝒜 𝒜 P.toLinearMap hP a).symm)
+    i.1 ∘ₗ proj i
 
-/-- Projection from `Ver3Alg R P` to the degree-`a` even `BottomLayer`. -/
-noncomputable def toEvenDeg (a : ι) :
-    Ver3Alg R P →ₗ[R] BottomLayer (GradedAlgebra.mapDeg 𝒜 𝒜 P.toLinearMap hP a - 1) 0 :=
-  { toFun := fun x => BottomLayer.map (projSub_intertwine 𝒜 hP a) 0 x.even
-    map_add' := fun _ _ => map_add _ _ _
-    map_smul' := fun _ _ => map_smul _ _ _ }
+@[simp] theorem toDeg_ofDeg (a : ι) (i : Fin 2) (x) :
+    toDeg 𝒜 hP a i (ofDeg 𝒜 hP a i x) = x := by
+  rw [toDeg, ofDeg, LinearMap.comp_apply, LinearMap.comp_apply, proj_incl_same]
+  exact Quotient.inductionOn x fun m =>
+    congrArg Submodule.Quotient.mk <| Subtype.ext <| GradedAlgebra.projSub_of_mem 𝒜 m.1.2
 
-/-- Projection from `Ver3Alg R P` to the degree-`a` odd `BottomLayer`. -/
-noncomputable def toOddDeg (a : ι) :
-    Ver3Alg R P →ₗ[R] BottomLayer (GradedAlgebra.mapDeg 𝒜 𝒜 P.toLinearMap hP a - 1) 1 :=
-  { toFun := fun x => BottomLayer.map (projSub_intertwine 𝒜 hP a) 1 x.odd
-    map_add' := fun _ _ => map_add _ _ _
-    map_smul' := fun _ _ => map_smul _ _ _ }
+theorem toDeg_ofDeg_ne {a b : ι} {i j : Fin 2} (h : a ≠ b ∨ i ≠ j) (x) :
+    toDeg 𝒜 hP b j (ofDeg 𝒜 hP a i x) = 0 := by
+  by_cases hij : i = j
+  · subst hij
+    have hab : a ≠ b := h.resolve_right (not_not.mpr rfl)
+    rw [toDeg, ofDeg, LinearMap.comp_apply, LinearMap.comp_apply, proj_incl_same]
+    exact Quotient.inductionOn x fun m =>
+      congrArg Submodule.Quotient.mk <| Subtype.ext <|
+        GradedAlgebra.projSub_of_mem_ne 𝒜 m.1.2 hab
+  · rw [toDeg, ofDeg, LinearMap.comp_apply, LinearMap.comp_apply, proj_incl_ne hij, map_zero]
 
-private theorem projSub_subtype_bottomLayer (a : ι) (k : ℕ) (x) :
-    BottomLayer.map (projSub_intertwine 𝒜 hP a) k
-      (BottomLayer.map (subtype_intertwine 𝒜 hP a) k x) = x :=
-  Quotient.inductionOn x fun m => congrArg Submodule.Quotient.mk <| Subtype.ext <|
-    GradedAlgebra.projSub_of_mem 𝒜 m.1.2
-
-private theorem projSub_subtype_bottomLayer_ne {a b : ι} (hab : a ≠ b) (k : ℕ) (x) :
-    BottomLayer.map (projSub_intertwine 𝒜 hP b) k
-      (BottomLayer.map (subtype_intertwine 𝒜 hP a) k x) = 0 :=
-  Quotient.inductionOn x fun m => congrArg Submodule.Quotient.mk <| Subtype.ext <|
-    GradedAlgebra.projSub_of_mem_ne 𝒜 m.1.2 hab
-
-@[simp] theorem toEvenDeg_ofEvenDeg (a : ι) (x) :
-    toEvenDeg 𝒜 hP a (ofEvenDeg 𝒜 hP a x) = x := projSub_subtype_bottomLayer 𝒜 hP a 0 x
-
-@[simp] theorem toOddDeg_ofOddDeg (a : ι) (x) :
-    toOddDeg 𝒜 hP a (ofOddDeg 𝒜 hP a x) = x := projSub_subtype_bottomLayer 𝒜 hP a 1 x
-
-@[simp] theorem toEvenDeg_ofOddDeg (a b : ι) (x) :
-    toEvenDeg 𝒜 hP b (ofOddDeg 𝒜 hP a x) = 0 :=
-  map_zero (BottomLayer.map (projSub_intertwine 𝒜 hP b) 0)
-
-@[simp] theorem toOddDeg_ofEvenDeg (a b : ι) (x) :
-    toOddDeg 𝒜 hP b (ofEvenDeg 𝒜 hP a x) = 0 :=
-  map_zero (BottomLayer.map (projSub_intertwine 𝒜 hP b) 1)
-
-theorem toEvenDeg_ofEvenDeg_ne {a b : ι} (hab : a ≠ b) (x) :
-    toEvenDeg 𝒜 hP b (ofEvenDeg 𝒜 hP a x) = 0 := projSub_subtype_bottomLayer_ne 𝒜 hP hab 0 x
-
-theorem toOddDeg_ofOddDeg_ne {a b : ι} (hab : a ≠ b) (x) :
-    toOddDeg 𝒜 hP b (ofOddDeg 𝒜 hP a x) = 0 := projSub_subtype_bottomLayer_ne 𝒜 hP hab 1 x
-
-theorem eq_ofEvenDeg_add_ofOddDeg {a : ι} {x : Ver3Alg R P} (hx : x ∈ ver3DegPiece 𝒜 hP a) :
-    x = ofEvenDeg 𝒜 hP a (toEvenDeg 𝒜 hP a x) + ofOddDeg 𝒜 hP a (toOddDeg 𝒜 hP a x) := by
+theorem eq_ofDeg_zero_add_one {a : ι} {x : Ver3Alg R P} (hx : x ∈ ver3DegPiece 𝒜 hP a) :
+    x = ofDeg 𝒜 hP a 0 (toDeg 𝒜 hP a 0 x) + ofDeg 𝒜 hP a 1 (toDeg 𝒜 hP a 1 x) := by
   obtain ⟨_, ⟨xe, rfl⟩, _, ⟨xo, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hx
-  simp
+  simp only [map_add, toDeg_ofDeg, toDeg_ofDeg_ne 𝒜 hP (Or.inr (by decide : (1 : Fin 2) ≠ 0)),
+    toDeg_ofDeg_ne 𝒜 hP (Or.inr (by decide : (0 : Fin 2) ≠ 1)), add_zero, zero_add]
 
-section MapNat
-
-variable [CharP R 3] {B : Type*} [Ring B] [Algebra R B] {Q : B →ₐ[R] B}
-  (ℬ : ι → Submodule R B) [DirectSum.Decomposition ℬ]
-  (hQ : GradedAlgebra.PreservesGrading ℬ ℬ Q.toLinearMap) (f : A →ₐ[R] B)
-  (hf : ∀ a, f (P a) = Q (f a)) (hfg : GradedAlgebra.PreservesGrading 𝒜 ℬ f.toLinearMap)
-include hf hfg
-
-omit [DecidableEq ι] [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ] [CharP R 3] in
-private theorem mapDeg_intertwine (a : ι) :
-    GradedAlgebra.mapDeg 𝒜 ℬ f.toLinearMap hfg a ∘ₗ
-        (GradedAlgebra.mapDeg 𝒜 𝒜 P.toLinearMap hP a - 1) =
-      (GradedAlgebra.mapDeg ℬ ℬ Q.toLinearMap hQ a - 1) ∘ₗ
-        GradedAlgebra.mapDeg 𝒜 ℬ f.toLinearMap hfg a :=
-  intertwine_sub_one_iff.mpr (LinearMap.ext fun y => Subtype.ext (hf y.1))
-
-omit [CharP R 3] in
-private theorem toDeg_map_layer (a : ι) (k : ℕ) (x : BottomLayer (P.toLinearMap - 1) k) :
-    BottomLayer.map (projSub_intertwine ℬ hQ a) k
-        (BottomLayer.map (show f.toLinearMap ∘ₗ (P.toLinearMap - 1) =
-          (Q.toLinearMap - 1) ∘ₗ f.toLinearMap from LinearMap.ext fun y => by simp [hf]) k x) =
-      BottomLayer.map (mapDeg_intertwine 𝒜 hP ℬ hQ f hf hfg a) k
-        (BottomLayer.map (projSub_intertwine 𝒜 hP a) k x) :=
-  Quotient.inductionOn x fun m => congrArg Submodule.Quotient.mk <| Subtype.ext <|
+/-- Naturality of `toDeg` under a grading-preserving algebra homomorphism `f`. -/
+theorem toDeg_map [CharP R 3] {B : Type*} [Ring B] [Algebra R B] {Q : B →ₐ[R] B}
+    (ℬ : ι → Submodule R B) [DirectSum.Decomposition ℬ]
+    (hQ : GradedAlgebra.PreservesGrading ℬ ℬ Q.toLinearMap) (f : A →ₐ[R] B)
+    (hf : ∀ a, f (P a) = Q (f a)) (hfg : GradedAlgebra.PreservesGrading 𝒜 ℬ f.toLinearMap)
+    (a : ι) (i : Fin 2) (x : Ver3Alg R P) :
+    toDeg ℬ hQ a i (Ver3Alg.map f hf x) =
+      BottomLayer.map (mapDeg_intertwine 𝒜 hP ℬ hQ f.toLinearMap hf hfg a) i.1
+        (toDeg 𝒜 hP a i x) := by
+  have hfl : f.toLinearMap ∘ₗ (P.toLinearMap - 1) = (Q.toLinearMap - 1) ∘ₗ f.toLinearMap :=
+    LinearMap.ext fun y => by simp [hf]
+  have hlayer : proj i (Ver3Alg.map f hf x) = BottomLayer.map hfl i.1 (proj i x) := by
+    fin_cases i <;> rfl
+  rw [toDeg, toDeg, LinearMap.comp_apply, LinearMap.comp_apply, hlayer]
+  exact Quotient.inductionOn (proj i x) fun m => congrArg Submodule.Quotient.mk <| Subtype.ext <|
     (LinearMap.congr_fun (GradedAlgebra.mapDeg_comp_projSub 𝒜 ℬ f.toLinearMap hfg a) m.1).symm
-
-/-- Naturality of `toEvenDeg` under a grading-preserving algebra homomorphism `f`. -/
-theorem toEvenDeg_map (a : ι) (x : Ver3Alg R P) :
-    toEvenDeg ℬ hQ a (Ver3Alg.map f hf x) =
-      BottomLayer.map (mapDeg_intertwine 𝒜 hP ℬ hQ f hf hfg a) 0 (toEvenDeg 𝒜 hP a x) :=
-  toDeg_map_layer 𝒜 hP ℬ hQ f hf hfg a 0 x.even
-
-/-- Naturality of `toOddDeg` under a grading-preserving algebra homomorphism `f`. -/
-theorem toOddDeg_map (a : ι) (x : Ver3Alg R P) :
-    toOddDeg ℬ hQ a (Ver3Alg.map f hf x) =
-      BottomLayer.map (mapDeg_intertwine 𝒜 hP ℬ hQ f hf hfg a) 1 (toOddDeg 𝒜 hP a x) :=
-  toDeg_map_layer 𝒜 hP ℬ hQ f hf hfg a 1 x.odd
-
-end MapNat
 
 end Projections
 
@@ -437,56 +389,61 @@ section CharThreeGraded
 
 variable [CharP R 3]
 
-theorem ofEvenDeg_mul_ofEvenDeg [Add ι] [SetLike.GradedMul 𝒜] (a b : ι) (x y) :
-    ofEvenDeg 𝒜 hP a x * ofEvenDeg 𝒜 hP b y =
-      ofEvenDeg 𝒜 hP (a + b)
-        (unipBilinLeft (mulDegBilin 𝒜 a b) (isUnipBilin_mulDeg 𝒜 hP a b) 0 (by simp) x y) := by
-  ext
-  · change unipBilinLeft (LinearMap.mul R A) (IsUnipBilin.algMul P) 0 (by simp) _ _ +
-      unipBilin11 _ _ 0 0 = _
-    rw [map_zero, add_zero]
-    exact Quotient.inductionOn₂ x y fun _ _ => rfl
-  · simp [ofEvenDeg]
+theorem ofDeg_zero_mul_ofDeg [Add ι] [SetLike.GradedMul 𝒜] (a b : ι) (j : Fin 2)
+    (hu : IsUnit ((j.1 + 1 : ℕ) : R)) (x y) :
+    ofDeg 𝒜 hP a 0 x * ofDeg 𝒜 hP b j y =
+      ofDeg 𝒜 hP (a + b) j
+        (unipBilinLeft (mulDegBilin 𝒜 a b) (isUnipBilin_mulDeg 𝒜 hP a b) j.1 hu x y) := by
+  fin_cases j
+  · ext
+    · change unipBilinLeft (LinearMap.mul R A) (IsUnipBilin.algMul P) 0 (by simp) _ _ +
+        unipBilin11 _ _ 0 0 = _
+      rw [map_zero, add_zero]
+      exact Quotient.inductionOn₂ x y fun _ _ => rfl
+    · simp [ofDeg, incl]
+  · ext
+    · simp [ofDeg, incl]
+    · change unipBilinLeft _ _ 1 _ _ _ + unipBilinRight _ _ 1 _ 0 0 = _
+      rw [map_zero, add_zero]
+      exact Quotient.inductionOn₂ x y fun _ _ => rfl
 
-theorem ofEvenDeg_mul_ofOddDeg [Add ι] [SetLike.GradedMul 𝒜] (a b : ι) (x y) :
-    ofEvenDeg 𝒜 hP a x * ofOddDeg 𝒜 hP b y =
-      ofOddDeg 𝒜 hP (a + b) (unipBilinLeft (mulDegBilin 𝒜 a b) (isUnipBilin_mulDeg 𝒜 hP a b) 1
-        (by simpa using isUnit_two_of_char3 R) x y) := by
-  ext
-  · simp [ofEvenDeg, ofOddDeg]
-  · change unipBilinLeft _ _ 1 _ _ _ + unipBilinRight _ _ 1 _ 0 0 = _
-    rw [map_zero, add_zero]
-    exact Quotient.inductionOn₂ x y fun _ _ => rfl
+theorem ofDeg_mul_ofDeg_zero [Add ι] [SetLike.GradedMul 𝒜] (a b : ι) (i : Fin 2)
+    (hu : IsUnit ((i.1 + 1 : ℕ) : R)) (x y) :
+    ofDeg 𝒜 hP a i x * ofDeg 𝒜 hP b 0 y =
+      ofDeg 𝒜 hP (a + b) i
+        (unipBilinRight (mulDegBilin 𝒜 a b) (isUnipBilin_mulDeg 𝒜 hP a b) i.1 hu x y) := by
+  fin_cases i
+  · rw [unipBilinRight_zero_eq_left]
+    exact ofDeg_zero_mul_ofDeg 𝒜 hP a b 0 hu x y
+  · ext
+    · simp [ofDeg, incl]
+    · change unipBilinLeft _ _ 1 _ 0 0 + unipBilinRight _ _ 1 _ _ _ = _
+      rw [map_zero, zero_add]
+      exact Quotient.inductionOn₂ x y fun _ _ => rfl
 
-theorem ofOddDeg_mul_ofEvenDeg [Add ι] [SetLike.GradedMul 𝒜] (a b : ι) (x y) :
-    ofOddDeg 𝒜 hP a x * ofEvenDeg 𝒜 hP b y =
-      ofOddDeg 𝒜 hP (a + b) (unipBilinRight (mulDegBilin 𝒜 a b) (isUnipBilin_mulDeg 𝒜 hP a b) 1
-        (by simpa using isUnit_two_of_char3 R) x y) := by
-  ext
-  · simp [ofEvenDeg, ofOddDeg]
-  · change unipBilinLeft _ _ 1 _ 0 0 + unipBilinRight _ _ 1 _ _ _ = _
-    rw [map_zero, zero_add]
-    exact Quotient.inductionOn₂ x y fun _ _ => rfl
-
-theorem ofOddDeg_mul_ofOddDeg [Add ι] [SetLike.GradedMul 𝒜] (a b : ι) (x y) :
-    ofOddDeg 𝒜 hP a x * ofOddDeg 𝒜 hP b y =
-      ofEvenDeg 𝒜 hP (a + b)
+theorem ofDeg_one_mul_ofDeg_one [Add ι] [SetLike.GradedMul 𝒜] (a b : ι) (x y) :
+    ofDeg 𝒜 hP a 1 x * ofDeg 𝒜 hP b 1 y =
+      ofDeg 𝒜 hP (a + b) 0
         (unipBilin11 (mulDegBilin 𝒜 a b) (isUnipBilin_mulDeg 𝒜 hP a b) x y) := by
+  have hsub (c : ι) : (𝒜 c).subtype ∘ₗ (GradedAlgebra.mapDeg 𝒜 𝒜 P.toLinearMap hP c - 1) =
+      (P.toLinearMap - 1) ∘ₗ (𝒜 c).subtype :=
+    intertwine_sub_one_iff.mpr (LinearMap.ext fun _ => rfl)
   ext
   · change unipBilinLeft _ _ 0 _ 0 0 + unipBilin11 _ _ _ _ = _
     rw [map_zero, zero_add]
     exact (unipBilin11_comp (mulDegBilin 𝒜 a b) (isUnipBilin_mulDeg 𝒜 hP a b)
-      (IsUnipBilin.algMul P) (subtype_intertwine 𝒜 hP a) (subtype_intertwine 𝒜 hP b)
-      (subtype_intertwine 𝒜 hP (a + b)) (fun _ _ => rfl) x y).symm
-  · simp [ofEvenDeg, ofOddDeg]
+      (IsUnipBilin.algMul P) (hsub a) (hsub b) (hsub (a + b)) (fun _ _ => rfl) x y).symm
+  · simp [ofDeg, incl]
 
 theorem mul_mem_ver3DegPiece [Add ι] [SetLike.GradedMul 𝒜] {a b : ι} {x y : Ver3Alg R P}
     (hx : x ∈ ver3DegPiece 𝒜 hP a) (hy : y ∈ ver3DegPiece 𝒜 hP b) :
     x * y ∈ ver3DegPiece 𝒜 hP (a + b) := by
   obtain ⟨_, ⟨xe, rfl⟩, _, ⟨xo, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hx
   obtain ⟨_, ⟨ye, rfl⟩, _, ⟨yo, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hy
-  rw [add_mul, mul_add, mul_add, ofEvenDeg_mul_ofEvenDeg, ofEvenDeg_mul_ofOddDeg,
-    ofOddDeg_mul_ofEvenDeg, ofOddDeg_mul_ofOddDeg]
+  have hu2 : IsUnit (((1 : Fin 2).1 + 1 : ℕ) : R) := by simpa using isUnit_two_of_char3 R
+  rw [add_mul, mul_add, mul_add, ofDeg_zero_mul_ofDeg 𝒜 hP a b 0 (by simp),
+    ofDeg_zero_mul_ofDeg 𝒜 hP a b 1 hu2, ofDeg_mul_ofDeg_zero 𝒜 hP a b 1 hu2,
+    ofDeg_one_mul_ofDeg_one]
   exact add_mem (add_mem (Submodule.mem_sup_left ⟨_, rfl⟩) (Submodule.mem_sup_right ⟨_, rfl⟩))
     (add_mem (Submodule.mem_sup_right ⟨_, rfl⟩) (Submodule.mem_sup_left ⟨_, rfl⟩))
 
@@ -496,4 +453,4 @@ end Graded
 
 end Ver3Alg
 
-end Core
+end Theory.CharThree

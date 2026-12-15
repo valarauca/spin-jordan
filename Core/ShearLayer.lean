@@ -192,10 +192,10 @@ theorem GradedExpAlg.shearLayerMap_one_add_sub_one_pow {q : ℕ} (hq : 1 ≤ q)
 /-- Functorial linear equivalence `F.shearLayer M n k ≃ₗ[R] F.shearLayer N n k`. -/
 noncomputable def GradedExpAlg.shearLayerEquiv (e : M ≃ₗ[R] N) (n k : ℕ) :
     F.shearLayer M n k ≃ₗ[R] F.shearLayer N n k :=
-  LinearEquiv.ofLinearMap (F.shearLayerMap e.toLinearMap n k)
-    (F.shearLayerMap e.symm.toLinearMap n k)
-    (by rw [← F.shearLayerMap_comp, e.comp_symm, F.shearLayerMap_id])
-    (by rw [← F.shearLayerMap_comp, e.symm_comp, F.shearLayerMap_id])
+  LinearEquiv.ofFunctorComp (F₁ := (F.shearLayerMap · n k)) (F₂ := (F.shearLayerMap · n k)) e
+    (F.shearLayerMap e.toLinearMap n k) (F.shearLayerMap e.symm.toLinearMap n k)
+    (F.shearLayerMap_comp _ _ n k) (F.shearLayerMap_comp _ _ n k)
+    (F.shearLayerMap_id n k) (F.shearLayerMap_id n k)
 
 theorem GradedExpAlg.subsingleton_shearLayer_of_subsingleton [Subsingleton M] {n : ℕ}
     (hn : 1 ≤ n) (k : ℕ) : Subsingleton (F.shearLayer M n k) := by

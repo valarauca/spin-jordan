@@ -44,9 +44,9 @@ theorem piSuccEquiv_intertwine {R : Type*} [CommRing R] {r : ℕ} (sz : Fin (r +
   rfl
 
 /-- Nilpotency bound `(piMap (shift R (sz i))) ^ p = 0` when every block size is `≤ p`. -/
-theorem piMap_shift_pow_eq_zero {R : Type*} [CommRing R] {r p : ℕ} {sz : Fin r → ℕ}
+theorem piMap_shift_pow_eq_zero {R ι : Type*} [Semiring R] {p : ℕ} {sz : ι → ℕ}
     (hsz : ∀ i, sz i ≤ p) :
-    (LinearMap.piMap fun i : Fin r => JordanBlock.shift R (sz i)) ^ p = 0 := by
+    (LinearMap.piMap fun i : ι => JordanBlock.shift R (sz i)) ^ p = 0 := by
   rw [piMap_pow]
   exact ext fun _ => funext fun i => by simp [JordanBlock.shift_pow_eq_zero_of_le R (hsz i)]
 

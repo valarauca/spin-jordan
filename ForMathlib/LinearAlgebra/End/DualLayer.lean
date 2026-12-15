@@ -3,6 +3,7 @@ Copyright (c) 2026 Spin-Jordan Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import ForMathlib.LinearAlgebra.BilinearForm.AdjointOrthogonal
+import ForMathlib.LinearAlgebra.CyclicModule.TensorInd
 import ForMathlib.LinearAlgebra.End.JordanNormalForm
 import ForMathlib.LinearAlgebra.End.NonFreeCount
 import ForMathlib.LinearAlgebra.ExteriorAlgebra.WedgeDuality
@@ -15,17 +16,21 @@ import TauCeti.LinearAlgebra.Pi
 Establishes general `ForMathlib`-level endomorphism layer and determinant lemmas without
 characteristic assumptions:
 * `LinearMap.dualMap_pow`: `(N.dualMap) ^ k = (N ^ k).dualMap` over `[CommSemiring R]`.
-* `Module.End.BottomLayer.mulUnitEquiv`, `Module.End.symm_sub_one_mul_comm`,
-  `Module.End.symm_sub_one_pow_eq_zero`, and `Module.End.BottomLayer.symmSubOneEquiv` over
-  arbitrary `[Ring R]`.
-* `Module.End.finrank_bottomLayer_dualMap` and `Module.End.finrank_bottomLayer_of_nondegenerate`
-  over arbitrary `[Field K] [Module.Finite K V]`.
-* `Module.End.det_one_add_of_isNilpotent`: `LinearMap.det (1 + D) = 1` for every nilpotent
-  endomorphism `D` over `[Field K] [Module.Finite K V]`.
+* `Module.End.BottomLayer.mulUnitEquiv`, `Module.End.BottomLayer.mulUnitEquiv_natural`,
+  `Module.End.symm_sub_one_mul_comm`, `Module.End.symm_sub_one_pow_eq_zero`,
+  `Module.End.BottomLayer.symmSubOneEquiv`, `Module.End.BottomLayer.symmSubOneEquiv_natural`, and
+  `Module.End.isNilpotent_sub_one_of_apply_smul` over arbitrary `[Ring R]`.
+* `IsNilpotent.exteriorPower_map_sub_one`, `Module.End.isNilpotent_smul_sub_one_iff`, and
+  `Module.End.isNilpotent_det_sub_one_of_sub_one`: ring-level exterior-power unipotency, scalar
+  unipotency equivalence, and determinant nilpotency over arbitrary `[CommRing R]`.
+* `Module.End.BottomLayer.dualEquiv`, `Module.End.BottomLayer.dualEquiv_natural` (over arbitrary
+  `[Field K]` with no finiteness hypothesis), `Module.End.finrank_bottomLayer_dualMap`, and
+  `Module.End.finrank_bottomLayer_of_nondegenerate`.
 * `Module.End.exists_intertwine_lift_of_subsingleton_bottomLayer`: equivariant lifting along a
   surjection over `[DivisionRing K]` when all Jordan blocks of the source have size `≥ q`.
-* `Module.End.exists_equiv_of_finrank_bottomLayer_eq`: nilpotent Jordan-normal-form conjugacy
-  over arbitrary `[DivisionRing K]` and independent universes from equal `BottomLayer` finranks.
+* `Module.End.exists_equiv_of_finrank_bottomLayer_eq` and `Module.End.exists_equiv_mul_unit`:
+  nilpotent Jordan-normal-form conjugacy and commuting-unit nilpotent conjugacy over arbitrary
+  `[DivisionRing K]`.
 * `LinearMap.kerProdEquivOfLift` and `LinearMap.kerProdEquivOfLift_intertwine`: ring-level
   equivariant kernel product splitting from an explicit lift.
 -/
@@ -60,39 +65,31 @@ def LinearMap.kerProdEquivOfLift :
     rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
   have hz_mem : ∀ x : ↥(LinearMap.ker f), x.1.2 ∈ LinearMap.ker (q ∘ₗ f ∘ₗ LinearMap.inr R Y F) :=
     fun ⟨⟨a, z⟩, hx⟩ => LinearMap.mem_ker.mpr <| by
-      have h0 : q (f (a, z)) = 0 := by rw [LinearMap.mem_ker.mp hx, map_zero]
+      have h0 : q (f (a, z)) = 0 := by rw [LinearMap.mem_ker.mp hx, _root_.map_zero]
       have ha : q (f (a, 0)) = 0 := LinearMap.congr_fun hq a
       rw [hfs, map_add, ha, zero_add] at h0
       exact h0
   { toFun := fun x =>
       let z' : ↥(LinearMap.ker (q ∘ₗ f ∘ₗ LinearMap.inr R Y F)) := ⟨x.1.2, hz_mem x⟩
       (⟨x.1.1 + h z', LinearMap.mem_ker.mpr <| by
-        have hlift := LinearMap.congr_fun hh z'
-        simp only [comp_apply, inl_apply, inr_apply, Submodule.coe_subtype] at hlift ⊢
-        rw [show (x.1.1 + h z', (0 : F)) = (x.1.1, 0) + (h z', 0) by simp, map_add, hlift,
-          ← hfs, LinearMap.mem_ker.mp x.2]⟩, z')
+        have hlift : f (h z', 0) = f (0, z'.1) := LinearMap.congr_fun hh z'
+        rw [comp_apply, inl_apply, show (x.1.1 + h z', (0 : F)) = (x.1.1, 0) + (h z', 0) by simp,
+          map_add, hlift, ← hfs, LinearMap.mem_ker.mp x.2]⟩, z')
     invFun := fun ⟨y, z⟩ =>
       ⟨(y.1 - h z, z.1), LinearMap.mem_ker.mpr <| by
-        have hlift := LinearMap.congr_fun hh z
+        have hlift : f (h z, 0) = f (0, z.1) := LinearMap.congr_fun hh z
         have hy0 : f (y.1, 0) = 0 := LinearMap.mem_ker.mp y.2
-        simp only [comp_apply, inl_apply, inr_apply, Submodule.coe_subtype] at hlift
         rw [hfs, show (y.1 - h z, (0 : F)) = (y.1, 0) - (h z, 0) by simp, map_sub,
           hy0, hlift, zero_sub, neg_add_cancel]⟩
-    map_add' := fun x₁ x₂ => Prod.ext
-      (Subtype.ext <| by
-        change x₁.1.1 + x₂.1.1 + h ⟨(x₁ + x₂).1.2, _⟩ = (x₁.1.1 + h _) + (x₂.1.1 + h _)
-        rw [show (⟨(x₁ + x₂).1.2, hz_mem (x₁ + x₂)⟩ : ↥(LinearMap.ker _)) =
-          ⟨x₁.1.2, hz_mem x₁⟩ + ⟨x₂.1.2, hz_mem x₂⟩ from rfl, map_add]
-        abel)
-      rfl
-    map_smul' := fun r x => Prod.ext
-      (Subtype.ext <| by
-        change r • x.1.1 + h ⟨(r • x).1.2, _⟩ = r • (x.1.1 + h _)
-        rw [show (⟨(r • x).1.2, hz_mem (r • x)⟩ : ↥(LinearMap.ker _)) =
-          r • ⟨x.1.2, hz_mem x⟩ from rfl, map_smul, smul_add])
-      rfl
-    left_inv := fun ⟨⟨a, z⟩, _⟩ => Subtype.ext (Prod.ext (add_sub_cancel_right a _) rfl)
-    right_inv := fun ⟨⟨y, _⟩, ⟨z, _⟩⟩ => Prod.ext (Subtype.ext (sub_add_cancel y _)) rfl }
+    map_add' := fun x₁ x₂ => Prod.ext (Subtype.ext <| by
+      change x₁.1.1 + x₂.1.1 + h (⟨x₁.1.2, hz_mem x₁⟩ + ⟨x₂.1.2, hz_mem x₂⟩) =
+        (x₁.1.1 + h _) + (x₂.1.1 + h _)
+      rw [map_add]; abel) rfl
+    map_smul' := fun r x => Prod.ext (Subtype.ext <| by
+      change r • x.1.1 + h (r • ⟨x.1.2, hz_mem x⟩) = r • (x.1.1 + h _)
+      rw [map_smul, smul_add]) rfl
+    left_inv := fun ⟨⟨a, _⟩, _⟩ => Subtype.ext (Prod.ext (add_sub_cancel_right a _) rfl)
+    right_inv := fun ⟨⟨y, _⟩, ⟨_, _⟩⟩ => Prod.ext (Subtype.ext (sub_add_cancel y _)) rfl }
 
 /-- Equivariance of `LinearMap.kerProdEquivOfLift` under any product endomorphism `N_Y.prodMap N_F`
 for which the lift `h` intertwines `N_F` with `N_Y`. -/
@@ -133,6 +130,20 @@ def BottomLayer.mulUnitEquiv {u : (Module.End R M)ˣ} {N : Module.End R M}
     (by rw [hker, range_mul_unit_pow (u := u) hu.eq k])
     (by rw [hker, range_mul_unit_pow (u := u) hu.eq k, range_mul_unit_pow (u := u) hu.eq (k + 1)])
 
+/-- Naturality of `BottomLayer.mulUnitEquiv` under any intertwining linear map. -/
+theorem BottomLayer.mulUnitEquiv_natural {M' : Type*} [AddCommGroup M'] [Module R M']
+    {u : (Module.End R M)ˣ} {u' : (Module.End R M')ˣ}
+    {N : Module.End R M} {N' : Module.End R M'} {T : M →ₗ[R] M'}
+    (hu : Commute (u : Module.End R M) N) (hu' : Commute (u' : Module.End R M') N')
+    (hTu : T ∘ₗ (u : Module.End R M) = (u' : Module.End R M') ∘ₗ T)
+    (hTN : T ∘ₗ N = N' ∘ₗ T) (k : ℕ) :
+    (BottomLayer.mulUnitEquiv hu' k).toLinearMap ∘ₗ
+        BottomLayer.map (by
+          rw [mul_eq_comp, mul_eq_comp, ← comp_assoc, hTu, comp_assoc, hTN, ← comp_assoc] :
+          T ∘ₗ ((u : Module.End R M) * N) = ((u' : Module.End R M') * N') ∘ₗ T) k =
+      BottomLayer.map hTN k ∘ₗ (BottomLayer.mulUnitEquiv hu k).toLinearMap :=
+  LinearMap.ext fun z => Submodule.Quotient.induction_on _ z fun ⟨_, _⟩ => rfl
+
 /-- For any automorphism `g : M ≃ₗ[R] M` over `[Ring R]`, `g.symm - 1 = (-g.symm) * (g - 1)`
 with `-g.symm` commuting with `g - 1`. -/
 theorem symm_sub_one_mul_comm (g : M ≃ₗ[R] M) :
@@ -165,27 +176,83 @@ def BottomLayer.symmSubOneEquiv (g : M ≃ₗ[R] M) (k : ℕ) :
   (Submodule.subquotientEquivOfEq (by rw [h.1]) (by rw [h.1])).trans
     (BottomLayer.mulUnitEquiv (u := u) h.2 k)
 
+/-- Naturality of `BottomLayer.symmSubOneEquiv` under any linear map intertwining `g` and `g'`. -/
+theorem BottomLayer.symmSubOneEquiv_natural {M' : Type*} [AddCommGroup M'] [Module R M']
+    (g : M ≃ₗ[R] M) (g' : M' ≃ₗ[R] M') {T : M →ₗ[R] M'}
+    (hTg : T ∘ₗ g.toLinearMap = g'.toLinearMap ∘ₗ T) (k : ℕ) :
+    (BottomLayer.symmSubOneEquiv g' k).toLinearMap ∘ₗ
+        BottomLayer.map (intertwine_sub_one_iff.mpr (symm_comp_eq_comp_symm hTg.symm).symm) k =
+      BottomLayer.map (intertwine_sub_one_iff.mpr hTg) k ∘ₗ
+        (BottomLayer.symmSubOneEquiv g k).toLinearMap :=
+  LinearMap.ext fun z => Submodule.Quotient.induction_on _ z fun ⟨_, _⟩ => rfl
+
+/-- If `T - 1` is nilpotent and `T v = c • v` for a torsion-free vector `v`, then `c - 1` is
+nilpotent over an arbitrary `[Ring R]`. -/
+theorem isNilpotent_sub_one_of_apply_smul {T : Module.End R M} {c : R} {v : M}
+    (hT : IsNilpotent (T - 1)) (hv : T v = c • v)
+    (hv_tf : ∀ r : R, r • v = 0 → r = 0) :
+    IsNilpotent (c - 1) := by
+  have hpow : ∀ k : ℕ, ((T - 1) ^ k) v = (c - 1) ^ k • v := fun k => by
+    induction k with
+    | zero => simp [Module.End.one_eq_id]
+    | succ k ih =>
+      rw [pow_succ', Module.End.mul_apply, ih, LinearMap.sub_apply, Module.End.one_apply,
+        map_smul, hv, ← mul_smul, ← sub_smul, pow_succ, mul_sub, mul_one]
+  obtain ⟨k, hk⟩ := hT
+  refine ⟨k, hv_tf _ ?_⟩
+  rw [← hpow k, hk, LinearMap.zero_apply]
+
 end RingUnit
 
-/-- Second-difference `finrank` identity relating `BottomLayer N k` to three consecutive
-`range (N ^ ·)` dimensions over an arbitrary `[DivisionRing K] [Module.Finite K V]`. -/
-theorem finrank_bottomLayer_add_two_mul_range_pow {K V : Type*} [DivisionRing K] [AddCommGroup V]
-    [Module K V] [Module.Finite K V] (N : Module.End K V) (k : ℕ) :
-    Module.finrank K (BottomLayer N k) + 2 * Module.finrank K ↥(range (N ^ (k + 1))) =
-      Module.finrank K ↥(range (N ^ k)) + Module.finrank K ↥(range (N ^ (k + 2))) := by
-  have hrank := (Module.AdditiveInvariant.rank K).bottomLayer_add_two_nsmul_range_pow N k
-  simp only [Module.AdditiveInvariant.rank_eval] at hrank
-  have hlt_ran : ∀ m, Module.rank K ↥(range (N ^ m)) < Cardinal.aleph0 := fun m =>
-    lt_of_le_of_lt (Submodule.rank_le _) (Module.rank_lt_aleph0 K V)
-  have hlt_rhs : Module.rank K ↥(range (N ^ k)) + Module.rank K ↥(range (N ^ (k + 2))) <
-      Cardinal.aleph0 := Cardinal.add_lt_aleph0 (hlt_ran k) (hlt_ran (k + 2))
-  have hlt_lhs : Module.rank K (BottomLayer N k) + 2 • Module.rank K ↥(range (N ^ (k + 1))) <
-      Cardinal.aleph0 := hrank.symm ▸ hlt_rhs
-  have hnat := congrArg Cardinal.toNat hrank
-  rw [Cardinal.toNat_add (lt_of_le_of_lt le_self_add hlt_lhs)
-      (lt_of_le_of_lt le_add_self hlt_lhs),
-    Cardinal.toNat_add (hlt_ran k) (hlt_ran (k + 2)), Cardinal.toNat_nsmul] at hnat
-  exact hnat
+section CommRingUnip
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- Characteristic-free `[CommRing R]` nilpotency closure of `exteriorPower.map a g - 1` for
+arbitrary `M : Type*` and `a : ℕ`. -/
+theorem _root_.IsNilpotent.exteriorPower_map_sub_one {g : Module.End R M}
+    (hg : IsNilpotent (g - 1)) (a : ℕ) :
+    IsNilpotent (exteriorPower.map a g - 1) := by
+  have h1 : PiTensorProduct.map (fun _ : Fin a => 1 + (g - 1)) - 1 =
+      PiTensorProduct.map (fun _ : Fin a => g) - 1 := by simp [add_sub_cancel]
+  obtain ⟨m, hm⟩ := h1 ▸ IsNilpotent.piTensorProduct_one_add_sub_one (fun _ : Fin a => hg)
+  exact ⟨m, pow_eq_zero_of_surjective
+    (intertwine_sub_one_iff.mpr (exteriorPower.map_comp_fromTensorPower a g).symm)
+    (exteriorPower.fromTensorPower_surjective a) hm⟩
+
+/-- Over an arbitrary `[CommRing R]`, if `T - 1` is nilpotent and `T` fixes a torsion-free
+vector `v`, then `c • T - 1` is nilpotent iff `c - 1` is nilpotent. -/
+theorem isNilpotent_smul_sub_one_iff {T : Module.End R M} {c : R} {v : M}
+    (hT : IsNilpotent (T - 1)) (hv : T v = v)
+    (hv_tf : ∀ r : R, r • v = 0 → r = 0) :
+    IsNilpotent (c • T - 1) ↔ IsNilpotent (c - 1) := by
+  refine ⟨fun hcT => isNilpotent_sub_one_of_apply_smul hcT (by simp [hv]) hv_tf, fun hc => ?_⟩
+  have hsplit : c • T - 1 = (c - 1) • T + (T - 1) := by
+    rw [sub_smul, one_smul, sub_add_sub_cancel]
+  have hcomm : Commute ((c - 1) • T) (T - 1) := by
+    change ((c - 1) • T) * (T - 1) = (T - 1) * ((c - 1) • T)
+    rw [smul_mul_assoc, mul_smul_comm, mul_sub, sub_mul, mul_one, one_mul]
+  have hnilp : IsNilpotent ((c - 1) • T) := by
+    obtain ⟨k, hk⟩ := hc
+    exact ⟨k, by rw [smul_pow, hk, zero_smul]⟩
+  rw [hsplit]
+  exact hcomm.isNilpotent_add hnilp hT
+
+/-- Over an arbitrary `[CommRing R]`, if `g - 1` is nilpotent on a finite free module `M`, then
+`LinearMap.det g - 1` is nilpotent (hence `LinearMap.det g = 1` whenever `[IsReduced R]`). -/
+theorem isNilpotent_det_sub_one_of_sub_one [Module.Free R M] [Module.Finite R M]
+    {g : Module.End R M} (hg : IsNilpotent (g - 1)) :
+    IsNilpotent (LinearMap.det g - 1) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact ⟨1, Subsingleton.elim _ _⟩
+  · have : StrongRankCondition R := commRing_strongRankCondition R
+    let vol : ↥(⋀[R]^(Module.finrank R M) M) ≃ₗ[R] R :=
+      exteriorPower.topBasisEquiv (Module.finBasis R M) (Fintype.card_fin _)
+    refine isNilpotent_sub_one_of_apply_smul (hg.exteriorPower_map_sub_one (Module.finrank R M))
+      (v := vol.symm 1) ?_ fun r hr => by simpa using congrArg vol hr
+    rw [exteriorPower.map_top_eq_det_smul, LinearMap.smul_apply, LinearMap.id_apply]
+
+end CommRingUnip
 
 /-- Equivariant lifting along a surjection `α : Y ↠ W` over an arbitrary `[DivisionRing K]` when
 `N_Y ^ q = 0` and every Jordan block of the finite-dimensional nilpotent `(M, N_M)` has size `≥ q`
@@ -218,51 +285,38 @@ theorem exists_intertwine_lift_of_subsingleton_bottomLayer {K M Y W : Type*} [Di
   let gen : ∀ i : Fin m, M := fun i => e.symm (Pi.single i (Pi.single ⟨0, (hd i).1⟩ 1))
   let y : ∀ i : Fin m, Y := fun i => (hα_surj (g (gen i))).choose
   have hy_α : ∀ i : Fin m, α (y i) = g (gen i) := fun i => (hα_surj (g (gen i))).choose_spec
-  have hy_ker : ∀ i : Fin m, (N_Y ^ d i) (y i) = 0 := fun i => by
-    rw [show d i = q + (d i - q) by have := hq_le i; omega, pow_add, Module.End.mul_apply,
-      show (N_Y ^ (d i - q)) (y i) = _ from rfl]
-    rw [← Module.End.mul_apply, ← pow_add, show q + (d i - q) = (d i - q) + q by omega, pow_add,
-      Module.End.mul_apply, hN_Y, LinearMap.zero_apply, map_zero]
+  have hy_ker : ∀ i : Fin m, (N_Y ^ d i) (y i) = 0 := fun i =>
+    LinearMap.congr_fun (pow_eq_zero_of_le (hq_le i) hN_Y) (y i)
   let h_i : ∀ i : Fin m, (Fin (d i) → K) →ₗ[K] Y := fun i => JordanBlock.ofKerPow (y i) (hy_ker i)
   let h : M →ₗ[K] Y := (∑ i : Fin m, h_i i ∘ₗ LinearMap.proj i) ∘ₗ e.toLinearMap
-  have hS_pow : ∀ (k : ℕ) (i : Fin m) (v : Fin (d i) → K),
-      (S ^ k) (Pi.single i v) = Pi.single i ((JordanBlock.shift K (d i) ^ k) v) := fun k i v => by
-    induction k with
-    | zero => simp [Module.End.one_eq_id]
-    | succ k ih =>
-      rw [pow_succ', Module.End.mul_apply, ih, pow_succ', Module.End.mul_apply]
-      funext j
-      rcases eq_or_ne j i with rfl | hji
-      · simp [S, Pi.single_eq_same]
-      · simp [S, Pi.single_eq_of_ne hji]
   have h_int : h ∘ₗ N_M = N_Y ∘ₗ h := LinearMap.ext fun v => by
     have hev := LinearMap.congr_fun he v
-    simp only [comp_apply, LinearEquiv.coe_toLinearMap] at hev
     simp only [h, comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.sum_apply,
-      LinearMap.proj_apply, map_sum, hev]
+      LinearMap.proj_apply, _root_.map_sum] at hev ⊢
+    rw [hev]
     exact Finset.sum_congr rfl fun i _ =>
       LinearMap.congr_fun (JordanBlock.ofKerPow_intertwine (y i) (hy_ker i)) (e v i)
   refine ⟨h, h_int, ?_⟩
-  have he_symm_int := symm_comp_eq_comp_symm he
   have hb : (α ∘ₗ h) ∘ₗ e.symm.toLinearMap = g ∘ₗ e.symm.toLinearMap :=
     (Pi.basis fun i : Fin m => Pi.basisFun K (Fin (d i))).ext fun ⟨i, k⟩ => by
       simp only [comp_apply, LinearEquiv.coe_toLinearMap, Pi.basis_apply, Pi.basisFun_apply]
       have hsingle : Pi.single (M := fun j => Fin (d j) → K) i (Pi.single k (1 : K)) =
           (S ^ k.1) (Pi.single i (Pi.single ⟨0, (hd i).1⟩ 1)) := by
-        rw [hS_pow, JordanBlock.shift_pow_single_zero K (hd i).1 k 1]
-      have he_pow : e.symm (Pi.single i (Pi.single k (1 : K))) = (N_M ^ k.1) (gen i) := by
-        rw [hsingle]
-        exact LinearMap.congr_fun (Module.End.comp_pow_eq_pow_comp he_symm_int k.1)
-          (Pi.single i (Pi.single ⟨0, (hd i).1⟩ 1))
+        rw [piMap_pow]
+        funext j
+        rcases eq_or_ne j i with rfl | hji
+        · simp [Pi.single_eq_same, JordanBlock.shift_pow_single_zero K (hd j).1 k 1]
+        · simp [Pi.single_eq_of_ne hji]
+      have he_pow : e.symm (Pi.single i (Pi.single k (1 : K))) = (N_M ^ k.1) (gen i) :=
+        hsingle ▸ LinearMap.congr_fun (comp_pow_eq_pow_comp (symm_comp_eq_comp_symm he) k.1) _
       have hh_eval : h (e.symm (Pi.single i (Pi.single k (1 : K)))) = (N_Y ^ k.1) (y i) := by
         simp only [h, comp_apply, LinearEquiv.coe_toLinearMap, e.apply_symm_apply,
           LinearMap.sum_apply, LinearMap.proj_apply]
         rw [Finset.sum_eq_single i (fun j _ hji => by simp [Pi.single_eq_of_ne hji])
           (fun hi => absurd (Finset.mem_univ i) hi)]
         simp [h_i, Pi.single_eq_same]
-      rw [hh_eval, he_pow, ← comp_apply (f := α),
-        Module.End.comp_pow_eq_pow_comp hα_int k.1, comp_apply, hy_α,
-        ← comp_apply (f := g), Module.End.comp_pow_eq_pow_comp hg_int k.1, comp_apply]
+      rw [hh_eval, he_pow, ← comp_apply (f := α), comp_pow_eq_pow_comp hα_int k.1, comp_apply,
+        hy_α, ← comp_apply (f := g), comp_pow_eq_pow_comp hg_int k.1, comp_apply]
   exact LinearMap.ext fun v => by simpa using LinearMap.congr_fun hb (e v)
 
 /-- Nilpotent Jordan-normal-form conjugacy over an arbitrary `[DivisionRing K]` and independent
@@ -280,28 +334,18 @@ theorem exists_equiv_of_finrank_bottomLayer_eq {K : Type*} [DivisionRing K]
   obtain ⟨n₂, hn₂⟩ := hN₂
   obtain ⟨m₁, d₁, hd₁, e₁, he₁⟩ := JordanBlock.exists_jordanDecomposition hn₁
   obtain ⟨m₂, d₂, hd₂, e₂, he₂⟩ := JordanBlock.exists_jordanDecomposition hn₂
-  have hcard : ∀ (m : ℕ) (d : Fin m → ℕ) (_ : ∀ i, 1 ≤ d i) (k : ℕ),
-      Module.finrank K (BottomLayer (LinearMap.piMap fun i => JordanBlock.shift K (d i)) k) =
-        (Finset.univ.filter fun i : Fin m => d i = k + 1).card := fun m d hd k => by
-    rw [(BottomLayer.piEquiv (fun i => JordanBlock.shift K (d i)) k).finrank_eq,
-      Module.finrank_pi_fintype, Finset.card_filter]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    by_cases hdi : d i = k + 1
-    · rw [ite_eq_left hdi, show k = d i - 1 by omega,
-        (JordanBlock.bottomLayerEquiv K (hd i)).finrank_eq, Module.finrank_self]
-    · rw [ite_eq_right hdi]
-      have := JordanBlock.subsingleton_bottomLayer K (d := d i) (k := k) (by omega)
-      exact Module.finrank_zero_of_subsingleton
   have hfiber : ∀ s : ℕ,
       Fintype.card {i : Fin m₁ // d₁ i = s} = Fintype.card {j : Fin m₂ // d₂ j = s} := fun s => by
-    simp only [Fintype.card_subtype]
     cases s with
     | zero =>
+      simp only [Fintype.card_subtype]
       rw [Finset.filter_eq_empty_iff.mpr (fun i _ => by have := (hd₁ i).1; omega),
         Finset.filter_eq_empty_iff.mpr (fun j _ => by have := (hd₂ j).1; omega)]
       simp
     | succ k =>
-      rw [← hcard m₁ d₁ (fun i => (hd₁ i).1) k, ← hcard m₂ d₂ (fun j => (hd₂ j).1) k,
+      rw [← Module.finrank_fintype_fun_eq_card K, ← Module.finrank_fintype_fun_eq_card K,
+        ← (JordanBlock.piShiftBottomLayerEquiv K d₁ k).finrank_eq,
+        ← (JordanBlock.piShiftBottomLayerEquiv K d₂ k).finrank_eq,
         ← (BottomLayer.equiv e₁ he₁ k).finrank_eq, ← (BottomLayer.equiv e₂ he₂ k).finrank_eq, hfr k]
   let φ : ∀ s : ℕ, {i : Fin m₁ // d₁ i = s} ≃ {j : Fin m₂ // d₂ j = s} :=
     fun s => Fintype.equivOfCardEq (hfiber s)
@@ -310,52 +354,114 @@ theorem exists_equiv_of_finrank_bottomLayer_eq {K : Type*} [DivisionRing K]
       ((Equiv.sigmaCongrRight φ).trans (Equiv.sigmaFiberEquiv d₂))
   have hσ : ∀ i : Fin m₁, d₂ (σ i) = d₁ i := fun i => (φ (d₁ i) ⟨i, rfl⟩).2
   let eσ : (∀ i : Fin m₁, Fin (d₁ i) → K) ≃ₗ[K] (∀ j : Fin m₂, Fin (d₂ j) → K) :=
-    { toFun := fun f j a => f (σ.symm j) ⟨a.1, by
-        have := hσ (σ.symm j); rw [σ.apply_symm_apply] at this; omega⟩
-      invFun := fun g i a => g (σ i) ⟨a.1, by have := hσ i; omega⟩
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl
-      left_inv := fun f => funext fun i => funext fun a => by
-        have h : ∀ (i₁ i₂ : Fin m₁) (_ : i₁ = i₂) (b : Fin (d₁ i₂)) (hb : b.1 < d₁ i₁),
-            f i₁ ⟨b.1, hb⟩ = f i₂ b := by rintro _ _ rfl _ _; rfl
-        exact h (σ.symm (σ i)) i (σ.symm_apply_apply i) a _
-      right_inv := fun g => funext fun j => funext fun a => by
-        have h : ∀ (j₁ j₂ : Fin m₂) (_ : j₁ = j₂) (b : Fin (d₂ j₂)) (hb : b.1 < d₂ j₁),
-            g j₁ ⟨b.1, hb⟩ = g j₂ b := by rintro _ _ rfl _ _; rfl
-        exact h (σ (σ.symm j)) j (σ.apply_symm_apply j) a _ }
+    (LinearEquiv.piCongrRight fun i => LinearEquiv.funCongrLeft K K (finCongr (hσ i))).trans
+      (LinearEquiv.piCongrLeft K (fun j => Fin (d₂ j) → K) σ)
   have heσ : eσ.toLinearMap ∘ₗ LinearMap.piMap (fun i => JordanBlock.shift K (d₁ i)) =
       LinearMap.piMap (fun j => JordanBlock.shift K (d₂ j)) ∘ₗ eσ.toLinearMap :=
-    LinearMap.ext fun f => funext fun j => funext fun a => by
-      simp only [comp_apply, LinearMap.piMap, LinearMap.pi_apply, LinearMap.proj_apply,
-        eσ, LinearMap.coe_mk, AddHom.coe_mk, JordanBlock.shift_apply]
-  refine ⟨e₁.trans (eσ.trans e₂.symm), ?_⟩
-  have he₂_symm := symm_comp_eq_comp_symm he₂
-  calc (e₁.trans (eσ.trans e₂.symm)).toLinearMap ∘ₗ N₁
-      = e₂.symm.toLinearMap ∘ₗ eσ.toLinearMap ∘ₗ (e₁.toLinearMap ∘ₗ N₁) := rfl
-    _ = e₂.symm.toLinearMap ∘ₗ (eσ.toLinearMap ∘ₗ
-          LinearMap.piMap (fun i => JordanBlock.shift K (d₁ i))) ∘ₗ e₁.toLinearMap := by
-        rw [he₁]; rfl
-    _ = (e₂.symm.toLinearMap ∘ₗ LinearMap.piMap (fun j => JordanBlock.shift K (d₂ j))) ∘ₗ
-          eσ.toLinearMap ∘ₗ e₁.toLinearMap := by
-        rw [heσ]; rfl
-    _ = N₂ ∘ₗ (e₁.trans (eσ.trans e₂.symm)).toLinearMap := by
-        rw [he₂_symm]; rfl
+    (symm_comp_eq_comp_symm (e₁ := eσ.symm) (e₂ := eσ.symm) <|
+      LinearMap.ext fun g => funext fun i => funext fun a => by
+        simp [eσ, LinearEquiv.piCongrLeft, LinearMap.piMap, JordanBlock.shift_apply])
+  exact ⟨e₁.trans (eσ.trans e₂.symm),
+    trans_intertwine he₁ (trans_intertwine heσ (symm_comp_eq_comp_symm he₂))⟩
+
+/-- Multiplying a finite-dimensional nilpotent endomorphism `N` over `[DivisionRing K]` by any
+commuting unit `u : (Module.End K V)ˣ` produces a linearly conjugate endomorphism (subsuming
+Cayley transforms, inverse unipotents, and scalar rescalings). -/
+theorem exists_equiv_mul_unit {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
+    [Module.Finite K V] {u : (Module.End K V)ˣ} {N : Module.End K V}
+    (hu : Commute (u : Module.End K V) N) (hN : IsNilpotent N) :
+    ∃ e : V ≃ₗ[K] V, e.toLinearMap ∘ₗ N = ((u : Module.End K V) * N) ∘ₗ e.toLinearMap :=
+  exists_equiv_of_finrank_bottomLayer_eq hN
+    (let ⟨n, hn⟩ := hN; ⟨n, by rw [hu.mul_pow, hn, mul_zero]⟩)
+    fun k => (BottomLayer.mulUnitEquiv hu k).symm.finrank_eq
 
 section FieldDual
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [Module.Finite K V]
+variable {K : Type*} [Field K] {V : Type u} [AddCommGroup V] [Module K V]
 
-/-- Dualizing an endomorphism on a finite-dimensional vector space preserves every `BottomLayer`
-dimension over an arbitrary `[Field K]`. -/
+/-- Canonical field-level duality `BottomLayer N.dualMap k ≃ₗ[K] Module.Dual K (BottomLayer N k)`
+for an arbitrary `[Field K]` and arbitrary vector space `V` (no `[Module.Finite K V]`). -/
+noncomputable def BottomLayer.dualEquiv (N : Module.End K V) (k : ℕ) :
+    BottomLayer N.dualMap k ≃ₗ[K] Module.Dual K (BottomLayer N k) := by
+  have hfact : ∀ {U W : Type u} [AddCommGroup U] [Module K U] [AddCommGroup W] [Module K W]
+      (f : U →ₗ[K] W) (g : U →ₗ[K] K), ker f ≤ ker g → ∃ η : W →ₗ[K] K, η ∘ₗ f = g :=
+    fun f g h =>
+      let ⟨η, hη⟩ :=
+        ((Submodule.liftQ (ker f) g h).comp f.quotKerEquivRange.symm.toLinearMap).exists_extend
+      ⟨η, LinearMap.ext fun u => by
+        have h2 : f.quotKerEquivRange.symm ⟨f u, ⟨u, rfl⟩⟩ = Submodule.Quotient.mk u :=
+          f.quotKerEquivRange.injective (by rw [LinearEquiv.apply_symm_apply]; rfl)
+        simpa [h2] using LinearMap.congr_fun hη ⟨f u, ⟨u, rfl⟩⟩⟩
+  let pair : ↥(ker N.dualMap ⊓ range (N.dualMap ^ k)) →ₗ[K] Module.Dual K (TopLayer N k) :=
+    { toFun := fun φ => Submodule.liftQ _ (φ.1.comp (ker (N ^ (k + 1))).subtype) fun ⟨v, _⟩ hv => by
+        rcases Submodule.mem_sup.mp hv with ⟨u, hu, _, ⟨⟨y, rfl⟩, _⟩, rfl⟩
+        obtain ⟨η, hη⟩ := φ.2.2
+        have h1 : φ.1 u = 0 := by
+          rw [← hη, LinearMap.dualMap_pow, dualMap_apply, mem_ker.mp hu, _root_.map_zero]
+        have h2 : φ.1 (N y) = 0 := LinearMap.congr_fun (mem_ker.mp φ.2.1) y
+        simp [h1, h2]
+      map_add' := fun _ _ => LinearMap.ext fun z => Submodule.Quotient.induction_on _ z fun _ => rfl
+      map_smul' := fun _ _ => LinearMap.ext fun z => Submodule.Quotient.induction_on _ z fun _ => rfl }
+  let Φ : BottomLayer N.dualMap k →ₗ[K] Module.Dual K (TopLayer N k) :=
+    Submodule.liftQ _ pair fun ⟨φ, _⟩ ⟨_, η, hη⟩ => LinearMap.ext fun z =>
+      Submodule.Quotient.induction_on _ z fun ⟨v, hv⟩ => by
+        have hφ : (N.dualMap ^ (k + 1)) η = φ := hη
+        change φ v = 0
+        rw [← hφ, LinearMap.dualMap_pow, dualMap_apply, mem_ker.mp hv, _root_.map_zero]
+  refine (LinearEquiv.ofBijective Φ ⟨(injective_iff_map_eq_zero Φ).mpr fun z hz => ?_, fun β => ?_⟩).trans
+    (BottomLayer.shiftEquiv N k).symm.dualMap
+  · refine Submodule.Quotient.induction_on _ z (fun ⟨φ, hφ⟩ hz => ?_) hz
+    obtain ⟨η, hη⟩ := hfact (N ^ (k + 1)) φ fun v hv =>
+      mem_ker.mpr (LinearMap.congr_fun hz (Submodule.Quotient.mk ⟨v, hv⟩))
+    exact (Submodule.Quotient.mk_eq_zero _).mpr ⟨hφ.1, η, by rw [LinearMap.dualMap_pow]; exact hη⟩
+  · let q' := (range N).mkQ.comp (ker (N ^ (k + 1))).subtype
+    let β' : ↥(ker (N ^ (k + 1))) →ₗ[K] K := β.comp (Submodule.mkQ _)
+    obtain ⟨ψ, hψ⟩ := hfact q' β' fun ⟨v, hv⟩ hvr => by
+      have hrv : v ∈ range N := (Submodule.Quotient.mk_eq_zero (range N)).mp (mem_ker.mp hvr)
+      have hz : (Submodule.Quotient.mk ⟨v, hv⟩ : TopLayer N k) = 0 :=
+        (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.mem_sup_right ⟨hrv, hv⟩)
+      exact mem_ker.mpr (by change β (Submodule.Quotient.mk ⟨v, hv⟩) = 0; rw [hz, _root_.map_zero])
+    let φ : Module.Dual K V := ψ.comp (range N).mkQ
+    have hφ_ker : ∀ v (hv : v ∈ ker (N ^ (k + 1))), φ v = β (Submodule.Quotient.mk ⟨v, hv⟩) :=
+      fun v hv => LinearMap.congr_fun hψ ⟨v, hv⟩
+    have hφ_rg : φ ∈ ker N.dualMap := mem_ker.mpr <| LinearMap.ext fun v => by
+      change ψ ((range N).mkQ (N v)) = 0
+      rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero (range N)).mpr ⟨v, rfl⟩,
+        _root_.map_zero]
+    obtain ⟨η, hη⟩ := hfact (N ^ k) φ fun v hv => by
+      have hz : (Submodule.Quotient.mk ⟨v, (iterateKer N).mono k.le_succ hv⟩ : TopLayer N k) = 0 :=
+        (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.mem_sup_left hv)
+      rw [mem_ker, hφ_ker v ((iterateKer N).mono k.le_succ hv), hz, _root_.map_zero]
+    exact ⟨Submodule.Quotient.mk ⟨φ, hφ_rg, η, by rw [LinearMap.dualMap_pow]; exact hη⟩,
+      LinearMap.ext fun z => Submodule.Quotient.induction_on _ z fun ⟨v, hv⟩ => hφ_ker v hv⟩
+
+/-- Naturality of `BottomLayer.dualEquiv` under any intertwining linear map `T : V →ₗ[K] W`
+(with no `[Module.Finite]` hypothesis). -/
+theorem BottomLayer.dualEquiv_natural {W : Type*} [AddCommGroup W] [Module K W]
+    {N₁ : Module.End K V} {N₂ : Module.End K W} {T : V →ₗ[K] W} (hT : T ∘ₗ N₁ = N₂ ∘ₗ T) (k : ℕ) :
+    (BottomLayer.dualEquiv N₁ k).toLinearMap ∘ₗ
+        BottomLayer.map (show T.dualMap ∘ₗ N₂.dualMap = N₁.dualMap ∘ₗ T.dualMap by
+          rw [LinearMap.dualMap_comp_dualMap, LinearMap.dualMap_comp_dualMap, hT]) k =
+      (BottomLayer.map hT k).dualMap ∘ₗ (BottomLayer.dualEquiv N₂ k).toLinearMap := by
+  refine LinearMap.ext fun z => Submodule.Quotient.induction_on _ z fun ⟨φ, _⟩ =>
+    LinearMap.ext fun w => ?_
+  obtain ⟨u, rfl⟩ := (BottomLayer.shiftEquiv N₁ k).surjective w
+  refine Submodule.Quotient.induction_on _ u fun ⟨v, hv⟩ => ?_
+  have hsh : BottomLayer.map hT k (BottomLayer.shiftEquiv N₁ k (Submodule.Quotient.mk ⟨v, hv⟩)) =
+      BottomLayer.shiftEquiv N₂ k (Submodule.Quotient.mk ⟨T v, mapsTo_ker_pow hT (k + 1) hv⟩) :=
+    congrArg Submodule.Quotient.mk (Subtype.ext (LinearMap.congr_fun (comp_pow_eq_pow_comp hT k) v))
+  simp only [comp_apply, LinearEquiv.coe_toLinearMap, dualMap_apply, hsh, BottomLayer.map_mk,
+    BottomLayer.dualEquiv, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
+    LinearEquiv.symm_apply_apply]
+  rfl
+
+/-- Dualizing an endomorphism on a vector space preserves every `BottomLayer` finrank over an
+arbitrary `[Field K]` (no `[Module.Finite K V]` required). -/
 theorem finrank_bottomLayer_dualMap (N : Module.End K V) (k : ℕ) :
-    Module.finrank K (BottomLayer N.dualMap k) = Module.finrank K (BottomLayer N k) := by
-  have hN := finrank_bottomLayer_add_two_mul_range_pow N k
-  have hNd := finrank_bottomLayer_add_two_mul_range_pow N.dualMap k
-  have hrg : ∀ m, Module.finrank K ↥(range (N.dualMap ^ m)) =
-      Module.finrank K ↥(range (N ^ m)) := fun m => by
-    rw [LinearMap.dualMap_pow, LinearMap.finrank_range_dualMap_eq_finrank_range]
-  rw [hrg k, hrg (k + 1), hrg (k + 2)] at hNd
-  omega
+    Module.finrank K (BottomLayer N.dualMap k) = Module.finrank K (BottomLayer N k) :=
+  (BottomLayer.dualEquiv N k).finrank_eq.trans Subspace.dual_finrank_eq
+
+variable [Module.Finite K V]
 
 /-- Any nondegenerate rectangular pairing `B : V →ₗ[K] W →ₗ[K] K` intertwining `N₁` and `N₂`
 preserves every `BottomLayer` dimension over an arbitrary `[Field K]` (assuming only
@@ -366,14 +472,9 @@ theorem finrank_bottomLayer_of_nondegenerate {W : Type*} [AddCommGroup W] [Modul
     (hadj : ∀ v w, B (N₁ v) w = B v (N₂ w)) (k : ℕ) :
     Module.finrank K (BottomLayer N₁ k) = Module.finrank K (BottomLayer N₂ k) := by
   have : Module.Finite K W := hB.2.finite_right
-  have hinj : Function.Injective B := ker_eq_bot.mp (separatingLeft_iff_ker_eq_bot.mp hB.1)
-  have hsurj : Function.Surjective B :=
-    (injective_iff_surjective_of_finrank_eq_finrank
-      (by rw [hB.finrank_eq, Subspace.dual_finrank_eq])).mp hinj
-  let e : V ≃ₗ[K] Module.Dual K W := LinearEquiv.ofBijective B ⟨hinj, hsurj⟩
-  have he : e.toLinearMap ∘ₗ N₁ = N₂.dualMap ∘ₗ e.toLinearMap :=
+  have he : hB.equivDual.toLinearMap ∘ₗ N₁ = N₂.dualMap ∘ₗ hB.equivDual.toLinearMap :=
     LinearMap.ext fun v => LinearMap.ext fun w => hadj v w
-  exact (BottomLayer.equiv e he k).finrank_eq.trans (finrank_bottomLayer_dualMap N₂ k)
+  exact (BottomLayer.equiv hB.equivDual he k).finrank_eq.trans (finrank_bottomLayer_dualMap N₂ k)
 
 /-- Any nondegenerate rectangular pairing `B : V →ₗ[K] W →ₗ[K] K` invariant under automorphisms
 `e₁ : V ≃ₗ[K] V` and `e₂ : W ≃ₗ[K] W` (`B (e₁ v) (e₂ w) = B v w`) preserves every
@@ -392,23 +493,6 @@ theorem finrank_bottomLayer_of_invariant_pairing {W : Type*} [AddCommGroup W] [M
       simp [h]
   exact (finrank_bottomLayer_of_nondegenerate hB hadj k).trans
     (BottomLayer.symmSubOneEquiv e₂ k).finrank_eq
-
-/-- Every unipotent endomorphism `1 + D` (`IsNilpotent D`) on a finite-dimensional vector space
-over an arbitrary `[Field K]` has determinant `1`. -/
-theorem det_one_add_of_isNilpotent {D : Module.End K V} (hD : IsNilpotent D) :
-    LinearMap.det (1 + D) = 1 := by
-  obtain ⟨n, hn⟩ := hD
-  obtain ⟨m, sz, _, e, he⟩ := JordanBlock.exists_jordanDecomposition hn
-  have hconj : e.toLinearMap ∘ₗ (1 + D) ∘ₗ e.symm.toLinearMap =
-      LinearMap.piMap (fun i => JordanBlock.unip K (sz i)) :=
-    LinearMap.ext fun v => by
-      have h1 : e (D (e.symm v)) = LinearMap.piMap (fun i => JordanBlock.shift K (sz i)) v := by
-        simpa [LinearMap.comp_apply] using LinearMap.congr_fun he (e.symm v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.add_apply,
-        Module.End.one_apply, map_add, e.apply_symm_apply, h1]
-      rfl
-  rw [← LinearMap.det_conj (1 + D) e, hconj, LinearMap.det_piMap]
-  exact Finset.prod_eq_one fun i _ => JordanBlock.det_unip K (sz i)
 
 end FieldDual
 

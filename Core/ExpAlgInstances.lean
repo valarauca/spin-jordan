@@ -67,13 +67,10 @@ attribute [local instance] SignedPrimGenAlg.ring SignedPrimGenAlg.algebra Signed
 noncomputable def SignedPrimGenAlg.toGradedExpAlg {R : Type u} [CommRing R]
     (S : SignedPrimGenAlg R) : GradedExpAlg R where
   obj V _ _ n := S.piece V n
-  finite V _ _ _ n := by
-    induction n with
-    | zero => exact Module.Finite.equiv (S.zeroEquiv V).symm
-    | succ k ih =>
-      have : Module.Finite R (S.piece V 1) := Module.Finite.equiv (S.oneEquiv V).symm
-      exact Module.Finite.of_surjective (GradedAlgebra.mulDeg (S.piece V) k 1)
-        (GradedAlgebra.mulDeg_surjective_of_eq_pow_one (S.piece V) (S.hpg V).gen k 1)
+  finite V _ _ _ n :=
+    have : Module.Finite R (S.piece V 0) := Module.Finite.equiv (S.zeroEquiv V).symm
+    have : Module.Finite R (S.piece V 1) := Module.Finite.equiv (S.oneEquiv V).symm
+    GradedAlgebra.finite_of_eq_pow_one (S.piece V) (S.hpg V).gen n
   map n f := GradedAlgebra.mapDeg (S.piece _) (S.piece _) (S.algMap f).toLinearMap (S.preserves f) n
   map_id n := GradedAlgebra.mapDeg_eq_id_of_algHom (S.piece _) (S.preserves _) S.algMap_id n
   map_comp n g f := LinearMap.ext fun x => Subtype.ext <| by

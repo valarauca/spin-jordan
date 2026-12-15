@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Core.JordanBlock
 import ForMathlib.LinearAlgebra.CyclicModule.CyclicInd
 import ForMathlib.LinearAlgebra.CyclicModule.TensorInd
+import ForMathlib.LinearAlgebra.End.DualLayer
 import ForMathlib.LinearAlgebra.ExteriorAlgebra.PiSplitting
 import ForMathlib.LinearAlgebra.ExteriorAlgebra.ShearLayer
 
@@ -17,9 +18,9 @@ Thin `Core` client of `CyclicInd`, `TensorInd`, and `ExteriorAlgebra.PiSplitting
 * `[Ring R]` `blockCount_cyclicInd_sub_one_of_not_dvd`, `blockCount_cyclicInd_sub_one_mul`.
 * `[CommSemiring R]` monoidal laws `subsingletonEquiv_comp_tenOp`, `tenOpMulEquiv`,
   `tenOpMulEquiv_intertwine`, and cyclic-module triviality `tenOp_one_of_cyclic`.
-* `[CommRing R]` characteristic-free `IsNilpotent.exteriorPower_map_sub_one`,
-  `blockCount_tenOp_eq_of_equiv`, `SameModIp.tenOp_piMap`, `SameModIp.tenOp_prodMap`,
-  `blockCount_tenOp_cyclicInd_eq_zero`, `blockCount_tenOp_unip_eq_zero_of_dvd`.
+* `[CommRing R]` `blockCount_tenOp_eq_of_equiv`, `SameModIp.tenOp_piMap`,
+  `SameModIp.tenOp_prodMap`, `blockCount_tenOp_cyclicInd_eq_zero`,
+  `blockCount_tenOp_unip_eq_zero_of_dvd`.
 * `[Field K] [Module.Finite K]` `blockCount_tenOp_eq_sum`, `mul_blockCount_tenOp_unip_le`,
   `SameModIp.tenOp_congr`.
 * `[CommRing R]` `blockCount_exteriorPower_cyclicInd_eq_zero`,
@@ -188,18 +189,6 @@ theorem tenOp_one_of_cyclic {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Mo
     simp only [LinearMap.compMultilinearMap_apply, tenOp_tprod, Module.End.one_apply, hcyc]
     rw [hv, MultilinearMap.map_smul_univ, MultilinearMap.map_smul_univ,
       Fintype.prod_equiv (finRotate n).symm _ r fun _ => rfl]
-
-/-- Characteristic-free `[CommRing R]` nilpotency closure of `exteriorPower.map a g - 1` for
-arbitrary `M : Type*` and `a : ℕ`. -/
-theorem _root_.IsNilpotent.exteriorPower_map_sub_one {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] {g : Module.End R M} (hg : IsNilpotent (g - 1)) (a : ℕ) :
-    IsNilpotent (exteriorPower.map a g - 1) := by
-  have h1 : PiTensorProduct.map (fun _ : Fin a => 1 + (g - 1)) - 1 =
-      PiTensorProduct.map (fun _ : Fin a => g) - 1 := by simp [add_sub_cancel]
-  obtain ⟨m, hm⟩ := h1 ▸ IsNilpotent.piTensorProduct_one_add_sub_one (fun _ : Fin a => hg)
-  exact ⟨m, pow_eq_zero_of_surjective
-    (intertwine_sub_one_iff.mpr (exteriorPower.map_comp_fromTensorPower a g).symm)
-    (exteriorPower.fromTensorPower_surjective a) hm⟩
 
 /-- Ring-level equivalence invariance of `blockCount (tenOp n g - 1) c` over `[CommRing R]`. -/
 theorem blockCount_tenOp_eq_of_equiv {R M M' : Type*} [CommRing R]
