@@ -350,10 +350,16 @@ def _peer_label(peer_path):
         return peer_path.name
 
 
+CLUSTER_JACCARD = 0.60
+CLUSTER_MIN_INTER = 18
+CLUSTER_MIN_DECLS = 2
+
+
 def find_clones(rel, after_decls, touched_names, peer_files, window=NORM_WINDOW):
     """Single-pass repo-wide skeleton, parameter-shifted shape, and cross-file mirror clone check."""
     seen_skel, skel_pairs, hits, warnings = {}, set(), [], []
     peer_shapes = []
+    peer_clusters = {}
 
     for peer in peer_files:
         if not peer.is_file():
@@ -408,12 +414,10 @@ def find_clones(rel, after_decls, touched_names, peer_files, window=NORM_WINDOW)
         short = name.split(".")[-1]
         is_touched = not touched_names or name in touched_names
 
-        # 2. Cross-file shape & same-name mirror clones
+        # 2. Cross-file shape, same-name mirror, and prefix-renamed parallel-mirror clones
         if is_touched:
             for plabel, pname, pshort, pline, plen, pgrams in peer_shapes:
                 same_short = short == pshort
-                if not same_short and (len(toks) < SHAPE_MIN_TOKS or plen < SHAPE_MIN_TOKS):
-                    continue
                 inter = len(grams & pgrams)
                 if inter < MIRROR_MIN_INTER:
                     continue
@@ -422,6 +426,11 @@ def find_clones(rel, after_decls, touched_names, peer_files, window=NORM_WINDOW)
                 pair = (f"{plabel}:{pname}", f"{rel_s}:{name}")
                 if pair in shape_pairs:
                     continue
+                len_ratio = min(len(toks), plen) / max(len(toks), plen)
+                if (not same_short and len_ratio >= 0.60
+                        and jac >= CLUSTER_JACCARD and inter >= CLUSTER_MIN_INTER):
+                    peer_clusters.setdefault(plabel, []).append(
+                        (name, pname, line, pline, round(jac, 2)))
                 if same_short and (
                     (jac >= MIRROR_JACCARD and inter >= MIRROR_MIN_INTER)
                     or (len(toks) >= SHAPE_MIN_TOKS and plen >= SHAPE_MIN_TOKS
@@ -436,7 +445,7 @@ def find_clones(rel, after_decls, touched_names, peer_files, window=NORM_WINDOW)
                         "similarity": round(jac, 2),
                     })
                 elif (len(toks) >= SHAPE_MIN_TOKS and plen >= SHAPE_MIN_TOKS
-                      and min(len(toks), plen) / max(len(toks), plen) >= 0.60):
+                      and len_ratio >= 0.60):
                     if jac >= SHAPE_JACCARD and inter >= SHAPE_MIN_INTER:
                         shape_pairs.add(pair)
                         hits.append({
@@ -489,6 +498,19 @@ def find_clones(rel, after_decls, touched_names, peer_files, window=NORM_WINDOW)
                         "similarity": round(jac, 2),
                     })
             local_shapes.append((name, line, len(toks), grams))
+
+    for plabel, matches in peer_clusters.items():
+        src_names = {m[0] for m in matches}
+        dst_names = {m[1] for m in matches}
+        if len(src_names) >= CLUSTER_MIN_DECLS and len(dst_names) >= CLUSTER_MIN_DECLS:
+            hits.append({
+                "error": "parallel_file_mirror_clone",
+                "peer_file": plabel,
+                "matched_pairs": [
+                    [f"{plabel}:{m[1]}", f"{rel_s}:{m[0]}", m[4]] for m in matches[:4]
+                ],
+                "distinct_decls": min(len(src_names), len(dst_names)),
+            })
 
     return hits[:6], warnings[:6]
 
@@ -572,20 +594,21 @@ def audit_edit(rel, old, new, peers=(), siblings=(), max_file=MAX_FILE, max_decl
             > len(re.findall(r"^\s*(?:private\s+)?axiom\b", old_c, re.M))):
         problems.append({"file": str(rel), "error": "introduces new `axiom`"})
 
-    # Anti-workaround: repo-wide skeleton/shape/mirror clones & micro-wrapper bursts
+    # Anti-workaround: repo-wide skeleton/shape/mirror clones & ratcheted total micro-wrappers
     peer_list = list(peers) if peers else list(siblings)
     clones, clone_warns = find_clones(rel, after, touched, peer_list)
     problems.extend(clones)
     warnings.extend(clone_warns)
 
     old_micro = micro_wrappers(old_c, before) if old is not None else set()
-    added_micro = sorted(micro_wrappers(stripped_new, after) - old_micro)
-    if len(added_micro) > MAX_NEW_MICRO:
+    new_micro = micro_wrappers(stripped_new, after)
+    if len(new_micro) > MAX_NEW_MICRO and (old is None or len(new_micro) >= len(old_micro)):
         problems.append({
             "file": str(rel),
             "error": "micro_wrapper_spam",
-            "added": added_micro[:6],
-            "count": len(added_micro),
+            "wrappers": sorted(new_micro)[:6],
+            "count": len(new_micro),
+            "was": len(old_micro) if old is not None else None,
             "cap": MAX_NEW_MICRO,
         })
 
@@ -604,7 +627,48 @@ def audit_edit(rel, old, new, peers=(), siblings=(), max_file=MAX_FILE, max_decl
     }
 
 
+def run_cli_audit(paths):
+    """Read-only CLI audit mode (`--audit <file> ...`) mirroring the end-of-round hard gate."""
+    root = REPO_DIR.resolve()
+    reports = []
+    any_problems = False
+    for raw in paths:
+        p = pathlib.Path(raw)
+        if not p.is_absolute():
+            p = (pathlib.Path.cwd() / p).resolve()
+        else:
+            p = p.resolve()
+        if not p.is_file() or p.suffix != ".lean":
+            reports.append({"file": raw, "error": "not an existing .lean file"})
+            any_problems = True
+            continue
+        try:
+            rel = p.relative_to(root)
+        except ValueError:
+            rel = p
+        txt = p.read_text(encoding="utf-8", errors="replace")
+        peers = repo_lean_files(root, exclude=p)
+        rep = audit_edit(rel, None, txt, peers=peers)
+        if rep["problems"]:
+            any_problems = True
+        reports.append({
+            "file": str(rel),
+            "lines": rep["lines"],
+            "effective_lines": rep["effective_lines"],
+            "problems": rep["problems"],
+            "warnings": rep["warnings"],
+        })
+    print(json.dumps({"passed": not any_problems, "files": reports}, indent=2))
+    sys.exit(1 if any_problems else 0)
+
+
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "--audit":
+        if len(sys.argv) < 3:
+            print("Usage: lean-workflow-gate.py --audit <file1.lean> [file2.lean ...]", file=sys.stderr)
+            sys.exit(2)
+        run_cli_audit(sys.argv[2:])
+
     event = json.load(sys.stdin)
     tool = event["toolCall"]["name"]
     args = event["toolCall"]["args"]
@@ -644,7 +708,9 @@ def main():
                 }))
         respond("allow")
 
-    # 4. Gate `write_file` / `edit_file` on `.lean` files inside `spin-jordan`
+    # 4. Gate `write_file` / `edit_file` on `.lean` files inside `spin-jordan` (routing-only:
+    #    verified Agent C edits freely during its round; structural/clone/anti-workaround caps
+    #    are enforced mechanically at end-of-round by `lean_generalize_loop.py` and `--audit`).
     if tool not in ("write_file", "edit_file") or not raw_path:
         respond("allow")
     path = (cwd / raw_path).resolve()
@@ -658,29 +724,6 @@ def main():
                      f"`run_workflow` with ScriptPath=`{WORKFLOW_SCRIPT}` (see `{WORKFLOW_SKILL}`)."
         }))
 
-    old = path.read_text(encoding="utf-8") if path.exists() else None
-    if tool == "write_file":
-        new = (old or "") + args["Content"] if args.get("Append") else args["Content"]
-    elif old is not None and args["Target"] in old:
-        new = old.replace(args["Target"], args["Replacement"], 1)
-    else:
-        respond("allow")
-
-    rel = path.relative_to(REPO_DIR)
-    peers = repo_lean_files(REPO_DIR, exclude=path)
-    rep = audit_edit(rel, old, new, peers=peers)
-    if rep["problems"]:
-        respond("deny", json.dumps({
-            "error": (
-                f"QUALITY / ANTI-WORKAROUND ERROR in {rel}: violates structural budget "
-                f"(file <= {MAX_FILE}L, effective_lines <= {MAX_FILE}L, decl <= {MAX_DECL}L, "
-                f"complexity <= {MAX_CPLX}, one-way layers, ratcheting) or anti-workaround checks "
-                "(no repo-wide renamed/parameter-shifted/cross-file mirror clones, no blank-line/"
-                "semicolon cap-cramming, no micro-wrapper spam, no sorry/axiom). Generalize or "
-                "extract a coherent mathematical abstraction instead."
-            ),
-            "problems": rep["problems"],
-        }))
     respond("allow")
 
 
